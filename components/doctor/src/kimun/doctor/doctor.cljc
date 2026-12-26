@@ -506,15 +506,17 @@
    the classes used but never declared, are one finding each (`:count`,
    `:examples`); `:full` keeps one per case. `:summary` counts the cases, and its
    `:groups` the findings they make. Option `:only` filters `:findings` to one severity;
-   `:sdk` is the SDK of the session it opens (`project-session/open-project-session`)."
+   `:sdk` is the SDK of the session it reads (`project-session/with-read-session`)."
   ([cwd] (diagnose cwd {}))
   ([cwd opts]
    (let [only (normalize-only (:only opts))
          root (project-session/project-root (or cwd "."))
          read-now (project-session/project-reader root)
-         repo-paths (project-session/repo-files root)
-         info (project-session/open-project-session (str root) {:memory true :read-only true :tolerant? true :sdk (:sdk opts)})]
-     (try
+         repo-paths (project-session/repo-files root)]
+     (project-session/with-read-session
+     (str root)
+     {:tolerant? true :quiet? true :sdk (:sdk opts)}
+     (fn [info]
        (let [sess (:session info)
              snap (session/snapshot sess)
              db (:db snap)
@@ -567,9 +569,7 @@
           :ok? (zero? (:error summary))
           :summary summary
           :by-severity grouped
-          :findings filtered})
-       (finally
-         (session/close! (:session info)))))))
+          :findings filtered}))))))
 
 (defn- wire-name [t]
   (if (keyword? t) (subs (str t) 1) (str t)))

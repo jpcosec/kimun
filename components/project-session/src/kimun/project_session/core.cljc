@@ -412,7 +412,9 @@
   (reading-once
   (let [kept-wm (:watermark (session/remembered session))
         before (when kept-wm
-                 (watermark/observe host/host root kept-wm (concat retract-set changed-vec)))
+                 ;; retracted and not read again: no longer a file of the project
+                 (watermark/observe host/host root kept-wm changed-vec
+                                    (remove (set changed-vec) retract-set)))
         db0 (session/file-db session)
         retract-set (set retract-set)
         db-retracted (db/retract-source-files db0 retract-set)
@@ -743,6 +745,37 @@
         (some-> (problem-line (:session info)) envelope/notice!)
         (session/close! (:session info))))))
 
+(def ^:dynamic *lender*
+  "`(fn [root opts f])` of a process that keeps sessions open (the service), nil elsewhere:
+   it runs `f` with the info of a session of `root` brought up to date with its files."
+  nil)
+
+(defn with-lender
+  "Runs `(body)` with `lender` answering `with-read-session`."
+  [lender body]
+  (binding [*lender* lender]
+    (body)))
+
+(defn with-read-session
+  "Runs `(f info)` over a read-only in-memory session of the project at `cwd`: the one the
+   lender of this thread keeps, else one opened and closed here. `opts`: `:sdk`,
+   `:tolerant?`, `:quiet?` (no warning of documents with problems). `f` must only read:
+   the session may serve the next command."
+  [cwd opts f]
+  (let [quiet? (:quiet? opts)
+        opts (-> opts (dissoc :quiet?) (assoc :memory true :read-only true))
+        use! (fn [info]
+               (try (f info)
+                    (finally
+                      (when-not quiet?
+                        (some-> (problem-line (:session info)) envelope/notice!)))))]
+    (if-let [lend *lender*]
+      ;; no lender inside `f`: a second loan could reopen the session in use
+      (lend (project-root cwd) opts (fn [info] (binding [*lender* nil] (use! info))))
+      (let [info (open-project-session cwd opts)]
+        (try (use! info)
+             (finally (session/close! (:session info))))))))
+
 (defn has-project-sources?
   "True when `root` has local `kimun/**/*.clj` files or `.clj` entries pinned via `kimun.lock.edn`."
   [root]
@@ -763,12 +796,13 @@
   (session/backend-kind session))
 
 (defn eval-ro
-  "Opens a read-only in-memory project session at `root`, evaluates `forms`, and
-   returns the vector of unwrapped `:value`s. `sdk` is the SDK of the session."
+  "Evaluates `forms` in a read-only in-memory session of the project at `root`
+   (`with-read-session`) and returns the vector of unwrapped `:value`s. `sdk` is the
+   SDK of the session."
   [sdk root & forms]
-  (with-project-session
+  (with-read-session
    (str root)
-   {:memory true :read-only true :sdk sdk}
+   {:sdk sdk}
    (fn [{:keys [session]}]
      (mapv #(:value (session/eval! session %)) forms))))
 

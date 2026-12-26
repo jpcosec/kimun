@@ -22,6 +22,8 @@
 
 (defn cached-declare-read! "Delegates to `kimun.workspace.core/cached-declare-read!`; see the component interface." [& args] (apply impl/cached-declare-read! args))
 
+(defn lend-session! "Delegates to `kimun.workspace.core/lend-session!`; see the component interface." [& args] (apply impl/lend-session! args))
+
 (defn new-state "Delegates to `kimun.workspace.core/new-state`; see the component interface." [& args] (apply impl/new-state args))
 
 (defn remove-declaration! "Delegates to `kimun.workspace.core/remove-declaration!`; see the component interface." [& args] (apply impl/remove-declaration! args))

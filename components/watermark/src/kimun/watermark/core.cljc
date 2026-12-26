@@ -148,9 +148,10 @@
       (seq changes) (assoc :merkle-root (canon/digest host {:root (:merkle-root old) :changes changes})))))
 
 (defn observe
-  "`wm` with the entries of `paths` as the files under `root` are now: what a sync takes
-   before reading them."
-  [host root wm paths]
+  "`wm` with the entries of `paths` as the files under `root` are now, and without those of
+   `gone`, which the project no longer has, whether deleted or now ignored by git: what a
+   sync takes before reading them."
+  [host root wm paths gone]
   (re-root host wm
            (update wm :files
                    (fn [files]
@@ -162,7 +163,7 @@
                                    (not (.isFile f)) (dissoc m p)
                                    (not (.canRead f)) (assoc m p "unreadable")
                                    :else (assoc m p (mark-of (get m p) (fs/read-all-bytes (str f)))))))
-                             (or files {})
+                             (apply dissoc (or files {}) (map clean-rel gone))
                              paths)))))
 
 (defn as-read

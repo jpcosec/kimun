@@ -167,6 +167,13 @@
              :streamed streamed?}
       err-str (assoc :err err-str))))
 
+(defn- run-lending
+  "Like `run`, with the commands that only read borrowing the warm sessions of `state-atom`.
+   Only for the thread that holds the turn."
+  [root state-atom service argv env cwd]
+  (project-session/with-lender (partial ws/lend-session! root state-atom)
+                               #(run service argv env cwd)))
+
 (defn- run-in-resident
   "Executes one forwarded CLI request `{:argv :env :cwd :call}` inside the service."
   [root state-atom service {:keys [argv env cwd] call? :call}]
@@ -207,10 +214,10 @@
                          (not (str/starts-with? (str/triml group) "("))
                          (project-session/has-project-sources? root))
                     (or (handle-governed-plugin root state-atom group sub (vec (drop 2 args)) opts ctx)
-                        (run (:service ctx) argv env-m cwd-str))
+                        (run-lending root state-atom (:service ctx) argv env-m cwd-str))
 
                     :else
-                    (run (:service ctx) argv env-m cwd-str)))]
+                    (run-lending root state-atom (:service ctx) argv env-m cwd-str)))]
         (if (contains? res :envelope)
           (render-run-result res call?)
           (render-run-result {:envelope res :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}

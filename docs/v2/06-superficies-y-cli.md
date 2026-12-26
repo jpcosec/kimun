@@ -100,6 +100,13 @@ proposición con sus dos fuentes. El documento como término (`(rel id …)`) y 
 triplas que la exportación RDF genera por su cuenta (`rdf:type`, `rdfs:comment`, `rdfs:label` de
 los autores, listas).
 
+El servicio deja además sesiones **en memoria y de solo lectura** abiertas para los comandos que
+solo leen (`fields get`, `graph`, `models`, `search`, `related`/`rel`/`common`, `doctor`): se abren
+la primera vez y se ponen al día con los archivos en cada pedido, con la misma regla que las de
+`eval`; lo que un usuario evalúa no llega a ellas. Un cambio en las reglas de git que dicen qué
+archivos se ven (`.gitignore` e `info/exclude`) cuenta como un cambio de declaraciones: la sesión
+se abre de nuevo. `repl`, `serve` y `mcp` no las usan.
+
 ## 3. Grupos de la CLI
 
 ### kernel y plugins (`eval`, `repl`, `plugins`, `types`, `pkg`, `sparql`, `view`, `code`)

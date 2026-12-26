@@ -36,6 +36,41 @@
          :declare-read-cache nil
          :sessions {}}))
 
+(def ^:private ignore-file
+  "The name of git's ignore files."
+  ".gitignore")
+
+(defn- self-closing?
+  "True when the ignore file of directory `dir` ignores everything in it and brings nothing
+   back (a bare `*` and no `!` line), as the virtualenvs and tool caches write theirs."
+  [^File dir]
+  (let [f (File. dir ^String ignore-file)]
+    (and (.isFile f)
+         (let [lines (try (map str/trim (str/split-lines (slurp f))) (catch Exception _ nil))]
+           (boolean (and (some #{"*"} lines) (not-any? #(str/starts-with? % "!") lines)))))))
+
+(defn- ignored-by-rule
+  "Which of the directories `dirs` (relative to `root`) a git ignore rule names, whatever they
+   hold now (`check-ignore --no-index`). Empty outside a git work tree."
+  [root dirs]
+  (if (seq dirs)
+    (let [nul (str (char 0))
+          {:keys [exit out]} (git/run root ["check-ignore" "--no-index" "-z" "--stdin"]
+                                      :in (str (str/join nul dirs) nul))]
+      (if (zero? exit)
+        (into #{} (remove str/blank?) (str/split out (re-pattern nul)))
+        #{}))
+    #{}))
+
+(defn- closed-dirs
+  "The directories of `ignored` (`git/ignored-paths`) under which nothing can show up without a
+   change of the ignore rules that are read: named by one, or ignoring themselves whole. A
+   directory git lists only because all it holds now is ignored is not closed."
+  [root ignored]
+  (let [dirs (filterv #(.isDirectory (File. (str root) (str %))) ignored)
+        named (ignored-by-rule root dirs)]
+    (into #{} (filter #(or (named %) (self-closing? (File. (str root) (str %))))) dirs)))
+
 (defn- combined-regex
   "One `Pattern` matching any of `globs` (each compiled by `include/compile-glob`)."
   [globs]
@@ -55,12 +90,13 @@
    would read), or one that does has not got its readers.
 
    `{:paths #{rel} :ignored #{rel} :by-ext {\".md\" true-or-Pattern} :any Pattern
-   :decl-stats decl-stats}`: when every glob ends in a literal extension, a file is
+   :decl-stats decl-stats}`, `:ignored` the ignored files and the closed directories
+   (`closed-dirs`): when every glob ends in a literal extension, a file is
    matched only against the globs of its extension (`true` when one of them is
    `**/*.ext`, which needs no regex); `:any` is the single fallback pattern
    otherwise. Matching every walked file against all globs cost more than the walk
-   itself (2026-12-10: 57 ms on 4 746 files). The ignored set is read when the scope
-   is computed: a `.gitignore` edit counts from the next session sync."
+   itself (2026-12-10: 57 ms on 4 746 files). The ignore rules are part of
+   `decl-stats`, so a change of them drops the scope."
   [root sessions decl-stats]
   (let [current (filter (fn [[_ e]] (= decl-stats (get-in e [:stat-sig :decl-stats]))) sessions)
         reading (for [[k e] current :when (not (:no-reading k))] e)]
@@ -84,8 +120,13 @@
                                      [ext (if (some #(= % (str "**/*" ext)) gs) true (combined-regex gs))]))
                            (group-by ext-of globs)))]
         {:paths paths
-         :ignored (let [marked (include/generated-globs root)]
-                    (into #{} (remove #(include/may-hold-generated? marked %)) (git/ignored-paths (str root))))
+         :ignored (let [marked (include/generated-globs root)
+                        ignored (git/ignored-paths (str root))
+                        closed (closed-dirs root ignored)]
+                    (into #{}
+                          (remove #(or (include/may-hold-generated? marked %)
+                                       (and (not (closed %)) (.isDirectory (File. (str root) (str %))))))
+                          ignored))
          :by-ext by-ext
          :any (when (and (nil? by-ext) (seq globs)) (combined-regex globs))
          :decl-stats decl-stats}))))
@@ -112,10 +153,73 @@
        ;; gone meanwhile, or a file system without these attributes
        (catch Exception _ [(.lastModified f) (.length f) 0])))
 
+(def ^:private places-of-git
+  "Per root, where its repository keeps ignore rules outside its tree: `{:exclude File :above
+   [[rel File]]}`, the `info/exclude` file and the ignore files between the repository top and
+   the root. Kept once found."
+  (atom {}))
+
+(defn- git-places
+  "The entry of `places-of-git` for `root`, nil outside a git repository."
+  [root]
+  (or (get @places-of-git (str root))
+      (let [start (.getCanonicalFile (File. (str root)))
+            ups (take-while some? (iterate #(.getParentFile ^File %) start))]
+        (when (some #(.exists (File. ^File % ".git")) ups)
+          (let [{:keys [exit out]} (git/run root ["rev-parse" "--show-cdup" "--git-path" "info/exclude"])]
+            (when (zero? exit)
+              (let [[cdup exclude] (str/split-lines out)
+                    n (count (re-seq #"[.][.]/" cdup))
+                    places {:exclude (let [f (File. (str exclude))]
+                                       (if (.isAbsolute f) f (File. start (str exclude))))
+                            :above (vec (for [i (range 1 (inc n))]
+                                          [(str (str/join (repeat i "../")) ignore-file)
+                                           (File. ^File (nth ups i) ^String ignore-file)]))}]
+                (swap! places-of-git assoc (str root) places)
+                places)))))))
+
+(def ^:private applying-rules
+  "Per root, `[asked answer]` of the last `ignored-by-rule` over the folders of its ignore files."
+  (atom {}))
+
+(defn- ignore-rule-stats!
+  "Records into transient `acc!` the stats of git's ignore rules, which say which files are seen:
+   the ignore files `found` (relative paths) that git reads, the ones above `root` and
+   `info/exclude`. git reads none under a folder a rule names or one that ignores itself whole:
+   those are left out, so the answer is the same whether a walk entered such folders or not."
+  [root found acc!]
+  (let [dirs-of (fn [rel] (let [parts (pop (str/split rel #"/"))]
+                            (map #(str/join "/" (take % parts)) (range 1 (inc (count parts))))))
+        stats (into (sorted-map) (map (fn [rel] [rel (stat-of (File. (str root) (str rel)))])) found)
+        dirs (vec (distinct (mapcat dirs-of (keys stats))))
+        {:keys [exclude above]} (git-places root)
+        above (vec (for [[rel ^File f] above :when (.isFile f)] [rel (stat-of f)]))
+        exclude-stat (when (and exclude (.isFile ^File exclude)) (stat-of exclude))
+        asked [dirs stats above exclude-stat]
+        named (if (seq dirs)
+                (let [[was answer] (get @applying-rules (str root))]
+                  (if (= was asked)
+                    answer
+                    (let [answer (ignored-by-rule root dirs)]
+                      (swap! applying-rules assoc (str root) [asked answer])
+                      answer)))
+                #{})
+        whole (into #{} (filter #(self-closing? (File. (str root) (str %)))) dirs)]
+    (doseq [[rel st] stats
+            :let [ds (dirs-of rel)]
+            :when (not (or (some named ds) (some whole (butlast ds))))]
+      (vswap! acc! assoc! rel st))
+    (doseq [[rel st] above]
+      (vswap! acc! assoc! rel st))
+    (when exclude-stat
+      (vswap! acc! assoc! ".git/info/exclude" exclude-stat))))
+
 (defn- locked-decl-stats!
   "Records mtime/len stats for `kimun.include.edn` (it says which ignored declarations count),
-   `kimun.lock.edn` and resolved locked `.clj` entries into transient `acc!`."
-  [root acc!]
+   `kimun.lock.edn`, resolved locked `.clj` entries and git's ignore rules (`ignores`, the
+   ignore files found under `root`) into transient `acc!`."
+  [root ignores acc!]
+  (ignore-rule-stats! root ignores acc!)
   (let [include-file (File. (str root) include/include-file)]
     (when (.isFile include-file)
       (vswap! acc! assoc! include/include-file (stat-of include-file))))
@@ -129,9 +233,10 @@
 
 (defn- decl-dir-stats
   "Fast pure-Java stat walk of `kimun/**/*.clj` plus `kimun.lock.edn` locked
-   entries under `root`, returning `{rel-path [mtime len ctime]}`."
+   entries and git's ignore rules for them under `root`, returning `{rel-path [mtime len ctime]}`."
   [root]
   (let [kimun-dir (File. (str root) "kimun")
+        ignores (volatile! (if (.isFile (File. (str root) ^String ignore-file)) [ignore-file] []))
         acc (volatile! (transient {}))]
     (when (.isDirectory kimun-dir)
       (letfn [(walk-decl [^File dir ^String prefix]
@@ -141,10 +246,11 @@
                                 rel (str prefix "/" nm)]]
                     (cond
                       (.isDirectory f) (walk-decl f rel)
+                      (= nm ignore-file) (vswap! ignores conj rel)
                       (and (.isFile f) (str/ends-with? nm ".clj"))
                       (vswap! acc assoc! rel (stat-of f))))))]
         (walk-decl kimun-dir "kimun")))
-    (locked-decl-stats! root acc)
+    (locked-decl-stats! root @ignores acc)
     (persistent! @acc)))
 
 (defn- file-stat
@@ -218,17 +324,23 @@
   ([root prev scope]
    (let [root-file (File. (str root))
          decl-acc (volatile! (transient {}))
-         file-acc (volatile! (transient {}))]
+         file-acc (volatile! (transient {}))
+         ignores (volatile! [])]
      (letfn [(walk-dir [^File dir ^String prefix]
                (when-let [children (.listFiles dir)]
                  (doseq [^File f children
                          :let [nm (.getName f)
                                rel (if (str/blank? prefix) nm (str prefix "/" nm))]]
                    (if (.isDirectory f)
-                     (when-not (or (contains? ignored-dir-names nm)
-                                   (contains? (:ignored scope) rel))
-                       (walk-dir f rel))
+                     (cond
+                       (contains? ignored-dir-names nm) nil
+                       ;; not entered, but its own ignore file may be why it stays closed
+                       (contains? (:ignored scope) rel)
+                       (when (.isFile (File. f ^String ignore-file))
+                         (vswap! ignores conj (str rel "/" ignore-file)))
+                       :else (walk-dir f rel))
                      (when (.isFile f)
+                       (when (= nm ignore-file) (vswap! ignores conj rel))
                        (let [st (stat-of f)]
                          (cond
                            (and (str/starts-with? rel "kimun/") (str/ends-with? rel ".clj"))
@@ -237,7 +349,7 @@
                            (in-scope? scope rel)
                            (vswap! file-acc assoc! rel st))))))))]
        (walk-dir root-file ""))
-     (locked-decl-stats! root decl-acc)
+     (locked-decl-stats! root @ignores decl-acc)
      (let [decl-stats (persistent! @decl-acc)
            file-stats (persistent! @file-acc)]
        {:decl-stats decl-stats
@@ -397,6 +509,37 @@
       (do (rescope! root state-atom)
           (get-in @state-atom [:sessions sess-key])))))
 
+(defn- drop-session!
+  "Forgets and closes the session of `sess-key`, if there is one."
+  [state-atom sess-key]
+  (when-let [{:keys [session]} (get-in @state-atom [:sessions sess-key])]
+    (swap! state-atom update :sessions dissoc sess-key)
+    (try (session/close! session) (catch Throwable _ nil))))
+
+(defn lend-session!
+  "The lender of the sessions of `root` (`kimun.project-session.interface/with-lender`): runs
+   `(f info)` over the session kept for `opts`, brought up to date as `ensure-session!` does,
+   and answers what it answers. Its key is its own, so what a user evaluates never reaches
+   it. A session that failed to sync, or whose db `f` changed, is dropped: the next loan
+   opens it again. A project other than `root` gets a session of its own, closed here."
+  [root state-atom asked-root opts f]
+  (if-not (= root (str (fs/real-path asked-root)))
+    (project-session/with-project-session (str asked-root) opts f)
+    (let [sess-key (assoc (session-key root opts) :lent true)
+          {:keys [session] :as entry}
+          (try (ensure-session! root state-atom sess-key (current-signature! root state-atom) opts)
+               (catch Throwable t
+                 (drop-session! state-atom sess-key)
+                 (throw t)))
+          before (:db (session/snapshot session))]
+      (try
+        (f (assoc entry
+                  :root (fs/path root)
+                  :reading-errors (vec (:reading-rows (session/remembered session)))))
+        (finally
+          (when-not (identical? before (:db (session/snapshot session)))
+            (drop-session! state-atom sess-key)))))))
+
 (defn sync-after-command!
   "Reconciles `state-atom` and `entry` after an `eval` or plugin command runs,
    skipping redundant re-reading for non-declaration files already incrementally
@@ -512,7 +655,7 @@
         can-inc? (and (empty? new-decls)
                       (or (nil? affected-files) (= #{rel} affected-files))
                       (seq inc-ops))]
-    (doseq [[sess-key {:keys [session] :as entry}] sessions]
+    (doseq [[sess-key {:keys [session] :as entry}] (remove (comp :lent key) sessions)]
       (if (and can-inc?
                (not (:read-only sess-key))
                (let [db (:db (session/snapshot session))]
@@ -562,6 +705,12 @@
     (patch-declare-read-cache! state-atom rel new-st data after affected-files)
     {:data data :after after :stat new-st :affected affected-files}))
 
+(defn- drop-lent-sessions!
+  "Drops the lent sessions: after a change of declarations the next loan opens them again,
+   which costs the command that needs one and not the write."
+  [state-atom]
+  (run! #(drop-session! state-atom %) (filter :lent (keys (:sessions @state-atom)))))
+
 (defn add-declaration!
   "Runs `(add warm)`, the command that adds a declaration, and when it added one brings
    the graph, the `declare read` cache and the open sessions up to date. `warm` is
@@ -572,6 +721,7 @@
         env (add {:eval-cache (:eval-cache @state-atom) :decl-graph graph})]
     (when (true? (get-in env [:data :added]))
       (let [{:keys [data after stat affected]} (record-change! root state-atom env)]
+        (drop-lent-sessions! state-atom)
         (sync-sessions-after-add! root state-atom data after stat affected)
         (current-signature! root state-atom)
         (rescope! root state-atom)))
@@ -586,7 +736,8 @@
         env (remove-command {:eval-cache eval-cache :decl-graph graph})]
     (when (true? (get-in env [:data :removed]))
       (record-change! root state-atom env)
-      (doseq [[sess-key entry] sessions]
+      (drop-lent-sessions! state-atom)
+      (doseq [[sess-key entry] (remove (comp :lent key) sessions)]
         (reload-session! root state-atom sess-key entry eval-cache reading-mem-cache))
       (current-signature! root state-atom)
       (rescope! root state-atom))

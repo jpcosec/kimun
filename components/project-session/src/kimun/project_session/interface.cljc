@@ -62,6 +62,16 @@
   [& args]
   (apply impl/with-project-session args))
 
+(defn with-lender
+  "Runs `(body)` with `lender`, `(fn [root opts f])`, answering `with-read-session`."
+  [lender body]
+  (impl/with-lender lender body))
+
+(defn with-read-session
+  "Runs `(f info)` over a read-only in-memory session of the project at `cwd` (`opts`: `:sdk`, `:tolerant?`, `:quiet?`), the one the lender keeps when there is one."
+  [cwd opts f]
+  (impl/with-read-session cwd opts f))
+
 (defn eval-ro
   "Evaluates `forms` in a read-only in-memory session of the project at `root` with `sdk`; returns their values."
   [& args]

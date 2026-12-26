@@ -159,6 +159,30 @@
         (ws/close-sessions! state)
         (fs/delete-tree tmp)))))
 
+(deftest a-lent-session-is-the-same-one-until-it-is-written-to
+  (let [tmp (str (fs/real-path (ktu/temp-dir "kimun-lent-")))
+        state (ws/new-state)
+        opts {:memory true :read-only true}
+        lend (fn [f] (ws/lend-session! tmp state tmp opts f))]
+    (try
+      (fs/create-dirs (fs/path tmp "kimun"))
+      (spit (str (fs/path tmp "kimun" "notes.clj"))
+            "(ns notes)\n(relation says \"Says.\" {:kind :datatype})\n(says base \"b\")\n")
+      (let [s1 (lend :session)]
+        (is (identical? s1 (lend :session)))
+        (testing "an error of the borrower leaves it"
+          (is (thrown? Exception (lend (fn [_] (throw (ex-info "no such node" {}))))))
+          (is (identical? s1 (lend :session))))
+        (testing "one whose db the borrower changed is dropped"
+          (lend (fn [{:keys [session]}]
+                  (session/transact! session [{:op :assert :r "notes/says" :a {:term "x"} :b "y"
+                                               :context "notes" :at {:file "x" :line 1}
+                                               :how :declared :by "test"}])))
+          (is (not (identical? s1 (lend :session))))))
+      (finally
+        (ws/close-sessions! state)
+        (fs/delete-tree tmp)))))
+
 (deftest readers-not-known-are-not-readers-there-are-none-of
   (let [tmp (str (ktu/temp-dir "kimun-unknown-"))]
     (try

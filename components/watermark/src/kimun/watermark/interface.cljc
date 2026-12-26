@@ -23,10 +23,10 @@
   (core/prov-activity host activity))
 
 (defn observe
-  "`wm` with the entries of `paths` as the files under `root` are now: what a sync takes
-   before reading them."
-  [host root wm paths]
-  (core/observe host root wm paths))
+  "`wm` with the entries of `paths` as the files under `root` are now, without those of
+   `gone`: what a sync takes before reading them."
+  [host root wm paths gone]
+  (core/observe host root wm paths gone))
 
 (defn as-read
   "`wm` saying, for every path of `read` (`{path text}`), the text that was read."

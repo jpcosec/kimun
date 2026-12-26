@@ -11,9 +11,9 @@
    the projection that links it; `docs/missing` or `fields/missing` when there is none."
   [sdk cwd rel field]
   (let [root (project-session/project-root (or cwd "."))]
-    (project-session/with-project-session
+    (project-session/with-read-session
      (str root)
-     {:memory true :read-only true :sdk sdk}
+     {:sdk sdk}
      (fn [{:keys [session]}]
        (let [db (models/session-db session)
              proj (or (models/linked-projection db root rel)
