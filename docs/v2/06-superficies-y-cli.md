@@ -71,7 +71,7 @@ Códigos de salida (`kimun.errors.interface.errors`): 0 ok, 1 `missing`/`empty`,
 | 4 | `*/conflict`, `*/stale`, `plan/conflict`, `store/stale`, `store/busy`, `database/conflict`, `database/locked`, `pkg/exists`, `resident/already-running`, `write/*` (dos caminos reclamando un destino) |
 | 5 | namespaces `markdown` `serve`; `store/corrupt`, `mcp/no-runner`; `cli/no-store`, `cli/store-exists` (estos dos viven en `errors.cljc` pero no tienen productor en `src/` el 2026-12-14: sin store, los comandos leen las declaraciones del proyecto) |
 | 6 | `cli/usage`, `:pod/usage`, `org.babashka/cli`, `eval/not-available` |
-| 7 | capability que la operación no tiene, y el pod que no se puede bajar o no existe para esta plataforma (`:pod/download-failed`, `:pod/unsupported-platform`): `plan/rejected` con `{:check :capability}`, `path/forbidden`, `path/not-a-file`, `sparql/read-only`, `engine/unsupported`, `pkg/engine-not-synced`, `authoring/locked-sources-required`, `rdf/*` |
+| 7 | capability que la operación no tiene, y el pod que no se puede bajar o no existe para esta plataforma (`:pod/download-failed`, `:pod/unsupported-platform`): `plan/rejected` con `{:check :capability}`, `path/forbidden`, `path/not-a-file`, `sparql/read-only`, `engine/unsupported`, `pkg/engine-not-synced`, `authoring/locked-sources-required`, `rdf/*`, `database/needs-jvm` |
 | 70 | cualquier otra cosa, y los internos deliberados: `action/failed`, `cli/unexpected`, `database/closed`, `detector/closed` |
 
 ## 2. Estado en disco
@@ -92,6 +92,11 @@ Un texto que el motor no admite en un valor (más de `database/max-string` carac
 una marca con su sha256 y, aparte, entero en trozos (`graph-store`); al leer vuelve idéntico, y la
 vista de consulta compara con la misma marca, así que igualdad y unión no cambian. Una base guardada
 antes de esto se lee tal cual; la que no llegó a escribirse se rehace desde los archivos.
+
+La base y las consultas Datalog (`q`, vistas `{:query …}`) necesitan la JVM, que es donde corre el
+servicio: en un proceso de Babashka, consultar con Datalog o abrir una sesión sobre una base ya
+escrita es `database/needs-jvm` (7). Sin base escrita la sesión abre y el guardado falla aparte
+(`store/not-written`).
 
 Lo que dicen un lector y una proyección con los mismos nodos, relación y contexto es **una**
 proposición con sus dos fuentes. El documento como término (`(rel id …)`) y como ancla

@@ -1,6 +1,8 @@
 (ns kimun.database.core-test
   "Tests of the database: publications, history, speculation and limits."
   (:require [babashka.fs :as fs]
+            [babashka.process :as process]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.database.interface :as database]
             [kimun.database.core :as core]))
@@ -92,3 +94,13 @@
         (is (seq (fs/glob dir "kimun/main.unreadable-*")))
         (database/close! conn))
       (finally (fs/delete-tree dir)))))
+
+(deftest babashka-is-told-to-use-the-service
+  ;; Datomic does not run on Babashka: a real `bb` process says why and what to do
+  (let [code (str "(require '[kimun.database.interface :as database])"
+                  "(try (database/open {:storage-dir :mem})"
+                  "     (catch clojure.lang.ExceptionInfo e (prn (:type (ex-data e)) (ex-message e))))")
+        {:keys [out err]} (process/shell {:out :string :err :string :continue true}
+                                         "bb" "-cp" (System/getProperty "java.class.path") "-e" code)]
+    (is (str/starts-with? out ":database/needs-jvm ") err)
+    (is (str/includes? out "kimun service"))))

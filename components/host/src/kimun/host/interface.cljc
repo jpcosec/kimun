@@ -8,6 +8,11 @@
             [kimun.host.launch :as launch]
             [kimun.host.hash :as hash]))
 
+(defn babashka?
+  "True when this process runs on Babashka."
+  []
+  (launch/babashka?))
+
 (defn graphemes "Delegates to `kimun.host.core/graphemes`; see the component interface." [& args] (apply impl/graphemes args))
 
 (defn nfc "Delegates to `kimun.host.core/nfc`; see the component interface." [& args] (apply impl/nfc args))

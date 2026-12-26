@@ -60,6 +60,16 @@
   [sym]
   @(requiring-resolve (symbol "datomic.client.api" (str sym))))
 
+(defn- require-jvm!
+  "Raises `:database/needs-jvm` on Babashka, which cannot run Datomic: what opens a
+   database, Datalog queries included, runs in the kimun service."
+  []
+  (when (host/babashka?)
+    (err/raise :database/needs-jvm
+               (str "the database and Datalog queries need the JVM, and this process runs on Babashka: "
+                    "run it in the kimun service, which runs on the JVM (a `kimun` command such as `kimun eval`)")
+               {})))
+
 (defonce ^:private pool
   (delay (java.util.concurrent.Executors/newCachedThreadPool
           (reify java.util.concurrent.ThreadFactory
@@ -187,8 +197,9 @@
 
 (defn open
   "Opens the database of `project` and `branch` under `storage-dir` (a path, or
-   `:mem`); `schema` replaces that of the graph."
+   `:mem`); `schema` replaces that of the graph. Needs the JVM (`require-jvm!`)."
   [{:keys [storage-dir project branch] own :schema :or {project "kimun" branch "main"}}]
+  (require-jvm!)
   (let [storage (if (= :mem storage-dir)
                   :mem
                   (.getCanonicalPath (java.io.File. (str storage-dir))))

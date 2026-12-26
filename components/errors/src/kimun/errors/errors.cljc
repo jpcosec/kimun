@@ -38,6 +38,7 @@
    :database/closed 70             ; a closed connection was used again
    :database/conflict 4            ; the store was published by someone else
    :database/locked 4              ; another process holds the store
+   :database/needs-jvm 7           ; Babashka cannot run the database
    :detector/closed 70             ; a closed handle was used again
    :doctor/failed 3                ; the command passes 3 itself
    :engine/unsupported 7
@@ -93,7 +94,7 @@
    lacks (`:plan/rejected` with `{:check :capability}`, `:path/forbidden`,
    `:path/not-a-file`, `:sparql/read-only`,
    `:engine/unsupported`, `:pkg/engine-not-synced`,
-   `:authoring/locked-sources-required`, `:rdf/*`, `:pod/download-failed`,
+   `:authoring/locked-sources-required`, `:database/needs-jvm`, `:rdf/*`, `:pod/download-failed`,
    `:pod/unsupported-platform` and the rest of the `pod` family); 70 anything else, including
    the internal ones listed in `exit-by-type`."
   ([type] (exit-for type nil))

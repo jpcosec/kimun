@@ -4,7 +4,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]))
 
-(defn- babashka?
+(defn babashka?
   "True when this process runs on Babashka."
   []
   (some? (System/getProperty "babashka.version")))
