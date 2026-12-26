@@ -268,13 +268,10 @@ include:
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-editar-un-campo-cambia-solo-ese-campo.md
-  - desk/tasks/task-la-base-guarda-cualquier-documento-y-todas-las-caras-cuentan-igual.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-editar-un-campo-cambia-solo-ese-campo/preflight-1.md
     name: review-task-editar-un-campo-cambia-solo-ese-campo-preflight-1
-  - path: desk/reviews/task-la-base-guarda-cualquier-documento-y-todas-las-caras-cuentan-igual/preflight-1.md
-    name: review-task-la-base-guarda-cualquier-documento-y-todas-las-caras-cuentan-igual-preflight-1
 graph_backend: networkx
 policy: {}
 project_graph:
