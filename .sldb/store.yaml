@@ -267,7 +267,6 @@ include:
   - desk/tasks/Board.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-export-check-dice-las-relaciones-que-la-notacion-no-dibujo.md
   - desk/tasks/task-el-paquete-wiki-core-dice-que-es-una-wiki-bien-formada.md
   - desk/tasks/task-volver-a-un-valor-anterior-con-replaces-se-conserva-al-releer-los-archivos.md
   - desk/tasks/task-datalog-fuera-de-la-jvm-dice-que-necesita-el-servicio.md
