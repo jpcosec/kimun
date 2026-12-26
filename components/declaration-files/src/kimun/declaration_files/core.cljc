@@ -24,7 +24,9 @@
             [kimun.source-reading.interface.cache :as reading-cache]
             [kimun.languages.interface.languages :as languages]
             [kimun.pkg.interface.resolver :as pkg-resolver]
-            [kimun.journal.interface.journal :as activity]))
+            [kimun.journal.interface.journal :as activity]
+            [kimun.session.interface.session :as session]
+            [kimun.support.interface.support :as support]))
 
 (defn- usage!
   "Raises `:cli/usage` for the `declare` group (and `sub` when given), as the
@@ -297,6 +299,13 @@
      :relations (vec (sort (remove #(contains? (:relations before) %) (keys (:relations after)))))
      :declarations (vec (concat named listed))}))
 
+(defn- files-say
+  "The propositions the declaration files `sources` say, as reading them gives them."
+  [sources]
+  (let [s (session/open {:sources sources :tolerant? true})]
+    (try (:propositions (:db (session/snapshot s)))
+         (finally (session/close! s)))))
+
 (defn add-form!
   "`declare add --to FILE 'FORM' [--context NAME [--require NS]...]`: appends the text of FORM (one form, as
    given, on a new last line) to the declaration file FILE (relative to the working
@@ -307,7 +316,9 @@
    project folder, else FILE alone): if it does not evaluate the `declare/*` error is the
    answer and nothing is written; if the form adds no proposition, no relation and no other
    declaration (projection, view, hook, type, plugin, command, generated recipe, reader, type
-   binding, store link) the answer is `:added false` with a `:reason` and nothing is written. The write is atomic and is the
+   binding, store link) the answer is `:added false` with a `:reason` and nothing is written; a form
+   that only repeats a proposition but whose `:replaces` changes what stands (going back to an
+   earlier value) is written, and that proposition counts among `:propositions`. The write is atomic and is the
    only one of the group. The form is signed `^{:by AUTHOR :at NOW} FORM` (principle 6: what an
    entry writes carries an explicit author): AUTHOR is `--by`, else $KIMUN_AUTHOR, else
    `git config user.name`, else `kimun-<--entry>` (`kimun-cli` by default). Data `{:root
@@ -358,7 +369,16 @@
                              [(when exists?
                                 (first (:results (declare/read-project-affected host/host (into [{:file rel :text current}] other-texts) [rel] eval-opts))))
                               (first (:results (declare/read-project-affected host/host (into [{:file rel :text appended}] other-texts) [rel] eval-opts)))]))
-          news (new-keys (or before {}) after)
+          again (support/restated #(files-say (if (under-project? root abs)
+                                               (into [{:file rel :text current}]
+                                                     (for [item (all-project-items root) :when (not= rel (:rel item))]
+                                                       {:file (:rel item) :text (slurp (str (:abs item)))}))
+                                               [{:file rel :text current}]))
+                                  before after)
+          news (cond-> (new-keys (or before {}) after)
+                 (seq again) (assoc :propositions (vec (filter (let [had (into #{} (map :id) (:propositions before))]
+                                                                 #(or (not (had (:id %))) (again (:id %))))
+                                                               (:propositions after)))))
           added? (boolean (or (seq (:propositions news)) (seq (:relations news)) (seq (:declarations news))))]
       (let [act-res (when added?
                       (activity/record-write! root [{:path rel :content appended}]
@@ -367,6 +387,8 @@
                                       :declarations (:declarations news) :by by
                                       :activity (:activity act-res)}
                                (not added?) (assoc :reason "the form adds no proposition, no relation and no other declaration: it was already declared"))}
+        (and added? (seq again))
+        (vary-meta assoc :kimun.declare/restated true) ; not said by appending alone: reload
         (and added? graph-res)
         (vary-meta assoc
                    :kimun.declare/after after

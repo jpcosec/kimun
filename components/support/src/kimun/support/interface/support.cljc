@@ -16,6 +16,8 @@
 
 (defn replaced-ids "Delegates to `kimun.support.support/replaced-ids`; see the component interface." [& args] (apply impl/replaced-ids args))
 
+(defn restated "Delegates to `kimun.support.support/restated`; see the component interface." [& args] (apply impl/restated args))
+
 (defn standing "Delegates to `kimun.support.support/standing`; see the component interface." [& args] (apply impl/standing args))
 
 (defn zone "Delegates to `kimun.support.support/zone`; see the component interface." [& args] (apply impl/zone args))

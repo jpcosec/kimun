@@ -599,8 +599,7 @@
    (the current state replaced no other state of the machine; an inverse
    transition, if declared, is taken with `transition`). Propositions are
    content-addressed: written again in the same context, `(r subject s)` is the
-   proposition it once was and only adds to its `:also-at`, so the restoring
-   one must be told apart (another context, today)."
+   proposition it once was, and its `:replaces` in `:also-at` makes it stand again."
   [db machine subject]
   (let [m (as-machine db machine)
         base {:machine (:id m) :subject subject}

@@ -304,12 +304,14 @@
             {::proposition true})]
     (if told?
       (vary-meta (tell! st (assoc (dissoc p :id) :op :assert)) assoc ::proposition true)
-      (if-let [i (get-in @tgt [:index id])]
-        (do (swap! tgt update-in [:props i :also-at] (fnil conj [])
-                   (merge (assoc at :how how :by by) (when-not *sink* note)))
-            (nth (:props @tgt) i))
-        (do (swap! tgt (fn [s] (-> s (update :props conj p) (assoc-in [:index id] (count (:props s))))))
-            p))))))
+      (let [n (:said (swap! tgt update :said (fnil inc 0)))] ; the order `ops` says it in
+        (if-let [i (get-in @tgt [:index id])]
+          (do (swap! tgt update-in [:props i :also-at] (fnil conj [])
+                     (with-meta (merge (assoc at :how how :by by) (when-not *sink* note)) {::said n}))
+              (nth (:props @tgt) i))
+          (let [p (vary-meta p assoc ::said n)]
+            (swap! tgt (fn [s] (-> s (update :props conj p) (assoc-in [:index id] (count (:props s))))))
+            p)))))))
 
 (defn- emit!
   "Builds, registers and returns the proposition `(r a b)` (values already
@@ -1486,21 +1488,27 @@
   (into {} (map #(or (::command-handlers (meta %)) (:command-handlers (meta %))) results)))
 
 (defn- proposition-ops
-  "The ops that say the proposition `p` once for each place that says it. The places in
-   `bound`, `[target type at]`, bind a type (`type-of`) and assert it at once."
+  "The ops that say the proposition `p` once for each place that says it, each with the
+   order it was evaluated in as metadata. The places in `bound`, `[target type at]`, bind
+   a type (`type-of`) and assert it at once."
   [p bound]
-  (for [{:keys [how by] :as place} (cons (merge (:at p) (select-keys p [:how :by :reason :replaces])) (:also-at p))
+  (for [{:keys [how by] :as place} (cons (with-meta (merge (:at p) (select-keys p [:how :by :reason :replaces]))
+                                             (meta p))
+                                         (:also-at p))
         :let [at (select-keys place [:file :line])
               said {:context (:context p) :at at :how how :by by}
               type (get-in p [:b :term])]]
-    (if (and (= "isa" (:r p)) (contains? bound [(:a p) type at]))
-      (merge said {:op :bind-type :target (:a p) :type type})
-      (merge said (select-keys place [:reason :replaces]) {:op :assert :r (:r p) :a (:a p) :b (:b p)}))))
+    (with-meta
+      (if (and (= "isa" (:r p)) (contains? bound [(:a p) type at]))
+        (merge said {:op :bind-type :target (:a p) :type type})
+        (merge said (select-keys place [:reason :replaces]) {:op :assert :r (:r p) :a (:a p) :b (:b p)}))
+      {::said (::said (meta place) 0)})))
 
 (defn ops
   "The kernel ops (`kimun.graph.db/transact`) that say what the file result `result` declares:
-   its context and relations first, then the types, the propositions in the order written and
-   the rest. A `:def-command` carries its `:handler` and a `:def-hook` its `:run`, functions
+   its context and relations first, then the types, the propositions in the order written (a
+   repetition where it is written, not next to the first time: the order of the ops is the
+   order of the revisions, so of what `:replaces` what) and the rest. A `:def-command` carries its `:handler` and a `:def-hook` its `:run`, functions
    the graph does not keep."
   [{:keys [context file relations propositions types type-bindings plugins commands views projections hooks
            store-namespace store-links] :as result}]
@@ -1513,7 +1521,8 @@
           (for [[nm rel] relations]
             (assoc rel :op :def-relation :relation nm :context context :at (:at (meta rel))))
           (entries :def-type types)
-          (mapcat #(proposition-ops % bound) propositions)
+          (cond->> (mapcat #(proposition-ops % bound) propositions)
+            (some :also-at propositions) (sort-by #(::said (meta %))))
           (entries :def-plugin plugins)
           (for [[k e] commands] (entry-op :def-command e (get command-handlers k)))
           (entries :def-view views)

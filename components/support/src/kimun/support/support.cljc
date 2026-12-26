@@ -102,6 +102,24 @@
                         tid)))
               replace-rev)))))
 
+(defn restated
+  "The ids of the propositions the declaration result `before` already had that
+   `after` says again with a `:replaces` that changes what stands: going back to an
+   earlier value, which a write must not drop as a repetition. `standing-props` answers
+   the propositions that stand now; it is called only when something is said again with
+   a `:replaces`."
+  [standing-props before after]
+  (let [times (into {} (map (juxt :id #(count (:also-at %)))) (:propositions before))
+        gone (delay (replaced-ids (standing-props)))]
+    (into #{}
+          (keep (fn [{:keys [id also-at]}]
+                  (when-let [n (times id)]
+                    (when (some (fn [{target :replaces}]
+                                  (and target (or (contains? @gone id) (not (contains? @gone target)))))
+                                (drop n also-at))
+                      id))))
+          (:propositions after))))
+
 (defn latest-replaces
   "Latest proposition id that `p` `:replaces`, checking the highest-`:rev`
    `:also-at` entry before top-level `:replaces` (so content-addressed redo in

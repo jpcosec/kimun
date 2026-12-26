@@ -6,7 +6,8 @@
             [kimun.host.interface :as host]
             [kimun.kernel.interface.canon :as canon]
             [kimun.declaration.core :as declare]
-            [kimun.session.interface.session :as session]))
+            [kimun.session.interface.session :as session]
+            [kimun.support.interface.support :as support]))
 
 (def example
   "The complete example of diseno-evaluar.md §1."
@@ -115,6 +116,23 @@
     (is (= [:declared "ana"] ((juxt :how :by) (get-in r [:views "v"]))))
     (is (= :declare/bad-arg (:type (failure "(ns t)\n(relation r \"d\")\n^{:by :jp} (r a b)")))
         "an author is a string")))
+
+(deftest a-repetition-is-said-where-it-is-written
+  ;; the order of the ops is the order of the revisions: what stands after reading a file is
+  ;; what stood after writing it, also when it goes back to an earlier value
+  (let [id (fn [b] (id-of "t/fase" (t 't1) (t b) "t"))
+        step (fn [b old] (str "^{:replaces \"" (id old) "\"} (fase t1 " b ")\n"))
+        text (str "(ns t)\n(relation fase \"d\")\n(fase t1 abierta)\n"
+                  (step "haciendo" "abierta") (step "abierta" "haciendo"))
+        stands (fn [text]
+                 (let [s (session/open {:sources [{:file "d.clj" :text text}]})]
+                   (let [props (:propositions (:db (session/snapshot s)))
+                         gone (support/replaced-ids props)]
+                     [(mapv (comp :term :b) props)
+                      (vec (for [p props :when (not (gone (:id p)))] (:term (:b p))))])))]
+    (is (= [["abierta" "haciendo"] ["abierta"]] (stands text))
+        "the order of the propositions is that of the first time each is written")
+    (is (= [["abierta" "haciendo"] ["haciendo"]] (stands (str text (step "haciendo" "abierta")))))))
 
 (deftest what-a-reader-emits-is-observed-by-its-reading
   (let [rs (declare/read-project [{:file "kimun/c.clj"

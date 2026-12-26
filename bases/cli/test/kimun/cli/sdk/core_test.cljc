@@ -14,7 +14,8 @@
             [kimun.mcp.mcp :as mcp]
             [kimun.session-command.interface :as plugin]
             [kimun.project-session.interface :as project-session]
-            [kimun.session.interface.session :as session]))
+            [kimun.session.interface.session :as session]
+            [kimun.support.interface.support :as support]))
 
 (def ^:private test-sdk
   "The SDK of the sessions under test."
@@ -375,6 +376,64 @@
               bad (run-eval "(assert-all! [{:r 'explica :a 'guia.x :b 'demo.core} {:r 'no-existe :a 'guia.y :b 'demo.core}] {:by \"alice\"})")]
           (is (false? (:ok bad)))
           (is (= before (slurp (str (fs/path dir "kimun" "model.clj")))))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest going-back-with-replaces-stands-after-reading-the-files-again
+  (let [dir (setup-sample-project)
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--" expr] {} (str dir))))
+        value (fn [expr] (let [env (run-eval expr)]
+                           (is (true? (:ok env)) (pr-str (:error env)))
+                           (get-in env [:data :value])))
+        fase "(assert! {:r 'demo.model/fase :a 't1 :b '%s} {:by \"alice\" :replaces %s})"
+        read-stands (fn []
+                      (project-session/with-project-session (str dir) {:memory true :read-only true}
+                        (fn [{:keys [session]}]
+                          (let [props (filterv #(= "demo.model/fase" (:r %)) (:propositions (:db (session/snapshot session))))
+                                gone (support/replaced-ids props)]
+                            (vec (for [p props :when (not (gone (:id p)))] (:term (:b p))))))))]
+    (try
+      (value "(declare-add! \"kimun/model.clj\" \"(relation fase \\\"A esta en B.\\\")\")")
+      (let [a (:id (value (format fase "abierta" "nil")))
+            h (:id (value (format fase "haciendo" (pr-str a))))]
+        (is (= ["haciendo"] (read-stands)))
+        (is (true? (:added (value (format fase "abierta" (pr-str h))))) "going back is written")
+        (is (= ["abierta"] (read-stands)))
+        (let [text (slurp (str (fs/path dir "kimun" "model.clj")))]
+          (is (false? (:added (value (format fase "abierta" (pr-str h))))) "saying it again changes nothing")
+          (is (= text (slurp (str (fs/path dir "kimun" "model.clj"))))))
+        (let [res (value (str "(do (assert-all! [{:r 'demo.model/fase :a 't1 :b 'haciendo :replaces \"" a "\"}] {:by \"alice\"})"
+                              "    (let [key (juxt :id :replaces :also-at) live (set (map key (q {}))) _ (reload!)]"
+                              "      {:same (= live (set (map key (q {}))))}))"))]
+          (is (true? (:same res)) "the session that wrote and the one that reads hold the same"))
+        (is (= ["haciendo"] (read-stands)))
+        (value (str "(retract! \"" h "\")"))
+        (is (= ["abierta"] (read-stands)) "removing the last repetition goes one step back"))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest declare-add-goes-back-with-replaces
+  (let [dir (setup-sample-project)
+        run (fn [& argv] (:envelope (main/run (vec argv) {} (str dir))))
+        add (fn [form] (get (run "declare" "add" "--to" "kimun/model.clj" form) :data))
+        step (fn [b target] (add (str "^{:replaces \"" target "\"} (fase t1 " b ")")))
+        stands (fn []
+                 (let [env (run "eval" "--" "(q {:r \"demo.model/fase\"})")
+                       props (get-in env [:data :value])
+                       gone (support/replaced-ids props)]
+                   (vec (for [p props :when (not (gone (:id p)))] (:term (:b p))))))]
+    (try
+      (add "(relation fase \"A esta en B.\")")
+      (let [a (:id (first (:propositions (add "(fase t1 abierta)"))))
+            h (:id (first (:propositions (step "haciendo" a))))]
+        (is (= ["haciendo"] (stands)))
+        (is (true? (:added (step "abierta" h))) "going back is written")
+        (is (= ["abierta"] (stands)))
+        (let [text (slurp (str (fs/path dir "kimun" "model.clj")))]
+          (is (false? (:added (step "abierta" h))) "saying it again changes nothing")
+          (is (= text (slurp (str (fs/path dir "kimun" "model.clj"))))))
+        (is (true? (:added (step "haciendo" a))) "and forward again")
+        (is (= ["haciendo"] (stands))))
       (finally
         (fs/delete-tree dir)))))
 

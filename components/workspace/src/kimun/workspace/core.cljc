@@ -722,7 +722,9 @@
     (when (true? (get-in env [:data :added]))
       (let [{:keys [data after stat affected]} (record-change! root state-atom env)]
         (drop-lent-sessions! state-atom)
-        (sync-sessions-after-add! root state-atom data after stat affected)
+        ;; a repetition that changes what stands is only said right by reading the file again
+        (sync-sessions-after-add! root state-atom data after stat
+                                  (if (:kimun.declare/restated (meta env)) #{} affected))
         (current-signature! root state-atom)
         (rescope! root state-atom)))
     env))

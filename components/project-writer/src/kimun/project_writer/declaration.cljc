@@ -17,7 +17,8 @@
             [kimun.versioned-write.interface.write :as write-seen]
             [kimun.session.interface.session :as session]
             [kimun.git.interface :as git]
-            [kimun.project-files.interface.project-files :as sdk-files]))
+            [kimun.project-files.interface.project-files :as sdk-files]
+            [kimun.support.interface.support :as support]))
 
 (defn default-decl-context
   "Infers a declaration `(ns ...)` name from relative path under `kimun/`."
@@ -129,6 +130,11 @@
                    (assoc m' rkey {:stats cur-stats :graph g}))))
         {:graph g :stats cur-stats}))))
 
+(defn- assertion-ops
+  "The ops that assert the propositions of the file result `result`, in the order written."
+  [result]
+  (filterv (comp #{:assert :bind-type} :op) (declare/ops result)))
+
 (defn add-declaration!
   "Validates and atomically appends Clojure form string/data to `to-file` under
    `<root>/kimun/*.clj`, reloading `session` afterward. A missing `to-file` is
@@ -145,7 +151,9 @@
    made to require it when it does not (`with-require`), so a relation of another
    context can be used there. The answer's `:content-hash` is the hash of `to-file`
    after the call (nil if it still does not exist), so a second write can chain
-   on it. `form` may also be a vector of `{:form :reason :replaces :probability}`: those forms
+   on it. A form that only repeats what the file declares writes nothing (`:added false`),
+   unless its `:replaces` changes what stands (going back to an earlier value): then it
+   is written and counts among `:propositions`. `form` may also be a vector of `{:form :reason :replaces :probability}`: those forms
    are appended in that one write (one activity), and `:require-context` may then be a collection."
   [root session reload-fn to-file form {:keys [context expected-hash by actor reason group replaces probability require-context op ns-docstring]}]
   (let [{:keys [abs rel]} (authoring/safe-project-path root to-file {:must-exist? false})
@@ -188,7 +196,9 @@
         updated-graph (:graph graph-res)
         prev-ids (into #{} (map :id) (:propositions before))
         prev-rels (set (keys (:relations before)))
-        new-props (vec (remove #(contains? prev-ids (:id %)) (:propositions after)))
+        again (support/restated #(:propositions (:db (session/snapshot session))) before after)
+        new-props (vec (filter #(or (not (contains? prev-ids (:id %))) (contains? again (:id %)))
+                               (:propositions after)))
         new-rels (vec (sort (remove prev-rels (keys (:relations after)))))
         added? (boolean (or (seq new-props) (seq new-rels)))
         leaf-inc? (boolean
@@ -229,19 +239,8 @@
                                  :how (:how spec)
                                  :by (:by spec)}))
                             new-rels)
-              prop-ops (mapv (fn [p]
-                               (cond-> {:op :assert
-                                        :r (:r p)
-                                        :a (:a p)
-                                        :b (:b p)
-                                        :context (:context p)
-                                        :at (:at p)
-                                        :how (:how p)
-                                        :by (:by p)}
-                                 (:reason p) (assoc :reason (:reason p))
-                                 (:replaces p) (assoc :replaces (:replaces p))
-                                 (some? (:probability p)) (assoc :probability (:probability p))))
-                             new-props)]
+              ;; appending only adds at the end: what the file says beyond what it said
+              prop-ops (subvec (assertion-ops after) (count (assertion-ops before)))]
           (let [saved (guarded/guarded-save! session nil root rel {:content appended :declarations-checked true}
                                      {:op (or op :declare-add!) :actor by :reason reason :group group})]
             (session/transact! session (into rel-ops prop-ops))
