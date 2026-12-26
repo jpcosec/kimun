@@ -249,6 +249,12 @@
   :read-only false
   :doc "Persist a proposition asserted in the session: validate {:r :a :b} (a declared relation; symbols are terms) and declare (r a b) in the declaration file of the proposition's context (kimun/<context path>.clj, created with (ns ctx \"…\") when missing; :context or :to override), signed ^{:by author :at now :reason …} through the K1 activity funnel (op :assert!). It survives reload! like any declaration; assert-prop, by contrast, is session-only scratch and reload! drops it. :by/:actor, :reason and :group pass to the activity; the answer is the declare-add! answer (:file :form :added :content-hash :activity) plus :persisted true, :id and :proposition."
   :example "(assert! {:r 'explica :a 'guia.intro :b 'demo.core} {:by \"jp\" :reason \"reviewed\"})"}
+ {:name "assert-all!"
+  :signature "(assert-all! [{:r r :a a :b b :context ctx :reason why :replaces id} ...] {:by author :actor author :reason why :group g})"
+  :category "authoring"
+  :read-only false
+  :doc "Persist several propositions as assert! does, with one write (one activity, one reload) per declaration file instead of one per proposition. Each proposition may carry its own :context (or :to), :reason and :replaces; the options give the author, the group and the default reason. Nothing is written to a file whose forms do not all evaluate. Answers {:persisted true :ids [...] :files [...] :activities [...] :propositions [...]}: the propositions that were new, as the graph has them."
+  :example "(assert-all! [{:r 'explica :a 'guia.intro :b 'demo.core} {:r 'explica :a 'guia.uso :b 'demo.cli}] {:by \"jp\" :reason \"reviewed\"})"}
  {:name "retract!"
   :signature "(retract! prop-id) | (retract! prop-id {:by author :actor author :reason why :group g})"
   :category "authoring"

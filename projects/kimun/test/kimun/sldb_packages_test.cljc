@@ -96,7 +96,7 @@
         order-idx (into {} (map-indexed (fn [i id] [id i])) (:order chk))
         by-id (into {} (map (juxt :id identity)) (:packages chk))]
     (is (true? (:ok chk)) (pr-str (:findings chk)))
-    (is (= {:bundled 23 :project 6 :locked 0} (:by-origin chk)))
+    (is (= {:bundled 23 :project 7 :locked 0} (:by-origin chk)))
     (is (= 1 (get-in by-id ['sldb/addresses :ring])))
     (is (< (get order-idx 'sldb/onto) (get order-idx 'sldb/docs)))
     (is (< (get order-idx 'sldb/docs) (get order-idx 'sldb/cli)))

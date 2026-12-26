@@ -47,3 +47,9 @@
   "Delegates to `kimun.semantic-engine.process/repo-root`; see the component interface."
   [& args]
   (apply process/repo-root args))
+
+;; Used from outside the workspace (legos stops the engine it started when a turn or a test ends).
+(defn close
+  "Delegates to `kimun.semantic-engine.engine/close`: stops the semantic engine (the Python adapter process)."
+  [& args]
+  (apply protocol/close args))
