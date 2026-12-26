@@ -271,6 +271,7 @@ include:
   - desk/tasks/task-datalog-fuera-de-la-jvm-dice-que-necesita-el-servicio.md
   - desk/tasks/task-una-maquina-de-estados-scxml-se-exporta-a-un-spec-de-specir.md
   - desk/tasks/task-las-excepciones-de-bb-arch-no-crecen-y-un-paquete-que-cambia-sube-su-version.md
+  - desk/tasks/task-con-la-maquina-ocupada-el-cliente-espera-a-que-el-servicio-arranque.md
 graph_backend: networkx
 policy: {}
 project_graph:
