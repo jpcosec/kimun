@@ -7,7 +7,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
+      # `bb arch` compares with the base branch, so it needs the history and origin/main.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       # The CLI launches its service on the JVM, also when its tests run on Babashka, and
       # packaging its jar needs the Clojure CLI.
       - uses: actions/setup-java@v4
@@ -49,6 +52,8 @@ jobs:
         run: PYTHONPATH=python adapters/semantic/.venv/bin/python -m pytest python/tests -q
       - run: bb lint
       - run: bb arch
+        env:
+          KIMUN_ARCH_BASE: ${{ github.event.before }}
       - run: bb test
       - run: bb test-python
       - run: bb oracle

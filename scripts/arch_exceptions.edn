@@ -1,0 +1,12 @@
+;; Interface definitions `bb arch` accepts without a use outside their brick, by name. One that no
+;; longer excuses anything fails in either list.
+;;   :internal  {name reason}: debt of this repo. It only shrinks: a name the base branch does not
+;;              have fails.
+;;   :external  {name {:consumer who, :reason why}}: what a consumer outside this repo uses. It
+;;              may grow.
+{:internal
+ {"kimun.capabilities.interface/what-if" "único enlace a `ontology-bridge`, aún sin conectar: sin él `poly check` da el brick por sobrante"}
+
+ :external
+ {"kimun.scxml.interface/check-machine" {:consumer "legos" :reason "comprueba la estructura de su máquina de turnos"}
+  "kimun.semantic-engine.interface.semantic-engine/close" {:consumer "legos" :reason "detiene el motor que abrió al terminar un turno"}}}

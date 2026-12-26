@@ -24,7 +24,7 @@
   lint {:doc "Docstrings, declared libraries and the other code rules `poly check` does not cover (docs/v2/03): scripts/check_code.clj; and every manifest agrees with versions.edn (scripts/versions.clj check)."
         :task (do (shell "bb" "scripts/check_code.clj")
                   (shell "bb" "scripts/versions.clj" "check"))}
-  arch {:doc "Self-index and validate Kimun architecture via kimun/architecture.clj (requires tree-sitter pod; separate from fast bb lint)."
+  arch {:doc "Self-index and validate Kimun architecture via kimun/architecture.clj and compare exceptions and package versions with the base branch (requires tree-sitter pod and git history; separate from fast bb lint)."
         :task (let [p (apply shell {:continue true} "bb" "scripts/check_arch.clj" *command-line-args*)]
                 (System/exit (:exit p)))}
   kondo {:doc "Validate .clj-kondo/config.edn and run clj-kondo static analysis when installed (Rule L8; --strict fails if absent)."
