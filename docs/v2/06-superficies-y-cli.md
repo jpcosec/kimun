@@ -202,7 +202,9 @@ El modelo es `--model X.edn | module:Class`, o el primer token posicional.
 | `render [MODEL]` | `--data FILE`, `-o FILE` | Markdown (o `{:model :output}`) |
 | `validate [MODEL]` | `--input FILE` \| `--data FILE`, `--mode render-validity\|strict-roundtrip` | `{:ok true :model :mode :errors []}`; no valida ⇒ `validate/invalid` (3) |
 
-Un campo `rev` ausente es `validate/missing` (3), nunca vacío silencioso.
+Un campo `rev` ausente es `validate/missing` (3), nunca vacío silencioso. Sobre un `--input` que la
+proyección `MODEL` lee en el proyecto manda la proyección, como en `fields` y en las escrituras: solo
+falta un campo que su forma exige y que no está; una sección vacía es `""`, un valor.
 
 **Preguntar** (`eval`, `sparql`). Lo mal escrito falla diciendo qué estaba mal: una clave que `q` no
 tiene (las válidas: `:r :a :b :context :exact :vocab :requires`), un atributo Datalog que no existe
@@ -436,7 +438,7 @@ de §3 o en una vista de `bases/http/src/kimun/http/views.cljc`. La tabla vigent
 | GET | `/detector/status` | foto del detector residente de mutaciones |
 | POST | `/detector/tick` | avanza el detector residente un ciclo (escribe) |
 | GET | `/schema`, `/graph`, `/lint`, `/ast` | vistas de proyección y análisis sobre las declaraciones |
-| POST | `/save` | guarda documentos con proyección desde sus campos, todos o ninguno (escribe; `expected` es la `version` de `/graph`; una versión vieja es `serve/stale`) |
+| POST | `/save` | guarda documentos con proyección desde sus campos, todos o ninguno (escribe; `expected` es la `version` de `/graph` y es obligatorio sobre un archivo que existe: sin él o con uno viejo, `serve/stale` (409) sin escribir) |
 | GET | `/fields`, `/extract`, `/render` | campos, payload y Markdown de un documento con proyección |
 | GET | `/plugins` | `plugins list` |
 | GET | `/types/check` | `types check` |

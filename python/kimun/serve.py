@@ -334,24 +334,27 @@ class Client:
         """`POST /db/query {query}`: read-only S-expression/Datalog evaluation."""
         return self.data("POST", "/db/query", body={"query": query})
 
-    def save(self, doc: str, payload: Optional[Mapping[str, Any]] = None) -> Mapping[str, Any]:
-        """`POST /save {doc, payload}`: write one projection-backed document.
+    def save(self, doc: str, payload: Optional[Mapping[str, Any]] = None,
+             expected: Optional[str] = None) -> Mapping[str, Any]:
+        """`POST /save {doc, payload, expected?}`: write one projection-backed document.
 
-        `doc` is a document **name**, not a path: the server rejects any name with a path
-        separator (`serve/path-outside-project`) and then looks the name up in the declared
-        projections (`projection/unknown` when nothing matches). The payload is required — the
-        route's contract is `{changes: [{id, action, model?, payload, expected?}]}` or
-        `{doc, payload}`, and `{doc}` alone is `serve/bad-body` (all probed 2026-12-13).
+        `doc` is the id `/graph` gives (the path inside the project); one that leaves the
+        project is `serve/path-outside-project`. Over an existing document `expected`, its
+        `version` in `/graph`, is required (`serve/stale` without it or with an old one). The
+        payload is required: `{doc}` alone is `serve/bad-body`.
         """
         if not isinstance(payload, Mapping):
             raise ValueError("save needs a payload mapping: the route rejects a bare {doc}")
-        return self.data("POST", "/save", body={"doc": doc, "payload": dict(payload)})
+        body: dict = {"doc": doc, "payload": dict(payload)}
+        if expected:
+            body["expected"] = expected
+        return self.data("POST", "/save", body=body)
 
     def apply_changes(self, changes: Sequence[Mapping[str, Any]]) -> Mapping[str, Any]:
         """`POST /save {changes: [{id, action, model?, payload, expected?}]}`: the batch form.
 
         Each `action` is `create` or `update`; the server writes them atomically through
-        `(write-projection! …)`. Same name rules as `save`.
+        `(write-projection! …)`. Same `id` and `expected` rules as `save`.
         """
         batch = [dict(change) for change in changes]
         for change in batch:

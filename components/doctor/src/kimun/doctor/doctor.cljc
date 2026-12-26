@@ -76,7 +76,8 @@
   "Sostén anchor findings over the propositions `ps` of the tolerant session,
    measured as `kimun stores health` measures them (`source-project/anchor-standing`, the
    input of `(certainty)`, and the anchor rows of `(anchors)`), without reading
-   the declarations again: a node `:moved` or `:loose` is `:repairable`, an
+   the declarations again. An anchor whose file is gone is only its own
+   `anchors/file-missing`; otherwise a node `:moved` or `:loose` is `:repairable`, an
    anchor whose inner locator its language does not support is `:expected`, and
    any other anchor that does not resolve now (missing file, unresolved,
    ambiguous) is an `:error`. An anchor whose proposition another one `:replaces`
@@ -90,12 +91,16 @@
     (if (empty? anchor-ps)
       []
       (let [standing (source-project/anchor-standing root anchor-ps)
-            cert (support/certainty standing)
+            ;; a file that is gone is reported once, as its `anchors/file-missing` row:
+            ;; the certainty of a node is that of the anchors whose file is there
+            gone? #(= :file-missing (:status %))
+            cert (support/certainty (remove gone? standing))
             rows (declared-anchors/states host/host anchor-ps
                                           {:read-now read-now :languages languages/default})
             ;; a node can be anchored in several files: name the files of the
             ;; anchors that are not :resolved, the ones that made it :moved/:loose
             path-of (->> standing
+                         (remove gone?)
                          (filter #(and (:other-ref %) (get-in % [:anchor :path])
                                        (not= :resolved (support/anchor-status (:status %)))))
                          (group-by :other-ref)
@@ -127,12 +132,14 @@
                                                   (str "inner locator unsupported on `" p "`"))}
 
                                      :else
-                                     {:severity :error
-                                      :category :anchors
-                                      :code (str "anchors/" (name-or-str st))
-                                      :doc p
-                                      :detail (or (:why row)
-                                                  (str "anchor `" (:ref row) "` is :" (name-or-str st)))})))
+                                     (cond-> {:severity :error
+                                              :category :anchors
+                                              :code (str "anchors/" (name-or-str st))
+                                              :doc p
+                                              :detail (or (:why row)
+                                                          (str "anchor `" (:ref row) "` is :" (name-or-str st)))}
+                                       (= :file-missing st)
+                                       (assoc :repair "restore the file, or re-point or remove the (at ...) declaration that names it")))))
                                rows)]
         (vec (concat cert-findings row-findings))))))
 

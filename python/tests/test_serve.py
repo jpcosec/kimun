@@ -173,6 +173,8 @@ def test_query_and_save_post_their_body(server):
     assert client.save("note", {"title": "T"}) == {"saved": True}
     assert json.loads(_Handler.seen[-2][3]) == {"query": "(q)"}
     assert json.loads(_Handler.seen[-1][3]) == {"doc": "note", "payload": {"title": "T"}}
+    client.save("note", {"title": "T"}, expected="h1")
+    assert json.loads(_Handler.seen[-1][3]) == {"doc": "note", "payload": {"title": "T"}, "expected": "h1"}
 
 
 def test_types_unwraps_the_eval_envelope(server):

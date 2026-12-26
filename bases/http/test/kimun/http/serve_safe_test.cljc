@@ -110,7 +110,10 @@
       (let [r (req :post (str base "/api/author/save") {:path "sub/dir/ok.md" :content "# Ok\n"})]
         (is (= 200 (:status r)) (pr-str (:json r)))
         (is (fs/exists? (fs/path proj "sub/dir/ok.md"))))
-      (is (= 200 (:status (req :post (str base "/save") {:changes [{:id "loose.md" :action "update" :payload {:title "T"}}]}))))
+      (let [seen (some #(when (= "loose.md" (:path %)) (:version %))
+                       (get-in (req :get (str base "/graph")) [:json :data :documents]))]
+        (is (= 200 (:status (req :post (str base "/save") {:changes [{:id "loose.md" :action "update" :payload {:title "T"}
+                                                                      :expected seen}]})))))
       (is (str/includes? (slurp (str (fs/path proj "loose.md"))) "# T")))))
 
 (deftest confine-resolves-against-the-real-root

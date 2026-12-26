@@ -21,12 +21,12 @@
 
 (defn resolve-model
   "Resolves `MODEL` (`--model` or the positional): a path ending in `.edn` or a declared
-   `(def-projection ...)` name."
+   `(def-projection ...)` name, `:model/linked?` when it reads the `--input` document."
   [model-arg opts {:keys [cwd]}]
   (let [m (or (:model opts) model-arg)]
     (when-not (and (string? m) (not (str/blank? m)))
       (err/raise :cli/usage "missing MODEL (path to .edn or declared projection name)" {}))
-    (ops-models/resolve-model (:sdk opts) cwd m)))
+    (ops-models/resolve-model (:sdk opts) cwd m (:input opts))))
 
 (defn- write-out
   "Writes rendered `text` to `:output` file unless nil or `\"-\"`."

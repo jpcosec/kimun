@@ -115,7 +115,9 @@
       (let [[st body] (get-json base "/render?model=SimpleBook")]
         (is (= 200 st))
         (is (= "# ⸢rev•title⸥" (str/trimr (get-in body [:data :template])))))
-      (let [[st sv] (post-json base "/save" {:doc "book.md" :payload {:title "Updated Book"}})]
+      (let [[_ graph] (get-json base "/graph")
+            seen (some #(when (= "book.md" (:path %)) (:version %)) (get-in graph [:data :documents]))
+            [st sv] (post-json base "/save" {:doc "book.md" :payload {:title "Updated Book"} :expected seen})]
         (is (= 200 st) (pr-str sv))
         (is (= ["book.md"] (get-in sv [:data :saved])))
         (is (= "Updated Book" (get-in (get-json base "/extract?doc=book.md") [1 :data :payload :title])))))))

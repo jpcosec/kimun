@@ -85,6 +85,29 @@
       (is (false? (:ok cli-strict)))
       (is (= 3 (:exit cli-strict))))))
 
+(deftest an-anchor-to-a-deleted-file-is-one-finding
+  (let [dir (str (ktu/temp-dir "kimun-doctor-gone-"))]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (fs/create-dirs (fs/path dir "docs"))
+    (spit (str (fs/path dir "kimun" "rules.clj"))
+          (str "(ns s.gone)\n(relation supports \"Supports\" {:kind :object})\n"
+               "(supports claim (at \"docs/gone.md\"))\n"
+               "(supports other (at \"docs/gone.md\"))\n"
+               "(supports other (at \"docs/kept.md\" [\"Kept\"] {:type :paragraph :n 1}))\n"))
+    (spit (str (fs/path dir "docs" "kept.md")) "# Kept\n\nuno\n")
+    (init-git! dir)
+    (spit (str (fs/path dir "docs" "kept.md")) "# Kept\n\nchanged\n")
+    (let [rep (doctor/diagnose dir {:sdk test-sdk :full true})
+          found (filter #(= :anchors (:category %)) (:findings rep))]
+      (testing "the gone file is only file-missing, with a remedy"
+        (is (= [["anchors/file-missing" "docs/gone.md"] ["anchors/file-missing" "docs/gone.md"]]
+               (->> found (filter #(= :error (:severity %))) (filter #(= "docs/gone.md" (:doc %)))
+                    (map (juxt :code :doc)))))
+        (is (every? :repair (filter #(= "anchors/file-missing" (:code %)) found))))
+      (testing "the node with another anchor still says that one changed"
+        (is (= [["docs/kept.md"]]
+               (->> found (filter #(= :repairable (:severity %))) (map (juxt :doc)))))))))
+
 (deftest doctor-names-the-file-whose-anchor-changed-when-a-node-has-several
   ;; one node anchored in two files; only beta.md changes -> the finding names
   ;; beta.md, never gamma.md (found by sldb's tests/eval on 2026-12-07)

@@ -81,7 +81,9 @@
 (deftest a-batch-is-written-whole-or-not-at-all
   (with-server setup
     (fn [base proj]
-      (let [untouched (fn [label r id]
+      (let [seen (versions base)
+            a (fn [title] (change "a.md" title (seen "a.md")))
+            untouched (fn [label r id]
                         (testing label
                           (is (false? (get-in r [:json :ok])) (:body r))
                           (is (= id (get-in r [:json :error :data :id])) (:body r))
@@ -89,16 +91,16 @@
                           (is (= "# A\n" (slurp (str proj "/a.md"))))
                           (is (= "\uFEFF# B\r\n" (slurp (str proj "/b.md"))))))]
         (untouched "a document no projection reads"
-                   (save! base {:changes [(change "a.md" "A2") (change "loose.md" "L2")]})
+                   (save! base {:changes [(a "A2") (change "loose.md" "L2" (seen "loose.md"))]})
                    "loose.md")
         (untouched "a hook rejects the second"
-                   (save! base {:changes [(change "a.md" "A2") (change "b.md" "Forbidden")]})
+                   (save! base {:changes [(a "A2") (change "b.md" "Forbidden" (seen "b.md"))]})
                    "b.md")
         (untouched "the second was read before it changed"
-                   (save! base {:changes [(change "a.md" "A2") (change "b.md" "B2" "0000")]})
+                   (save! base {:changes [(a "A2") (change "b.md" "B2" "0000")]})
                    "b.md")
         (untouched "a document that is gone does not have the version seen"
-                   (save! base {:changes [(change "a.md" "A2") (change "new.md" "N" "0000")]})
+                   (save! base {:changes [(a "A2") (change "new.md" "N" "0000")]})
                    "new.md")
         (is (not (fs/exists? (str proj "/new.md"))))
         (is (empty? (history proj)))))))
@@ -121,11 +123,30 @@
   (with-server setup
     (fn [base proj]
       (is (contains? (versions base) "notes/n.md"))
-      (let [r (save! base {:doc "notes/n.md" :payload {:title "One"}})]
+      (let [r (save! base {:doc "notes/n.md" :payload {:title "One"}
+                           :expected (get (versions base) "notes/n.md")})]
         (is (true? (get-in r [:json :ok])) (:body r)))
       (let [r (save! base {:changes [(change "notes/n.md" "Two" (get (versions base) "notes/n.md"))]})]
         (is (= ["notes/n.md"] (get-in r [:json :data :saved])) (:body r)))
       (is (= "# Two" (str/trim (slurp (str proj "/notes/n.md"))))))))
+
+(deftest an-existing-file-is-not-written-without-the-version-seen
+  (with-server setup
+    (fn [base proj]
+      (spit (str proj "/a.md") "# Edited by hand\n")
+      (doseq [body [{:doc "a.md" :payload {:title "Mine"}}
+                    {:changes [(change "a.md" "Mine")]}
+                    {:changes [{:id "a.md" :action "create" :payload {:title "Mine"}}]}
+                    {:changes [{:id "new.md" :action "create" :payload {:title "New"}} (change "a.md" "Mine")]}]]
+        (let [r (save! base body)]
+          (is (= 409 (:status r)) (:body r))
+          (is (= "serve/stale" (get-in r [:json :error :type])) (:body r))
+          (is (str/includes? (str (get-in r [:json :error :message])) "`expected`") (:body r))))
+      (is (= "# Edited by hand\n" (slurp (str proj "/a.md"))))
+      (is (not (fs/exists? (str proj "/new.md"))))
+      (testing "a new file needs none"
+        (let [r (save! base {:doc "new.md" :payload {:title "New"}})]
+          (is (true? (get-in r [:json :ok])) (:body r)))))))
 
 (deftest an-id-that-leaves-the-project-is-refused
   (with-server setup
@@ -145,7 +166,8 @@
 (deftest revert-over-http-says-what-it-did
   (with-server setup
     (fn [base proj]
-      (let [write (fn [title] (save! base {:doc "a.md" :payload {:title title}}))
+      (let [write (fn [title] (save! base {:doc "a.md" :payload {:title title}
+                                           :expected (get (versions base) "a.md")}))
             _ (write "One")
             _ (write "Two")
             [newer older] (map :id (reverse (history proj)))
@@ -166,9 +188,9 @@
       (let [path (str proj "/a.md")
             _ (fs/write-bytes path (.getBytes "# A\n\ncaña\n" "ISO-8859-1"))
             before (seq (fs/read-all-bytes path))]
-        (doseq [r [(save! base {:changes [(change "a.md" "A2")]})
+        (doseq [r [(save! base {:changes [(change "a.md" "A2" (get (versions base) "a.md" "0"))]})
                    (req :post (str base "/api/author/save")
                         {:path "a.md" :content "x" :expected_hash (get (versions base) "a.md" "0")})]]
           (is (false? (get-in r [:json :ok])) (:body r))
           (is (= before (seq (fs/read-all-bytes path)))))
-        (is (str/includes? (:body (save! base {:changes [(change "a.md" "A2")]})) "author/not-utf8"))))))
+        (is (str/includes? (:body (save! base {:changes [(change "a.md" "A2" (get (versions base) "a.md" "0"))]})) "author/not-utf8"))))))

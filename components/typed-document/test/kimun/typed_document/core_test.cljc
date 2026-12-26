@@ -384,3 +384,53 @@
         (is (= "validate/missing" (get-in e [:error :type])))
         (is (re-find #"done_when" (get-in e [:error :message])))
         (is (re-find #"prompt line" (get-in e [:error :message])) (get-in e [:error :message]))))))
+
+(def ^:private linked-decls
+  "(ns app.linked
+  {:iri \"urn:kimun:test:linked:\" :how :declared :by \"test\"}
+  (:require [vocab.rdf :as rdf] [vocab.rdfs :as rdfs] [vocab.dcterms :as dcterms] [vocab.sh :as sh]))
+
+(rdf/type app.linked/Note rdfs/Class)
+
+(sh/NodeShape app.linked/NoteShape
+  {sh/targetClass app.linked/Note
+   sh/property [{sh/path dcterms/title sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path app.linked/owner sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path app.linked/goal sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}]})
+
+(def-projection NoteDoc
+  \"Note projection.\"
+  {:class app.linked/Note
+   :shape app.linked/NoteShape
+   :template \"---\\nowner: ⸢rev•owner⸥\\n---\\n# ⸢rev•title⸥\\n\\n## Goal\\n\\n⸢rev•goal⸥\\n\"
+   :fields {dcterms/title {:key \"title\" :placement :title}
+            app.linked/owner {:key \"owner\" :placement :frontmatter}
+            app.linked/goal {:key \"goal\" :placement :section :title \"Goal\"}}})
+
+(isa (files \"notes/*.md\") app.linked/Note)
+")
+
+(deftest extract-and-validate-follow-the-projection-that-reads-the-document
+  (let [tmp (str (ktu/temp-dir "kimun-linked-"))
+        doc "---\nid: x\n---\n# A\n\n## Goal\n\n"
+        run (fn [command rel]
+              (:envelope (command/run [command "NoteDoc" "--input" rel] {"USER" "tester"} tmp test-sdk/base)))]
+    (fs/create-dirs (fs/path tmp "kimun"))
+    (fs/create-dirs (fs/path tmp "notes"))
+    (spit (str (fs/path tmp "kimun" "models.clj")) linked-decls)
+    (spit (str (fs/path tmp "notes" "a.md")) doc)
+    (spit (str (fs/path tmp "loose.md")) doc)
+    (testing "on a document of the projection, an optional field may be absent and an empty section is a value"
+      (let [e (run "extract" "notes/a.md")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= {"title" "A" "goal" ""} (get-in e [:data :payload]))))
+      (is (true? (:ok (run "validate" "notes/a.md")))))
+    (testing "a required field that is not there is still missing"
+      (spit (str (fs/path tmp "notes" "b.md")) "# B\n")
+      (let [e (run "extract" "notes/b.md")]
+        (is (= "validate/missing" (get-in e [:error :type])) (pr-str e))
+        (is (= ["goal"] (get-in e [:error :data :fields])))))
+    (testing "a file no projection reads is measured by the markers of the model"
+      (let [e (run "extract" "loose.md")]
+        (is (= ["owner" "goal"] (get-in e [:error :data :fields])) (pr-str e))
+        (is (str/includes? (get-in e [:error :message]) "its body is empty"))))))

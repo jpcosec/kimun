@@ -171,7 +171,8 @@
   (let [entries (mapv (fn [{:keys [id payload expected]}]
                         {:path (ops-models/normalize-path id)
                          :fields (or payload {})
-                         :expected-hash (some-> expected str)})
+                         ;; no version seen: only a file that is not there may be written
+                         :expected-hash (if expected (str expected) "absent")})
                       changes)
         cwd (str (or (:cwd ctx) "."))
         group (fn [_ _ opts _]
@@ -186,17 +187,22 @@
                                   {:sdk (:sdk ctx) :groups {"save" group}}))
         {:keys [type data]} (:error e)]
     (if (= "authoring/conflict" type)
-      (fail :serve/stale (str (:id data) " changed on disk; reload to avoid overwriting it.") {:id (:id data)} 4)
+      (fail :serve/stale
+            (if (some #(and (= (:id data) (:id %)) (nil? (:expected %))) changes)
+              (str (:id data) " exists and the change has no `expected`: send the `version` /graph gives for it.")
+              (str (:id data) " changed on disk; reload to avoid overwriting it."))
+            {:id (:id data)} 4)
       e)))
 
 (defn save
   "`POST /save`. Batch: `{changes: [{id action model payload expected}]}` or
-   single `{doc payload}`; all the documents are written, or none."
+   single `{doc payload expected}`; all the documents are written, or none. Over an existing
+   file `expected` (its `version` in `/graph`) is required; a new file needs none."
   [request ctx]
-  (let [{:keys [changes doc payload]} (:json request)]
+  (let [{:keys [changes doc payload expected]} (:json request)]
     (cond
       (and (string? doc) (map? payload))
-      (let [e (save-documents ctx [{:id doc :payload payload}])]
+      (let [e (save-documents ctx [{:id doc :payload payload :expected expected}])]
         (if (:ok e)
           (assoc e :data (assoc (:data e) :value (first (:value (:data e))) :saved [doc] :doc doc))
           e))
