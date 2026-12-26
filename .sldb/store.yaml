@@ -265,9 +265,6 @@ include:
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-fields-set-escribe-el-valor-que-se-le-dio-o-no-escribe.md
 graph_backend: networkx
 policy: {}
 project_graph:
