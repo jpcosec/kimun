@@ -2,7 +2,7 @@
 estado: vigente
 posee: cómo trabaja un agente aquí: máquina, ejecutores, desk, versiones y cierre
 fuentes: [AGENTS.md, ~/bin/memcap, versions.edn]
-al: 2026-12-24
+al: 2026-12-25
 ---
 
 # Operación de agentes en kimun
@@ -24,6 +24,8 @@ ni estado; para eso, la tabla de autoridad de `docs/v2/README.md`.
   el 2026-10-08 tiraron el escritorio; los corpus grandes se procesan de a un ítem.
 - Nunca `git stash` con worktrees abiertos: el stash es común a todos. Para comparar contra el
   código anterior, guardar un parche propio.
+- La JVM necesita un locale UTF-8 que exista en la máquina (`locale -a`); si no, un archivo con tilde
+  en el nombre bota cada lectura. Donde falte: `LC_ALL=C.UTF-8`.
 - Los temporales se crean con `mktemp -d` y se borran por nombre exacto, nunca con comodines.
 
 ## Ejecutores

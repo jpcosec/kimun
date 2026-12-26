@@ -19,7 +19,9 @@
 ;; HOME points at an empty temp dir: without it the bundle's pod lookup falls
 ;; back to the passwd user.home and finds a pod a developer cached there
 ;; (`kimun pod install`), so a --without-pod bundle stops being pod-less.
+;; JAVA_HOME: the java of this machine may not be in /usr/bin.
 (def clean-env {"PATH" "/usr/bin:/bin"
+                "JAVA_HOME" (ktu/java-home)
                 "HOME" (str (ktu/temp-dir "kimun-bundle-home-"))})
 
 (def dev-pod
@@ -189,7 +191,7 @@
                   ;; what the launcher needs, and no java
                   _ (doseq [tool ["dirname" "readlink"]]
                       (fs/create-sym-link (fs/path bin tool) (fs/which tool)))
-                  r (run-bundle-env launcher proj (assoc clean-env "PATH" (str bin)) "declare" "read")
+                  r (run-bundle-env launcher proj (assoc (dissoc clean-env "JAVA_HOME") "PATH" (str bin)) "declare" "read")
                   error (:error (json/parse-string (:out r) true))]
               (is (= 7 (:exit r)) (pr-str r))
               (is (= "resident/no-java" (:type error)) (pr-str r))
