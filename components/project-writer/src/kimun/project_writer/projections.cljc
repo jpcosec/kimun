@@ -19,7 +19,10 @@
   "The text `(write-projection! rel-path fields opts)` writes, without writing:
    `{:path :projection :text}`: `(:base opts)` or the file with `fields` (and
    `(:remove opts)`) edited in place; a document that does not exist is rendered
-   from `fields`. The projection is that of the path or `(:projection opts)`."
+   from `fields`. The projection is that of the path or `(:projection opts)`.
+   `(:raw opts)` gives more fields as VALUE tokens (`{field token}`), read by the
+   type of each field; their text must be stored unaltered, and `:values` answers
+   what the text holds in them."
   [db root read-now rel-path fields opts]
   (let [norm (authoring/normalize-rel-path rel-path)
         proj (if-let [pn (:projection opts)]
@@ -41,17 +44,28 @@
             (err/raise :projection/bad-value
                        "write-projection! fields must be a map"
                        {:path norm :fields (pr-str fields)}))
-        patch (into {} (map (fn [[k v]] [(str-key k) v])) fields)
+        raws (:raw opts)
+        patch (cond-> (into {} (map (fn [[k v]] [(str-key k) v])) fields)
+                raws (merge (typed-document/read-tokens db (:name proj) raws)))
         remove-keys (map str-key (or (:remove opts) []))
         base-src (if (string? (:base opts)) (:base opts) (read-now norm))]
-    {:path norm
-     :projection (:name proj)
-     ;; an existing document is edited by the spans of the fields; a new one is rendered
-     :text (if (and (string? base-src) (not (str/blank? base-src)))
-             (typed-document/patch-document db (:name proj) base-src patch
-                                            {:remove remove-keys :raw (:raw opts)})
-             (typed-document/render db (:name proj)
-                                    (reduce-kv (fn [m k v] (if (nil? v) m (assoc m k v))) {} patch)))}))
+    (let [existing? (and (string? base-src) (not (str/blank? base-src)))
+          ;; an existing document is edited by the spans of the fields; a new one is rendered
+          text (if existing?
+                 (typed-document/patch-document db (:name proj) base-src patch
+                                                {:remove remove-keys :exact (keys raws)})
+                 (typed-document/render db (:name proj)
+                                        (reduce-kv (fn [m k v] (if (nil? v) m (assoc m k v))) {} patch)))
+          values (when raws (typed-document/field-values db (:name proj) text (keys raws)))]
+      (when-not existing?
+        (doseq [k (keys raws)
+                :let [v (get patch k)]
+                :when (and (string? v) (not= v (str (get values k))))]
+          (err/raise :projection/field-unlocated
+                     (str "field `" k "` cannot hold this text unaltered; nothing was written")
+                     {:field k})))
+      (cond-> {:path norm :projection (:name proj) :text text}
+        raws (assoc :values values)))))
 
 (defn- naming
   "`(f)`, with the document `id` in the message and the data of what it raises."

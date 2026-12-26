@@ -18,6 +18,8 @@
 
 (defn safe-project-path "Delegates to `kimun.document-editor.core/safe-project-path`; see the component interface." [& args] (apply impl/safe-project-path args))
 
+(defn read-text "Delegates to `kimun.document-editor.core/read-text`; see the component interface." [& args] (apply impl/read-text args))
+
 (defn save-document! "Delegates to `kimun.document-editor.core/save-document!`; see the component interface." [& args] (apply impl/save-document! args))
 
 (defn save-documents! "Delegates to `kimun.document-editor.core/save-documents!`; see the component interface." [& args] (apply impl/save-documents! args))

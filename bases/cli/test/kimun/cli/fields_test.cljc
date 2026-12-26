@@ -4,6 +4,7 @@
    over `(def-projection ...)` without a legacy store."
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
+            [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.service.in-process :as main]
@@ -105,3 +106,70 @@
         (is (false? (:ok u)))
         (is (= 1 (:exit u)))
         (is (= "cli/unknown-model" (get-in u [:error :type])))))))
+
+(def ^:private note "notes/note-alpha.md")
+
+(defn- note-project []
+  (let [p (str (ktu/temp-dir "kimun-fields-note-"))]
+    (fs/copy-tree "test/fixtures/projection" p {:replace-existing true})
+    p))
+
+(defn- bytes-of [p rel] (seq (fs/read-all-bytes (file p rel))))
+
+(defn- set-get
+  "Sets `field` of the note to the token `token`: what `fields set` answers and
+   what `fields get` then reads."
+  [p field token]
+  (let [s (run p "fields" "set" note field "--" token)]
+    (is (true? (:ok s)) (pr-str token s))
+    [(get-in s [:data :value]) (get-in (run p "fields" "get" note field) [:data :value])]))
+
+(deftest a-text-field-stores-the-value-it-was-given
+  (let [p (note-project)]
+    (doseq [field ["body" "author"]
+            v ["ver el PR #17 de deskops" "a # b" "null" "~" "true" "2026-01-01" "a: b: c"
+               "say \"hi\"" "'quoted'" "- uno" "-x" "--format" "ñandú [x]"
+               "one\n\n\ntwo" "antes\n\n```clojure\n# no\n\n(f \"a\")\n```\n\ndespués"]]
+      (testing (str field " " (pr-str v))
+        (is (= [v v] (set-get p field v)))))
+    (testing "a title"
+      (doseq [v ["null" "- uno" "PR #17"]]
+        (is (= [v v] (set-get p "title" v)))))
+    (testing "a whole JSON string is read as its content"
+      (is (= ["a\nb" "a\nb"] (set-get p "body" "\"a\\nb\""))))))
+
+(deftest a-value-that-would-be-altered-writes-nothing
+  (let [p (note-project)
+        before (bytes-of p note)]
+    (doseq [[field token] [["body" "  indented"] ["body" "x\n"] ["body" "a\n\n## Other"] ["body" "# solo"]
+                           ["title" "two\nlines"] ["title" " x "]
+                           ["status" "draft # why"] ["tags" "[a, b] # c"] ["tags" "- a #1"]]]
+      (testing (str field " " (pr-str token))
+        (let [r (run p "fields" "set" note field "--" token)]
+          (is (false? (:ok r)) (pr-str r))
+          (is (= before (bytes-of p note))))))))
+
+(deftest a-document-that-is-not-utf-8-is-not-edited
+  (let [p (note-project)
+        _ (with-open [o (io/output-stream (file p note))]
+            (.write o (.getBytes (str/replace (slurp (file "test/fixtures/projection" note))
+                                              "First note content." "caña é")
+                                 "ISO-8859-1")))
+        before (bytes-of p note)]
+    (doseq [argv [["fields" "set" note "status" "draft"]
+                  ["eval" (str "(write-projection! " (pr-str note) " {:status \"draft\"})")]
+                  ["eval" (str "(save-blocks! " (pr-str note) " [{:content \"x\"}])")]
+                  ["eval" (str "(write-file! " (pr-str note) " \"x\")")]]]
+      (testing (pr-str argv)
+        (let [r (apply run p argv)]
+          (is (false? (:ok r)) (pr-str r))
+          (is (str/includes? (pr-str (:error r)) "not valid UTF-8") (pr-str r))
+          (is (= before (bytes-of p note))))))))
+
+(deftest a-crlf-document-reads-its-sections-and-keeps-its-line-endings
+  (let [p (note-project)
+        doc (str/replace (slurp (file p note)) "\n" "\r\n")
+        _ (spit (file p note) doc)]
+    (is (= "First note content." (get-in (run p "fields" "get" note "body") [:data :value])))
+    (is (= ["uno\n\ndos" "uno\n\ndos"] (set-get p "body" "uno\n\ndos")))
+    (is (= (str/replace doc "First note content." "uno\r\n\r\ndos") (slurp (file p note))))))

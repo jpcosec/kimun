@@ -3,39 +3,20 @@
    `show`, `create`, `update`): reads and updates document fields declared via
    `(def-projection ...)` and `(isa (files ...) Class)` without a legacy store."
   (:require [kimun.document-fields.interface :as ops-models]
-            [clj-yaml.core :as yaml]
             [clojure.string :as str]
-            [clojure.walk :as walk]
             [kimun.command.args :as cli-args]
             [kimun.envelope.interface :as env]))
 
 (def usage
   "Usage lines of the `fields` group."
   ["kimun fields get DOC FIELD         read one field of linked Markdown document DOC"
-   "kimun fields set DOC FIELD VALUE   validate and update one field via write-projection!"])
+   "kimun fields set DOC FIELD VALUE   validate and update one field via write-projection!"
+   "                                   a VALUE that starts with - goes after --"])
 
 (defn- usage!
   "Raises `:cli/usage` for `fields` subcommand `sub`."
   [sub message]
   (cli-args/usage! "fields" sub (str "`fields " sub "` " message) {}))
-
-(defn- plain
-  "Converts YAML parsed collections recursively to plain Clojure maps/vectors with string keys."
-  [v]
-  (walk/postwalk
-   #(cond
-      (map? %) (into {} (map (fn [[k x]] [(if (keyword? k) (name k) (str k)) x])) %)
-      (seq? %) (vec %)
-      :else %)
-   v))
-
-(defn- parse-value
-  "Parses VALUE token as YAML/JSON scalar or structure."
-  [raw sub]
-  (try
-    (plain (yaml/parse-string raw :keywords false))
-    (catch Exception e
-      (usage! sub (str "cannot read VALUE `" raw "` as JSON or YAML: " (ex-message e))))))
 
 (defn- doc-field-target
   "Extracts `[rel-path field-key]` from CLI `args` (supporting `DOC FIELD` or single-arg `docs/<path>/<field>`)."
@@ -70,15 +51,14 @@
   [args opts {:keys [cwd]}]
   (let [[rel field] (doc-field-target args "set")
         raw-val (or (get args 2) (usage! "set" "needs a VALUE after DOC and FIELD"))
-        val (parse-value raw-val "set")
-        res (ops-models/write-field! (:sdk opts) cwd rel field val raw-val)]
+        res (ops-models/write-field! (:sdk opts) cwd rel field raw-val)]
     (env/ok "fields set"
             {:data {:doc rel
                     :projection (:projection res)
                     :model (:projection res)
                     :field field
                     :path field
-                    :value val
+                    :value (get (:values res) field)
                     :written (:written res)
                     :content-hash (:content-hash res)}})))
 

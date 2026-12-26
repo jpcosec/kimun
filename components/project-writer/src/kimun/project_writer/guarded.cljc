@@ -137,6 +137,13 @@
                                     (authoring/blocks-text (fs/path root rel) rel (authoring/classify-kind rel) (:blocks entry)))
     :else (err/raise :author/invalid-body "save requires string :content or sequential :blocks" {:path (str (:path entry))})))
 
+(defn- check-external!
+  "Raises as `authoring/read-text` when the external file `path` cannot be edited."
+  [root path external-roots]
+  (let [{:keys [abs]} (activity/resolve-entry root {:path path} {:external-roots external-roots})]
+    (when (fs/regular-file? abs)
+      (authoring/read-text abs path))))
+
 (defn guarded-save!
   "`kimun.document-editor.core/save-document!` of `body` to `rel` with the
    `:before-write` hooks of `session` as its `:guard` (after the declarations
@@ -149,7 +156,8 @@
   ([session reload-fn root rel body] (guarded-save! session reload-fn root rel body {}))
   ([session reload-fn root rel body meta]
    (if (activity/outside-project? root rel {:external-roots (:external-roots meta)})
-     (let [content (content-of-entry root (assoc body :path rel))
+     (let [_ (check-external! root rel (:external-roots meta))
+           content (content-of-entry root (assoc body :path rel))
            res (activity/record-write! root [{:path rel :content content :expected-hash (:expected-hash body)}]
                                          (funnel-opts session root meta))]
        {:path (get-in res [:activity :entries 0 :path] (str rel))

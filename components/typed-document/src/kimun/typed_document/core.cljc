@@ -456,12 +456,10 @@
         specs (field-specs db proj)]
     (coerce-with-specs pname specs fields-map)))
 
-(defn patch-document
-  "`text`, a document of projection `proj-name`, with `fields` set (nil removes,
-   as do the keys of `:remove`) editing only their spans (`kimun.typed-document.patch`).
-   Only the given fields are validated against the shape. `:raw` holds the VALUE
-   tokens as typed, by field."
-  [db proj-name text fields {:keys [remove raw]}]
+(defn- field-lookup
+  "`{:proj :specs :spec-of}` of projection `proj-name` in `db`: `spec-of` finds a
+   field by path, name or key, raising `:projection/unknown-field`."
+  [db proj-name]
   (let [pname (str proj-name)
         proj (or (get-in db [:projections pname])
                  (err/raise :projection/unknown (str "unknown projection `" pname "`") {:projection pname}))
@@ -469,19 +467,45 @@
         _ (validate-projection! db proj sfields)
         specs (join-specs proj sfields)
         by-any (into {} (for [f specs, k [(:path f) (:name f) (:key f)]] [(str k) f]))
-        str-key (fn [k] (if (keyword? k) (subs (str k) 1) (str k)))
-        key-of (fn [k]
-                 (:key (or (get by-any (str-key k))
-                           (err/raise :projection/unknown-field
-                                      (str "projection `" pname "` has no field `" (str-key k) "`")
-                                      {:projection pname :field (str-key k) :allowed (mapv :key specs)}))))
+        str-key (fn [k] (if (keyword? k) (subs (str k) 1) (str k)))]
+    {:proj proj
+     :specs specs
+     :spec-of (fn [k]
+                (or (get by-any (str-key k))
+                    (err/raise :projection/unknown-field
+                               (str "projection `" pname "` has no field `" (str-key k) "`")
+                               {:projection pname :field (str-key k) :allowed (mapv :key specs)})))}))
+
+(defn read-tokens
+  "`{field value}`: each VALUE token of `raws` (`{field token}`) read as the type of
+   its field in projection `proj-name` asks (`kimun.typed-document.patch/read-token`)."
+  [db proj-name raws]
+  (let [{:keys [spec-of]} (field-lookup db proj-name)]
+    (into {} (map (fn [[k raw]] [k (patch/read-token (spec-of k) raw)])) raws)))
+
+(defn field-values
+  "`{field value}`: what `text` holds in each of `fields` of projection `proj-name`."
+  [db proj-name text fields]
+  (let [{:keys [proj spec-of]} (field-lookup db proj-name)
+        read (extractor/extract-raw (get-in proj [:spec :template]) text)]
+    (into {} (map (fn [k] [k (get read (:key (spec-of k)))])) fields)))
+
+(defn patch-document
+  "`text`, a document of projection `proj-name`, with `fields` set (nil removes,
+   as do the keys of `:remove`) editing only their spans (`kimun.typed-document.patch`).
+   Only the given fields are validated against the shape. The text of a field in
+   `:exact` must read back unaltered."
+  [db proj-name text fields {:keys [remove exact]}]
+  (let [{:keys [proj specs spec-of]} (field-lookup db proj-name)
+        pname (:name proj)
+        key-of (comp :key spec-of)
         changes (into (array-map) (concat (map (fn [k] [(key-of k) nil]) remove)
                                           (map (fn [[k v]] [(key-of k) v]) fields)))]
     (patch/patch (get-in proj [:spec :template])
                  (into {} (map (juxt :key identity)) specs)
                  (fn [spec v] (get (coerce-with-specs pname [spec] {(:key spec) v}) (:key spec)))
                  text changes
-                 (into {} (map (fn [[k v]] [(key-of k) v])) raw))))
+                 (into #{} (map key-of) exact))))
 
 (defn- render-with-specs
   "Renders validated `fields-map` using `proj` and precomputed `specs`."

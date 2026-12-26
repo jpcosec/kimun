@@ -338,7 +338,7 @@
           _ (when (and exists? (seq requires))
               (usage! "add" (str "--require is for a new file, and `" rel "` exists: edit its `ns`") {:file rel :require requires}))
           graph (when (and (:decl-graph ctx) (under-project? root abs)) (:decl-graph ctx))
-          current (if exists? (slurp (str abs)) (declare/new-file-text context requires))
+          current (if exists? (authoring/read-text abs rel) (declare/new-file-text context requires))
           _ (when (and exists? (string? context) (seq context))
               (let [actual (:context (declare/header-of current rel))]
                 (when (not= context actual)
@@ -394,7 +394,7 @@
           {:keys [abs rel]} (named rt to)]
       (when-not (fs/regular-file? abs)
         (err/raise :declare/missing (str "declaration file not found: " to) {:file to}))
-      (let [current (slurp (str abs))
+      (let [current (authoring/read-text abs rel)
             graph (when (and (:decl-graph ctx) (under-project? root abs)) (:decl-graph ctx))
             candidate (declare/strip-matching-form current (str/trim form) rel)]
         (if-not candidate

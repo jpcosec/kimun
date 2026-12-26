@@ -226,41 +226,76 @@
       front? lines
       :else (unlocated! k "there is no single `# ` heading with its value"))))
 
+;; ------------------------------------------------------------------ VALUE tokens
+
+(def ^:private json-string
+  "A whole JSON string between double quotes."
+  #"\"(?:[^\"\\\p{Cntrl}]++|\\.)*+\"")
+
+(defn- text-field?
+  "True when the field of `spec` holds one free text."
+  [{:keys [single? datatype in] cls :class}]
+  (boolean (and single? (empty? in) (not cls) (contains? #{nil "xsd:string"} datatype))))
+
+(defn read-token
+  "The value of the VALUE token `raw` for field `spec`. In a text field it is the
+   token itself, unless the whole token is a JSON string between double quotes;
+   in any other field it is read as JSON or YAML. Raises `:projection/bad-value`
+   when it cannot be read without dropping part of it."
+  [{:keys [key] :as spec} raw]
+  (let [bad (fn [why]
+              (err/raise :projection/bad-value
+                         (str "field `" key "`: " why " VALUE `" raw "`; nothing was written")
+                         {:field key :value raw}))
+        parse (fn [s] (try (yaml/parse-string s :keywords false)
+                           (catch Exception e (bad (str "cannot read as JSON or YAML (" (ex-message e) ")")))))]
+    (if (text-field? spec)
+      (if (re-matches json-string raw) (parse raw) raw)
+      (let [v (parse raw)]
+        (when (has-comment? (str/split-lines raw))
+          (bad "YAML would drop as a comment part of the"))
+        (if (instance? java.util.Date v)
+          (str/trim raw)
+          (walk/postwalk (fn [x]
+                           (cond (map? x) (into {} (map (fn [[k v]] [(if (keyword? k) (name k) (str k)) v])) x)
+                                 (seq? x) (vec x)
+                                 :else x))
+                         v))))))
+
 ;; ------------------------------------------------------------------ patch
 
-(defn- raw-value
-  "The value given for a text field whose VALUE token `raw` is not quoted: the
-   token itself, not what YAML makes of it."
-  [spec old v raw]
-  (if (and raw (:single? spec) (string? old) (not (string? v))
-           (not (contains? #{"null" "~" ""} (str/trim raw)))
-           (not (re-find #"^\s*[\"']" raw)))
-    raw
-    v))
+(defn- unix
+  "`v` with LF line endings in every string."
+  [v]
+  (walk/postwalk #(if (string? %) (str/replace % "\r\n" "\n") %) v))
+
+(defn- textual? [v] (or (string? v) (and (sequential? v) (every? string? v))))
 
 (defn patch
   "`text` with the fields of `changes` (`{key value}`, nil removes) set by their
    spans; `specs` are the projection's field entries by `:key` and `coerce` is
    `(fn [spec value])`, the value to write. A value the document already has
-   changes nothing. `raws` are the VALUE tokens as typed."
-  [template specs coerce text changes raws]
+   changes nothing. The text of a key in `exact` must read back as given, spaces
+   included, or nothing is written."
+  [template specs coerce text changes exact]
   (if (str/starts-with? text "\ufeff")
     ;; the byte order mark is not part of the first line, and stays where it is
-    (str "\ufeff" (patch template specs coerce (subs text 1) changes raws))
-    (let [read #(extractor/extract-raw template (str/replace % "\r\n" "\n"))
-            old (read text)
+    (str "\ufeff" (patch template specs coerce (subs text 1) changes exact))
+    (let [read #(extractor/extract-raw template %)
+          exact? (fn [k v] (and (contains? exact k) (textual? v)))
+          same? (fn [k a b] (if (exact? k a) (= (unix a) (unix b)) (= (norm a) (norm b))))
+          old (read text)
           old-front (front-map (vec (str/split text #"\n" -1)))
           todo (keep (fn [[k v]]
                        (let [spec (get specs k)
                              front? (= :frontmatter (:placement spec))
                              present? (contains? (if front? old-front old) k)
-                             before (get old k)
-                             v (raw-value spec before v (get raws k))]
+                             before (get old k)]
                          (when-not (if (nil? v)
                                      (not present?)
-                                     (and present? (= (norm v) (norm before))))
+                                     (and present? (same? k v before)))
                            (let [w (when (some? v) (coerce spec v))]
-                             (when-not (and present? (= (norm w) (norm before)))
+                             (when-not (and present? (same? k w before))
                                [spec before w])))))
                      changes)]
       (if (empty? todo)
@@ -281,11 +316,20 @@
             (unlocated! (str/join ", " ks) "writing it would change how other fields read"))
           (when-not (= (others old-front) (others (front-map lines)))
             (unlocated! (str/join ", " ks) "writing it would change other frontmatter keys"))
+          (doseq [[{:keys [key placement title single?]} _ v] todo
+                  :when (and (= :section placement) single? (string? v) (not (blank-value? v)))
+                  :let [{:keys [from to]} (section lines template key title)]]
+            (when-not (and from (= (unix (str/trim v)) (region-text lines from to)))
+              (unlocated! key "the section cannot hold it: part of it would read as outside the section")))
           (doseq [[{:keys [key placement]} _ v] todo
                   :let [got (if (= :frontmatter placement) (get (front-map lines) key) (get now key))]]
             (when-not (or (= (norm got) (norm v))
                           (and (blank-value? got) (blank-value? v))
                           ;; YAML reads a written date back as a date
                           (and (instance? java.util.Date got) (= (norm (get now key)) (norm v))))
-              (unlocated! key "the written value does not read back")))
+              (unlocated! key "the written value does not read back"))
+            (when (and (exact? key v)
+                       (not (or (= (unix (get now key)) (unix v))
+                                (and (blank-value? (get now key)) (blank-value? v)))))
+              (unlocated! key "the document cannot hold this text unaltered")))
           out)))))

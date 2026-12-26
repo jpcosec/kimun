@@ -78,7 +78,7 @@
 
        (io-apply-edits! [_ rel-path edits opts]
          (let [{:keys [abs rel]} (authoring/safe-project-path root-str rel-path {:must-exist? true})
-               before-text (slurp (str abs))
+               before-text (authoring/read-text abs rel)
                before-hash (write-seen/content-hash host/host before-text)
                expected (:expected-hash opts)]
            (when (and expected (not= expected before-hash))

@@ -572,6 +572,25 @@
     (when (seq files)
       (declare/read-project files))))
 
+(defn read-text
+  "The text of the file `abs` (`rel` names it) for editing it. Raises
+   `:author/not-utf8` when its bytes are not valid UTF-8: writing the decoded text
+   back would replace them."
+  [abs rel]
+  (let [bs (fs/read-all-bytes abs)
+        text (String. ^bytes bs "UTF-8")]
+    (when-not (java.util.Arrays/equals ^bytes bs (.getBytes text "UTF-8"))
+      (err/raise :author/not-utf8
+                 (str rel " is not valid UTF-8: it cannot be edited as text; nothing was written")
+                 {:path rel}))
+    text))
+
+(defn- check-editable!
+  "Raises as `read-text` when `abs` is a file it cannot read."
+  [abs rel]
+  (when (fs/regular-file? abs)
+    (read-text abs rel)))
+
 (defn save-documents!
   "Atomically prepares, validates, and writes multiple document `entries`
    (`[{:path :content :blocks :expected-hash :base :declarations-checked :delete?}]`)
@@ -584,6 +603,7 @@
   (let [prepared
         (mapv (fn [{:keys [path content blocks expected-hash base declarations-checked delete?]}]
                 (let [{:keys [abs rel kind]} (safe-project-path root path {:must-exist? false})
+                      _ (when-not delete? (check-editable! abs rel))
                       own-text (when-not delete?
                                  (cond
                                    (string? content) content
@@ -658,6 +678,7 @@
                    :else (err/raise :author/invalid-body
                                     "save-document! requires string :content or sequential :blocks"
                                     {:path rel}))
+        _ (check-editable! abs rel)
         {merged? :merged? bytes-len :bytes line-count :line-count}
         (write-seen/save! abs rel own-text
                           {:expected-hash expected-hash
