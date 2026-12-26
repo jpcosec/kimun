@@ -38,15 +38,38 @@
 (defn- state! [s r a b]
   (session/transact! s [{:op :assert :r r :a (ref a) :b b :context "t" :how :declared :at nil}]))
 
+(defn- replace! [s r a b]
+  (let [old (first (filter #(and (= r (:r %)) (= a (:term (:a %)))) (scxml/standing (db s))))]
+    (session/transact! s [{:op :assert :r r :a (ref a) :b b :context "t" :how :declared :at nil :replaces (:id old)}])))
+
+(defn- results
+  "What SHACL says of the graph of the session."
+  [s]
+  (:results (shacl/validate-shapes host/host (db s) (engine/engine) {:grammar-db (vocabulary/grammar-db)})))
+
+(defn- violations
+  "The ids (F1, F2…) of the rules the task or its evidence break."
+  [s]
+  (into (sorted-set)
+        (comp (filter #(str/starts-with? (str (:focus %)) "t/"))
+              (map #(re-find #"^F\d+" (str (:message %)))))
+        (results s)))
+
 (defn- step
   "Tries `event` on the task and, when the machine allows it, writes the new phase over the old one."
   [s event]
-  (let [res (:value (session/eval! s (list 'scxml-transition "work.flow/TaskLifecycle" "t/task" event)))]
+  (let [res (scxml/transition (db s) "work.flow/TaskLifecycle" "t/task" event {:shape-results #(results s)})]
     (when (:allowed? res)
       (session/transact! s (vec (for [m (:mutations res) v (:values m)]
                                   {:op :assert :r (:property m) :a (ref (:node m)) :b v :context "t"
                                    :how :declared :at nil :replaces (first (:replaces m))}))))
     res))
+
+(defn- refused
+  "The rules that hold `event` back: what the task owes, when the machine does not take it."
+  [s event]
+  (let [res (step s event)]
+    (if (:allowed? res) :taken (violations s))))
 
 (defn- phase [s] (:state (scxml/current-state (db s) "work.flow/TaskLifecycle" "t/task")))
 
@@ -57,61 +80,85 @@
   (state! s "vocab.prov/value" id verdict)
   (state! s "vocab.prov/generated" "t/task" (ref id)))
 
-(defn- violations
-  "The messages of the shapes the task or its evidence break."
-  [s]
-  (->> (shacl/validate-shapes host/host (db s) (engine/engine) {:grammar-db (vocabulary/grammar-db)})
-       :results
-       (filter #(str/starts-with? (str (:focus %)) "t/"))
-       (map #(str (:message %)))
-       set))
+(defn- invalidate! [s & ids]
+  (doseq [id ids] (state! s "vocab.prov/wasInvalidatedBy" id (ref "t/task"))))
+
+(defn- in-testing
+  "A task of ana, tested by beto, already submitted."
+  []
+  (let [s (open)]
+    (state! s "work.flow/executor" "t/task" (ref "t/ana"))
+    (step s "start")
+    (state! s "work.flow/tester" "t/task" (ref "t/beto"))
+    (step s "submit")
+    s))
 
 (deftest a-task-goes-from-open-to-closed-and-only-with-its-evidence
   (let [s (open)]
     (is (= [] (filter #(= "work.flow/TaskLifecycle" (:machine %)) (scxml/check-machines (db s)))))
     (testing "no executor, it does not start"
-      (is (= :blocked (:reason (step s "start")))))
+      (is (= #{"F7"} (refused s "start"))))
     (state! s "work.flow/executor" "t/task" (ref "t/ana"))
-    (is (:allowed? (step s "start")))
-    (testing "the executor cannot be its own tester"
+    (is (= :taken (refused s "start")))
+    (testing "without tester it is not submitted, and the executor cannot be it"
+      (is (= #{"F8"} (refused s "submit")))
       (state! s "work.flow/tester" "t/task" (ref "t/ana"))
-      (is (= :blocked (:reason (step s "submit"))))
-      (is (some #(str/starts-with? % "F4") (violations s))))
-    (let [s (doto (open) (state! "work.flow/executor" "t/task" (ref "t/ana")))]
-      (step s "start")
-      (state! s "work.flow/tester" "t/task" (ref "t/beto"))
-      (is (:allowed? (step s "submit")))
-      (testing "without evidence it does not close"
-        (is (= :blocked (:reason (step s "close"))))
-        (is (= "work.flow/testing" (phase s))))
-      (testing "the executor's own word is not the tester's evidence"
-        (evidence! s "t/e0" "t/ana" "pass")
-        (is (= :blocked (:reason (step s "close")))))
-      (testing "a failure sends it back, it does not close it"
-        (evidence! s "t/e1" "t/beto" "fail")
-        (is (= :blocked (:reason (step s "close"))))
-        (is (:allowed? (step s "reject")))
-        (is (= "work.flow/doing" (phase s)))
-        (is (:allowed? (step s "submit"))))
-      (testing "with the tester's passing evidence it closes, and stays closed"
-        (evidence! s "t/e2" "t/beto" "pass")
-        (is (:allowed? (step s "close")))
-        (is (= "work.flow/closed" (phase s)))
-        (is (= :final (:reason (step s "drop"))))
-        (is (= #{} (violations s)))))))
+      (is (= #{"F4"} (refused s "submit"))))
+    (replace! s "work.flow/tester" "t/task" (ref "t/beto"))
+    (is (= :taken (refused s "submit")))
+    (testing "without evidence it does not close"
+      (is (= #{"F5"} (refused s "close")))
+      (is (= "work.flow/testing" (phase s))))
+    (testing "the executor's own word is not the tester's evidence"
+      (evidence! s "t/e0" "t/ana" "pass")
+      (is (= #{"F5"} (refused s "close"))))
+    (testing "a failure does not close it, and after the rejection nothing old counts"
+      (evidence! s "t/e1" "t/beto" "fail")
+      (is (= #{"F10" "F5"} (refused s "close")))
+      (is (= :taken (refused s "reject")))
+      (is (= #{"F9"} (refused s "submit")))
+      (invalidate! s "t/e0" "t/e1")
+      (is (= :taken (refused s "submit"))))
+    (testing "with a new passing evidence of the tester it closes, and stays closed"
+      (is (= #{"F5"} (refused s "close")))
+      (evidence! s "t/e2" "t/beto" "pass")
+      (is (= :taken (refused s "close")))
+      (is (= "work.flow/closed" (phase s)))
+      (is (= :final (:reason (step s "drop"))))
+      (is (= #{} (violations s))))))
+
+(deftest a-pass-from-before-a-rejection-does-not-close
+  (let [s (in-testing)]
+    (evidence! s "t/e1" "t/beto" "pass")
+    (is (= :taken (refused s "reject")) "rejecting asks for nothing")
+    (is (= #{"F9"} (refused s "submit")))
+    (invalidate! s "t/e1")
+    (is (= :taken (refused s "submit")))
+    (is (= #{"F5"} (refused s "close")))
+    (is (= "work.flow/testing" (phase s)))
+    (evidence! s "t/e2" "t/beto" "pass")
+    (is (= :taken (refused s "close")))))
+
+(deftest a-pass-of-a-replaced-tester-does-not-close
+  (let [s (in-testing)]
+    (evidence! s "t/e1" "t/beto" "pass")
+    (replace! s "work.flow/tester" "t/task" (ref "t/carla"))
+    (is (= #{"F5"} (refused s "close")))
+    (evidence! s "t/e2" "t/carla" "pass")
+    (is (= :taken (refused s "close")))))
 
 (deftest a-task-closed-by-hand-without-evidence-is-a-violation
-  (let [s (open)
-        old (first (filter #(= "work.flow/phase" (:r %)) (:propositions (db s))))]
+  (let [s (open)]
+    (state! s "work.flow/executor" "t/task" (ref "t/ana"))
+    (state! s "work.flow/tester" "t/task" (ref "t/beto"))
     (is (= #{} (violations s)))
-    (session/transact! s [{:op :assert :r "work.flow/phase" :a (ref "t/task") :b (ref "work.flow/closed")
-                           :context "t" :how :declared :at nil :replaces (:id old)}])
-    (is (some #(str/starts-with? % "F5") (violations s)))
-    (is (seq (scxml/check-changes (db s))) "and no transition leads there")))
+    (replace! s "work.flow/phase" "t/task" (ref "work.flow/closed"))
+    (is (= #{"F5"} (violations s)))))
 
 (deftest a-dropped-task-says-why
   (let [s (open)]
-    (is (= :blocked (:reason (step s "drop"))))
+    (is (= :taken (refused s "drop")))
+    (is (= "work.flow/dropped" (phase s)))
+    (is (= #{"F11"} (violations s)))
     (state! s "vocab.rdfs/comment" "t/task" "ya no hace falta")
-    (is (:allowed? (step s "drop")))
-    (is (= "work.flow/dropped" (phase s)))))
+    (is (= #{} (violations s)))))
