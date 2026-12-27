@@ -265,6 +265,9 @@ include:
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-wiki-docs-lee-y-escribe-paginas-de-la-wiki-en-markdown-cada-cosa-con-la-autoridad-de-su-origen.md
 graph_backend: networkx
 policy: {}
 project_graph:
