@@ -233,13 +233,18 @@
 
 (defn- node-view
   "The §11 node of view entry `node` (flattened as `flat`) under notation
-   `n`. Raises `:notation/no-glyph` when no glyph matches."
+   `n`. A glyph also holds when its `where` holds with the declared type of the
+   node as `kind`; that type is kept as `:declared-type`. Raises `:notation/no-glyph` when no glyph matches."
   [n pal node flat]
-  (let [g (or (first (filter #(where-matches? (:where %) flat) (:glyphs n)))
+  (let [typed (when-let [t (:declared-type node)] (assoc flat :kind t))
+        g (or (first (filter #(or (where-matches? (:where %) flat)
+                                  (and typed (where-matches? (:where %) typed)))
+                             (:glyphs n)))
               (err/raise :notation/no-glyph
                          (str "no glyph of notation `" (:id n) "` matches " (pr-str (:id node))
                               " (the last glyph must have no `where`)")
                          {:notation (:id n) :node (:id node)}))]
+    (cond->
     {:id (:id node)
      :doc (:id node)
      :element (str (:label node ""))
@@ -263,7 +268,8 @@
      :markers (vec (for [mk (:markers n) :when (where-matches? (:where mk) flat)]
                      {:id (:id mk) :shape (:shape mk)}))
      :refs []
-     :style (resolve-style g (str (:kind node "")) pal)}))
+     :style (resolve-style g (str (:kind node "")) pal)}
+      (:declared-type node) (assoc :declared-type (:declared-type node)))))
 
 (defn- link-for
   "The link of notation `n` that draws relation `r`: the one named exactly

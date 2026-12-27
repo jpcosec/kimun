@@ -332,7 +332,7 @@
   (let [kids (contains-map r ids)]
     {"nodes" (into {} (for [n (:nodes r) :let [sid (ids (:id n))]]
                         [sid (cond-> {"label" (label-of n)
-                                      "kind" (or (decided-kind "component" r n) "core")}
+                                      "kind" (or (decided-kind "component" r n) (:declared-type n) "core")}
                                (seq (kids sid)) (assoc "contains" (kids sid)))]))
      "edges" (vec (for [l (lines-of r ids)]
                     (cond-> {"from" (ids (:source l)) "to" (ids (:target l)) "relation" (str (:relation_type l))}
@@ -527,10 +527,12 @@
                                    (not= (label-of n) (get (:labels back) (ids (:id n)))))]
                     [(:id n) (label-of n)]))
      :kinds (vec (for [n nodes
-                       :let [kind (decided-kind (:type back) r n)
+                       :let [decided (decided-kind (:type back) r n)
+                             declared (when (= "component" (:type back)) (:declared-type n))
                              there (get (:kinds back) (ids (:id n)))]
-                       :when (and kind (not= there kind) (not= there (suffix (:notation r) (:glyph n))))]
-                   [(:id n) kind]))}))
+                       :when (or (and declared (not= there declared))
+                                 (and decided (not= there decided) (not= there (suffix (:notation r) (:glyph n)))))]
+                   [(:id n) (or declared decided)]))}))
 
 (defn lost
   "What drawn view `r` has that the spec read back as `back` (as

@@ -261,6 +261,28 @@
       (is (= [["Net.Gate" "t/calls" "Net.Store" "over HTTP"]]
              (:notes (se/lost r (assoc back :line-labels #{}))))))))
 
+(deftest a-type-declared-with-dcterms-type-reaches-the-notation
+  (let [db (:db (session/snapshot
+                  (session/open {:sources [{:file "kimun/t.clj"
+                                            :text (str "(ns t (:require [vocab.dcterms :as dcterms]))\n"
+                                                       "(relation calls \"A calls B.\")\n"
+                                                       "(dcterms/type Net.Gate \"boundary\")\n"
+                                                       "(dcterms/type Net.Store \"database\")\n"
+                                                       "(calls Net.Gate Net.Store)\n")}]})))
+        vd (views/view-data db {:hierarchy "Net"})
+        r (n/resolve-view vd (n/notation {} "component"))
+        {:keys [yaml lost]} (se/export-check r {} spec-read/read-spec)]
+    (is (= [["component.boundary" "term"] ["component.component" "term"]] (map (juxt :glyph :kind) (:nodes r)))
+        "the glyph sees the declared type; the kind of the view stays that of the graph")
+    (is (= ["boundary" "database"]
+           (map #(get % "kind") (vals (sort (get-in (yaml/parse-string yaml :keywords false) ["data" "nodes"]))))))
+    (is (nil? (:kinds lost)))
+    (testing "a glyph of the notation that says another kind wins, and the declared one is told"
+      (let [own (update (n/notation {} "component") :glyphs
+                        #(vec (cons {:id "queue" :shape "box" :where "title = \"Net.Store\""} %)))]
+        (is (= [["Net.Store" "database"]]
+               (:kinds (:lost (se/export-check (n/resolve-view vd own) {} spec-read/read-spec)))))))))
+
 (deftest export-check-reads-the-yaml-back-and-lists-what-it-lost
   (testing "a small statechart comes back with its states, substates and transitions"
     (let [{:keys [yaml projection]} (se/export-check (drawn {:hierarchy "Machine"} "statechart") {} spec-read/read-spec)]

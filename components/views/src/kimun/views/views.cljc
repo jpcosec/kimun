@@ -193,13 +193,18 @@
     (when (and (string? text) (not (str/blank? text)))
       text)))
 
+(def ^:private type-relations
+  "The relation that declares the type of a thing as a text."
+  ["vocab.dcterms/type"])
+
 (defn- titles-of
-  "`{node-id title}` from the title edges of graph `g` whose object is a text,
-   leaving out the propositions in `replaced`. The first relation of
-   `title-relations` wins, then an untagged text over a tagged one, then the
-   language tag and the text."
-  [g replaced]
-  (let [rank (zipmap title-relations (range))
+  "`{node-id text}` from the edges of graph `g` under `relations` (default
+   `title-relations`) whose object is a text, leaving out the propositions in
+   `replaced`. The first relation wins, then an untagged text over a tagged one,
+   then the language tag and the text."
+  ([g replaced] (titles-of g replaced title-relations))
+  ([g replaced relations]
+  (let [rank (zipmap relations (range))
         found (for [e (:edges g)
                     :let [r (rank (:type e))
                           text (title-text g e)]
@@ -209,7 +214,7 @@
                 [(:from e) [r (str (:lang (get-in g [:nodes (:to e) :semantics :value]))) text]])]
     (into {}
           (map (fn [[id rows]] [id (peek (first (sort (map second rows))))]))
-          (group-by first found))))
+          (group-by first found)))))
 
 (defn- title-edges
   "The `[source relation id]` of the edges of `edges` (of graph `g`) that
@@ -230,8 +235,11 @@
 (defn- node-entry
   "The JSON-friendly node of `id` with graph `attrs` and parent `pid`, labelled
    by its declared `title` or else by its reference; a parent taken from the
-   hierarchy of the name is marked `:parent-how \"calculated\"`."
-  [hidx id attrs pid title]
+   hierarchy of the name is marked `:parent-how \"calculated\"`. A type declared
+   as a text (`dcterms/type`) is `:declared-type`: `:kind` stays that of the
+   graph."
+  [hidx id attrs pid title declared-type]
+  (cond->
   {:id id
    :parent-how (when (and pid (dotted-parent? hidx attrs)) "calculated")
    :kind (:type attrs)
@@ -241,7 +249,8 @@
                 (ref/label (ref/parse id))))
    :types (node-types attrs)
    :parent pid
-   :origin (get origin-of (:type attrs) :own)})
+   :origin (get origin-of (:type attrs) :own)}
+    declared-type (assoc :declared-type declared-type)))
 
 (defn- edge-entry
   "The JSON-friendly edge of graph edge `e`, with the `:how` (as a string) and
@@ -376,6 +385,7 @@
         hidx (hierarchy/db-index db)
         g (m/db->graph db)
         titles (titles-of g (support/replaced-ids (:propositions db)))
+        declared-types (titles-of g (support/replaced-ids (:propositions db)) type-relations)
         {:keys [ordered rows dist seeds]} (candidates hidx db g spec query-fn)
         limit (or (:limit spec) default-limit)
         kept-ids (vec (take limit ordered))
@@ -393,7 +403,7 @@
                                    :hidden-edges hidden :nodes kept-ids}
                              exists?)
              :nodes (vec (for [id (sort kept-ids)]
-                           (node-entry hidx id (get-in g [:nodes id]) (first (get placed id)) (get titles id))))
+                           (node-entry hidx id (get-in g [:nodes id]) (first (get placed id)) (get titles id) (get declared-types id))))
              :edges (->> shown
                          (map #(edge-entry hidx titles %))
                          (sort-by (juxt :id :source :target))
