@@ -173,6 +173,22 @@
   [node]
   (if (seq (:content node)) (:content node) (some leaf-text (:children node))))
 
+(defn heading-level
+  "The level (1-6) of a heading tag (`h1`…`h6`)."
+  [tag]
+  (parse-long (subs tag 1)))
+
+(defn section-end
+  "Where a section of `level` ends: the index of the first heading of that level
+   or higher at or after `from` in `blocks`, or the block count. Sub-headings
+   stay inside. Reading and editing a section share this rule."
+  [blocks level from]
+  (or (some (fn [i]
+              (let [b (nth blocks i)]
+                (when (and (= "heading" (:type b)) (<= (heading-level (:tag b)) level)) i)))
+            (range from (count blocks)))
+      (count blocks)))
+
 (defn rows
   "The `tr` rows of a table block, header first."
   [table]

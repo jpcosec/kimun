@@ -108,11 +108,6 @@
 (defn- parsed [lines]
   (vec (blocks/parse (str/join "\n" (map bare lines)))))
 
-(defn- level
-  "The level of the heading block `b` (its `:tag`, `h1`…`h6`)."
-  [b]
-  (parse-long (subs (:tag b) 1)))
-
 (defn- trim-end
   "`to` moved up over the blank lines before it."
   [lines from to]
@@ -122,7 +117,7 @@
   (str/trim (str/join "\n" (map bare (subvec lines from to)))))
 
 (defn- title-heading [bs]
-  (let [hs (filterv #(and (= "heading" (:type %)) (= 1 (level %))) bs)]
+  (let [hs (filterv #(and (= "heading" (:type %)) (= "h1" (:tag %))) bs)]
     (when (= 1 (count hs)) (first hs))))
 
 (defn- prompts
@@ -148,8 +143,8 @@
         _ (when-not (= 1 (count hits))
             (unlocated! k (str "the document has " (count hits) " `" title "` headings")))
         h (nth bs (first hits))
-        after (subvec bs (inc (first hits)))
-        inside (vec (take-while #(not (and (= "heading" (:type %)) (<= (level %) (level h)))) after))
+        from (inc (first hits))
+        inside (subvec bs from (blocks/section-end bs (blocks/heading-level (:tag h)) from))
         lit (prompts template title)
         head (vec (take-while #(and (= "paragraph" (:type %)) (contains? lit (str/trim (str (blocks/text-of %))))) inside))
         value (subvec inside (count head))]

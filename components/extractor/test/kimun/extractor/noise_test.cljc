@@ -44,10 +44,32 @@
   (is (= {:headings [] :frontmatter []} (noise/structural-noise note-with-sections noisy {:related [note]}))
       "related descriptors are accepted; v1's child carries the whole template, so they decide nothing"))
 
-(deftest the-noise-is-swallowed-into-a-field-value-under-the-parent
-  ;; v1: test_the_noise_is_swallowed_into_a_field_value_under_the_parent
-  (is (str/includes? (get (extract/extract note noisy) "body") "## Entidades"))
+(deftest a-section-the-template-does-not-declare-enters-no-field
+  ;; v1 swallowed it into the last section; its parity is suspended (docs/v2/05, decision 54)
+  (is (= {"title" "Alpha" "body" "Body text"} (extract/extract note noisy)) "last section, then a foreign one")
   (is (= "Body text" (get (extract/extract note-with-sections noisy) "body"))))
+
+(deftest a-foreign-section-between-declared-ones-enters-no-field
+  (let [doc "# Alpha\n\n## Answer\n\nBody text\n\n## Other\n\nforeign\n\n## Entidades\n\none\n"
+        got (extract/extract note-with-sections doc)]
+    (is (= "Body text" (get got "body")))
+    (is (= "one" (get got "entidades")))))
+
+(deftest a-section-keeps-its-subheadings-and-the-hashes-that-are-no-headings
+  (let [body "Body\n\n### Sub\n\nmore\n\n```\n## fenced\n```\n\n- ## listed\n\n> ## quoted"]
+    (is (= body (get (extract/extract note (str "# A\n\n## Answer\n\n" body "\n\n# Foreign\n\nx\n")) "body")))))
+
+(deftest a-body-under-the-title-ends-by-the-level-of-the-title
+  (let [d {:model/name "Flat" :template "# ⸢rev•title⸥\n\n⸢rev•body⸥"
+           :fields (:fields note)}]
+    (is (= "intro\n\n## Sub\n\nx" (get (extract/extract d "# A\n\nintro\n\n## Sub\n\nx\n\n# Foreign\n\ny\n") "body")))))
+
+(deftest a-list-is-not-read-from-a-foreign-section
+  (let [d {:model/name "Items" :template "# ⸢rev•title⸥\n\n## Items\n\n- ⸢optrev,list•items⸥"
+           :fields [{:name "title" :type :string :required true :description "title."}
+                    {:name "items" :type [:list :string] :default [] :description "items."}]}]
+    (is (= [] (get (extract/extract d "# A\n\n## Items\n\n## Other\n\n- foreign\n") "items")))
+    (is (= ["mine"] (get (extract/extract d "# A\n\n## Items\n\n### Sub\n\n- mine\n\n## Other\n\n- foreign\n") "items")))))
 
 (deftest undeclared-frontmatter-key-is-named
   ;; v1: test_undeclared_frontmatter_key_is_refused (the detection half)

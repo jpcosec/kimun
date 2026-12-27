@@ -174,13 +174,25 @@
     (or (first (filter #(= "heading" (:outer-type (nth rs %))) chain))
         (first chain))))
 
+(defn- section-limit
+  "Index of the block where the section that step `i` reads in ends: the section
+   of the nearest heading the template puts before the step
+   (`blocks/section-end`, the rule editing uses). Headings the template does not
+   declare end it too, so their text enters no field. The block count when the
+   template has no heading before the step."
+  [bs rs i search]
+  (if-let [tag (some #(let [r (nth rs %)] (when (= "heading" (:outer-type r)) (:outer-tag r)))
+                     (range (dec i) -1 -1))]
+    (blocks/section-end bs (blocks/heading-level tag) search)
+    (count bs)))
+
 (defn- section-body [bs rs i lines {:keys [search] :as st}]
   (let [r (nth rs i)
         anchor (section-anchor rs i)]
     (if (and anchor (not (contains? (:hits st) anchor)))
       ;; docs/v2/16 §3.5 line 1: a field whose section is absent is `:missing`.
       st
-      (let [boundary (section-boundary bs rs i search)
+      (let [boundary (min (section-boundary bs rs i search) (section-limit bs rs i search))
             value (if (< search boundary)
                     (str/trim (str/join "\n" (subvec lines (first (:map (nth bs search))) (min (count lines) (second (:map (nth bs (dec boundary))))))))
                     "")
@@ -196,7 +208,10 @@
 (defn- regular [bs rs i {:keys [search] :as st}]
   ;; `:hits` records the anchors that matched; `section-body` reads it.
   (let [r (nth rs i)
-        end (if (:optional-block r) (min (inc search) (count bs)) (count bs))]
+        end (cond-> (if (:optional-block r) (min (inc search) (count bs)) (count bs))
+              ;; a list, table or paragraph is read only inside its section; a
+              ;; heading step is what opens the next one
+              (not= "heading" (:outer-type r)) (min (section-limit bs rs i search)))]
     (loop [b search st st]
       (if (or (>= b end) (and (not= -1 (:curr st)) (not= b (:curr st))))
         st

@@ -2,7 +2,7 @@
 estado: borrador
 posee: spec M1: modelos de anclaje y de generación (diseño objetivo)
 fuentes: [14-juego-del-lenguaje.md]
-al: 2026-12-21
+al: 2026-12-27
 ---
 
 # kimun — Modelos como clases, selectores y generación (Spec 16, Etapa A)
@@ -186,6 +186,12 @@ los mismos 5 documentos por dos peculiaridades de la implementación heredada de
 **Regla de Spec 16 ("features de v1 sí, bugs no"):** hay un solo comportamiento (modo `:strict`): un campo
 obligatorio ausente es `:missing` y una sección presente vacía es `""`. El descriptor no declara
 `:substrate :compat`.
+
+**Fin de sección.** Leer y editar usan la misma regla (`kimun.markdown.interface.blocks/section-end`):
+una sección termina en el siguiente encabezado de su nivel o superior. El nivel es el del encabezado
+que la plantilla pone antes del campo; un campo bajo el título se rige por el nivel del título. Los
+subencabezados quedan dentro, y lo que una sección no declarada por la plantilla contenga queda en el
+archivo y no entra a ningún campo, tampoco a una lista o tabla.
 
 ---
 

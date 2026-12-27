@@ -14,6 +14,7 @@
             [kimun.template.interface :as template]
             [kimun.extractor.interface :as extractor]
             [kimun.renderer.interface :as renderer]
+            [kimun.markdown.interface.blocks :as blocks]
             [kimun.typed-document.patch :as patch]
             [kimun.host.interface :as host]
             [kimun.languages.interface.doc :as doc]))
@@ -721,6 +722,13 @@
       :payload raw
       :ops (into [class-op] field-ops)})))
 
+(defn- headings
+  "The `[tag title]` of every heading of Markdown `text`."
+  [text]
+  (into #{}
+        (comp (filter #(= "heading" (:type %))) (map (juxt :tag (comp str/trim blocks/text-of))))
+        (blocks/parse (str/replace text "\r\n" "\n"))))
+
 (defn- classify-roundtrip-diff
   "Explains byte differences between original file `orig` and deterministic `rendered`."
   [orig rendered]
@@ -728,12 +736,10 @@
     (= orig rendered) []
     :else
     (let [fm (second (re-find #"(?ms)\A---\r?\n(.*?)\r?\n---" orig))
-          orig-secs (set (re-seq #"(?m)^## [^\n]+" orig))
-          ren-secs (set (re-seq #"(?m)^## [^\n]+" rendered))
           cats (cond-> []
                  (and fm (re-find #"(?m)^sldb:" fm)) (conj :sldb-frontmatter-block)
                  (and fm (re-find #"(?m)^# " fm)) (conj :frontmatter-comments)
-                 (seq (set/difference orig-secs ren-secs)) (conj :extra-unmodeled-sections)
+                 (seq (set/difference (headings orig) (headings rendered))) (conj :extra-unmodeled-sections)
                  (not= (str/trimr orig) (str/trimr rendered)) (conj :yaml-or-section-normalization))]
       (vec (distinct (if (seq cats) cats [:whitespace-or-line-endings]))))))
 
@@ -743,7 +749,9 @@
    equality (the renderer canonicalizes YAML/sections, so it rarely holds);
    `:semantic?` re-reads the rendered text and compares payloads — when they
    match, the byte diff is normalization only and `:losses` is empty instead
-   of a blanket `:yaml-or-section-normalization` (tutor_apoe finding (4))."
+   of a blanket `:yaml-or-section-normalization` (tutor_apoe finding (4)),
+   except for `:extra-unmodeled-sections`: a section the template does not
+   declare enters no field, so the payloads match and it is still lost."
   ([db proj rel-path orig-text payload]
    (compare-roundtrip db proj rel-path orig-text payload nil))
   ([db proj rel-path orig-text payload precomputed-specs]
@@ -782,7 +790,8 @@
          {:path rel-path
           :exact? exact?
           :semantic? semantic?
-          :losses (if semantic? [] (classify-roundtrip-diff orig-text rendered))})))))
+          :losses (cond->> (classify-roundtrip-diff orig-text rendered)
+                    semantic? (filterv #{:extra-unmodeled-sections}))})))))
 
 (defn- projection-cache-key
   "Builds a deterministic cache key map for projection `proj` + `extra` tag."

@@ -150,7 +150,11 @@
     ;; Zero uncataloged round-trip losses and lossless extraction/re-render across synthetic corpus
     (is (= [] (:uncataloged-losses eval-res)))
     (let [beta-rt (first (filter #(= "docs/items/task-beta.md" (:path %)) (:roundtrips eval-res)))]
-      (is (true? (:exact? beta-rt))))
+      ;; `## Extra Notes` is not declared by the template: it enters no field, so a
+      ;; render from the fields drops it and the report says so
+      (is (= [false [:extra-unmodeled-sections]] ((juxt :exact? :losses) beta-rt)))
+      (is (= "Derived item referencing item-alpha."
+             (some #(when (= (:path beta-rt) (:path %)) (get (:payload %) "summary")) (:docs eval-res)))))
     ;; Ring 4 CLI envelope commands execute over live corpus
     (let [c-env (cli-check {:db snap-db :repo-paths (project-session/repo-files dir) :read-now (project-session/project-reader dir)})
           s-env (cli-status {:root "."})

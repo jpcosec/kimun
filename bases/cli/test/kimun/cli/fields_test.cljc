@@ -173,3 +173,12 @@
     (is (= "First note content." (get-in (run p "fields" "get" note "body") [:data :value])))
     (is (= ["uno\n\ndos" "uno\n\ndos"] (set-get p "body" "uno\n\ndos")))
     (is (= (str/replace doc "First note content." "uno\r\n\r\ndos") (slurp (file p note))))))
+
+(deftest a-foreign-section-is-neither-read-nor-touched
+  (let [p (note-project)
+        foreign "\n## Observed\n\nA fact the template does not declare.\n"
+        doc (str (slurp (file p note)) foreign)
+        _ (spit (file p note) doc)]
+    (is (= "First note content." (get-in (run p "fields" "get" note "body") [:data :value])))
+    (is (= ["New body." "New body."] (set-get p "body" "New body.")))
+    (is (= (str/replace doc "First note content." "New body.") (slurp (file p note))))))
