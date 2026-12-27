@@ -23,5 +23,5 @@
          (spec-export/node-ids ["a" "1x" "a-b"])))
   (is (= "1" spec-export/spec-version))
   (is (= "\"a\": 1\n" (spec-export/->yaml {"a" 1})))
-  (is (= {:id "x" :type "state" :nodes #{} :finals #{} :conds #{} :edges #{}}
+  (is (= {:id "x" :type "state" :nodes #{} :labels {} :kinds {} :finals #{} :conds #{} :edges #{}}
          (spec-read/read-spec "id: x\ntype: state\ndata:\n  states: []\n  transitions: []\n"))))

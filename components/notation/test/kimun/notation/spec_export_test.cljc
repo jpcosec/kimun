@@ -137,6 +137,130 @@
            (get m "data")))
     (sldb-validates! "activity" (se/view->yaml r))))
 
+(def ^:private declared
+  "Terms with a declared title and lines with a title on their proposition."
+  (:db (session/snapshot
+        (session/open
+         {:sources [{:file "kimun/t.clj"
+                     :text (str "(ns t (:require [vocab.skos :as skos] [vocab.rdfs :as rdfs] [vocab.dcterms :as dcterms]))\n"
+                                "(relation transitions_to \"A state goes to another.\")\n"
+                                "(relation calls \"A calls B.\")\n"
+                                "(relation association \"A knows B.\")\n"
+                                "(relation next \"A goes to B.\")\n"
+                                "(relation branch \"A branches to B.\")\n"
+                                "(transitions_to Door.Open Door.Shut)\n"
+                                "(skos/prefLabel (transitions_to Door.Open Door.Shut) \"close\")\n"
+                                "(skos/prefLabel Door.Open \"Open door\")\n"
+                                "(skos/prefLabel Door.Shut \"Shut door\")\n"
+                                "(calls Net.Gate Net.Store)\n"
+                                "(skos/prefLabel (calls Net.Gate Net.Store) \"over HTTP\")\n"
+                                "(rdfs/label Net.Gate #lang/es \"Puerta\")\n"
+                                "(dcterms/title Net.Store \"Store\")\n"
+                                "(association Kind.Dog Kind.Walker)\n"
+                                "(rdfs/label (association Kind.Dog Kind.Walker) \"walks as\")\n"
+                                "(skos/prefLabel Kind.Walker \"Walker\")\n"
+                                "(dcterms/title Kind.Walker \"Not the preferred one\")\n"
+                                "(skos/prefLabel Kind.Dog \"Dog\")\n"
+                                "(branch Job.Check Job.Ok)\n"
+                                "(rdfs/label (branch Job.Check Job.Ok) \"valid\")\n"
+                                "(next Job.Ok Job.Done)\n"
+                                "(skos/prefLabel Job.Check \"Check it\")\n"
+                                "(skos/prefLabel Job.Done \"Done\")\n")}]}))))
+
+(defn- with-glyph
+  "The builtin notation `nid` with glyph `g` tried first."
+  [nid g]
+  (update (n/notation {} nid) :glyphs #(vec (cons g %))))
+
+(defn- round-trip
+  "Draws hierarchy `prefix` of `declared` with `notation` and answers the spec
+   data and what the way back lost, checking the YAML with sldb."
+  [prefix notation]
+  (let [r (n/resolve-view (views/view-data declared {:hierarchy prefix}) notation)
+        {:keys [yaml lost]} (se/export-check r {} spec-read/read-spec)]
+    (sldb-validates! (str/lower-case prefix) yaml)
+    {:data (get (yaml/parse-string yaml :keywords false) "data") :lost lost}))
+
+(def ^:private nothing {:nodes [] :edges [] :skipped []})
+
+(deftest a-state-spec-keeps-title-final-and-event
+  (let [{:keys [data lost]} (round-trip "Door" (with-glyph "statechart" {:id "end" :shape "bullseye" :function "final"
+                                                                         :where "title = \"Shut door\""}))]
+    (is (= [{"id" "Door_Open" "label" "Open door"} {"id" "Door_Shut" "label" "Shut door" "final" true}]
+           (get data "states")))
+    (is (= [{"from" "Door_Open" "to" "Door_Shut" "event" "close"}] (get data "transitions"))
+        "the event is what the statechart writes on the line: the title of its proposition")
+    (is (= nothing lost))))
+
+(deftest a-component-spec-keeps-title-kind-and-line-label
+  (let [{:keys [data lost]} (round-trip "Net" (with-glyph "component" {:id "boundary" :shape "boundary-box" :function "boundary"
+                                                                       :where "title = \"Puerta\""}))]
+    (is (= {"Net_Gate" {"label" "Puerta" "kind" "boundary"} "Net_Store" {"label" "Store" "kind" "core"}}
+           (get data "nodes")))
+    (is (= [{"from" "Net_Gate" "to" "Net_Store" "relation" "calls" "label" "over HTTP"}] (get data "edges")))
+    (is (= nothing lost))))
+
+(deftest a-class-spec-keeps-title-kind-and-line-label
+  (let [{:keys [data lost]} (round-trip "Kind" (with-glyph "uml-class" {:id "interface" :shape "class-box" :function "interface"
+                                                                        :where "title = \"Walker\""}))]
+    (is (= {"Kind_Dog" {"kind" "class" "label" "Dog"} "Kind_Walker" {"kind" "interface" "label" "Walker"}}
+           (get data "classes")))
+    (is (= [{"from" "Kind_Dog" "to" "Kind_Walker" "relation" "association" "label" "walks as"}]
+           (get data "relations")))
+    (is (= nothing lost))))
+
+(deftest an-activity-spec-keeps-title-kind-and-branch
+  (let [{:keys [data lost]} (round-trip "Job" (with-glyph "activity" {:id "gate" :shape "diamond" :function "decision"
+                                                                      :where "title = \"Check it\""}))]
+    (is (= {"label" "Check it" "kind" "decision" "branches" {"valid" "Job_Ok"}} (get-in data ["steps" "Job_Check"])))
+    (is (= "Done" (get-in data ["steps" "Job_Done" "label"])))
+    (is (= nothing lost))))
+
+(deftest a-title-already-drawn-does-not-dirty-the-spec-of-a-focus-view
+  (let [check (fn [focus nid]
+                (let [r (n/resolve-view (views/view-data declared {:focus focus :depth 3} {:default-edges "all"})
+                                        (n/notation {} nid))]
+                  (assoc (se/export-check r {} spec-read/read-spec) :skipped (:skipped r))))
+        data (fn [checked] (get (yaml/parse-string (:yaml checked) :keywords false) "data"))]
+    (testing "component: neither the titles of the nodes nor the note of the line are drawn apart"
+      (let [c (check "Door.Open" "component")]
+        (is (= #{"Door_Open" "Door_Shut"} (set (keys (get (data c) "nodes")))))
+        (is (= [{"from" "Door_Open" "to" "Door_Shut" "relation" "transitions_to" "label" "close"}]
+               (get (data c) "edges")))
+        (is (= [] (:skipped c)))
+        (is (nil? (:loss c)))
+        (sldb-validates! "door-focus" (:yaml c))))
+    (testing "statechart: nothing is skipped and nothing is warned about"
+      (let [c (check "Door.Open" "statechart")]
+        (is (= ["Door_Open" "Door_Shut"] (map #(get % "id") (get (data c) "states"))))
+        (is (= ["close"] (map #(get % "event") (get (data c) "transitions"))))
+        (is (= [] (:skipped c)))
+        (is (= nothing (:lost c)))
+        (is (nil? (:loss c)))
+        (sldb-validates! "door-focus-state" (:yaml c))))
+    (testing "a title that was not used is still drawn"
+      (let [c (check "Kind.Walker" "component")]
+        (is (= [{"from" "Kind_Walker" "to" "lit__Not_the_preferred_one_" "relation" "title"}]
+               (filter #(= "title" (% "relation")) (get (data c) "edges")))
+            "dcterms:title lost to skos:prefLabel, so it says something else")
+        (is (= #{"Kind_Dog" "Kind_Walker" "lit__Not_the_preferred_one_"} (set (keys (get (data c) "nodes")))))))))
+
+(deftest what-a-spec-cannot-carry-is-named-in-lost
+  (let [r (n/resolve-view (views/view-data declared {:hierarchy "Door"})
+                          (with-glyph "statechart" {:id "choice" :shape "diamond" :function "choice"
+                                                    :where "title = \"Shut door\""}))
+        checked (se/export-check r {} spec-read/read-spec)]
+    (testing "a state has no kind"
+      (is (= [["Door.Shut" "choice"]] (get-in checked [:lost :kinds])))
+      (is (false? (get-in checked [:loss :total?])))
+      (is (str/includes? (get-in checked [:loss :message]) "1 kinds"))))
+  (testing "what the reader finds different is lost too"
+    (let [r (n/resolve-view (views/view-data declared {:hierarchy "Net"}) (n/notation {} "component"))
+          back (spec-read/read-spec (se/view->yaml r))]
+      (is (= [["Net.Gate" "Puerta"]] (:labels (se/lost r (assoc-in back [:labels "Net_Gate"] "Gate")))))
+      (is (= [["Net.Gate" "t/calls" "Net.Store" "over HTTP"]]
+             (:notes (se/lost r (assoc back :line-labels #{}))))))))
+
 (deftest export-check-reads-the-yaml-back-and-lists-what-it-lost
   (testing "a small statechart comes back with its states, substates and transitions"
     (let [{:keys [yaml projection]} (se/export-check (drawn {:hierarchy "Machine"} "statechart") {} spec-read/read-spec)]

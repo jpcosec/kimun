@@ -8,4 +8,6 @@
 
 (defn relation-name "Delegates to `kimun.views.views/relation-name`; see the component interface." [& args] (apply impl/relation-name args))
 
+(defn declared-titles "Delegates to `kimun.views.views/declared-titles`; see the component interface." [db] (impl/declared-titles db))
+
 (defn view-data "Delegates to `kimun.views.views/view-data`; see the component interface." [& args] (apply impl/view-data args))

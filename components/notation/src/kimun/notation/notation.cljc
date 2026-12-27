@@ -280,7 +280,11 @@
    and `order` its position."
   [n pal l source target edge order]
   (let [rel (if edge (str (:relation edge)) "contains")
-        data (if edge (cond-> {} (:context edge) (assoc :context (:context edge))) {})
+        data (if edge
+               (cond-> {}
+                 (:context edge) (assoc :context (:context edge))
+                 (:notes edge) (assoc :notes (:notes edge)))
+               {})
         tpl (merge {:relation_type (views/relation-name rel) :notes "" :relation rel :data data}
                    (dissoc edge :relation-ancestors) data)
         nest? (= "nest" (:draw l))]
@@ -362,6 +366,52 @@
      :check :measured
      :lost {:skipped-links (count skipped) :nodes-without-glyph 0}}))
 
+(def ^:private reification
+  "The relations that join a proposition node to the triple it names."
+  #{"vocab.rdf/subject" "vocab.rdf/predicate" "vocab.rdf/object"})
+
+(defn- without-used-titles
+  "`vd` without the title edges whose text is already drawn: that of a node is
+   its label, that of a proposition the note of its line, when notation `n`
+   draws the line. Their literals go with them, and so does a proposition node
+   the view holds only for that note, unless something else uses them or they
+   are the focus."
+  [vd n]
+  (let [edges (:edges vd)
+        key-of (juxt :source :relation :id)
+        line (into {}
+                   (for [e edges
+                         :when (and (link-for n (str (:relation e)))
+                                    (not (reification (:relation e))))]
+                     [(str "prop:" (:id e)) e]))
+        kinds (into {} (map (juxt :id :kind)) (:nodes vd))
+        titles (:kimun.views.views/title-edges (meta vd) #{})
+        used (filter (fn [e] (and (titles (key-of e))
+                                  (or (not= "proposition" (kinds (:source e))) (line (:source e)))))
+                     edges)
+        said (set (map key-of used))
+        focus (set (:focus-nodes vd))
+        reifying? (fn [p e] (and (= p (:source e)) (reification (:relation e))))
+        note-only (set (for [p (distinct (map :source used))
+                             :when (and (line p)
+                                        (not (focus p))
+                                        (every? #(or (said (key-of %)) (reifying? p %))
+                                                (filter #(or (= p (:source %)) (= p (:target %))) edges)))]
+                         p))
+        gone? (fn [e] (or (said (key-of e))
+                          (and (note-only (:source e)) (reification (:relation e)))))
+        {removed true kept false} (group-by (comp boolean gone?) edges)
+        in-use (set (mapcat (juxt :source :target) kept))
+        dropped (set (for [id (concat note-only
+                                      (for [e removed
+                                            :when (or (said (key-of e)) (= "vocab.rdf/predicate" (:relation e)))]
+                                        (:target e)))
+                           :when (not (or (in-use id) (focus id)))]
+                       id))]
+    (cond-> vd
+      (seq removed) (assoc :edges (vec kept)
+                           :nodes (vec (remove #(dropped (:id %)) (:nodes vd)))))))
+
 (defn resolve-view
   "Draws `vd` (the output of `kimun.views.views/view-data`) with notation
    `n` (as `notation` returns it). Returns the JSON of the contract's §11:
@@ -378,9 +428,11 @@
    notation nests (`nests-parents?`), every `:parent` that is in the view is
    a containment link (order 0); the edges follow by `:order` 1..n. An edge
    whose relation has no link goes to `:skipped` as `{:relation :source
-   :target}`. Raises `:notation/no-glyph` when a node matches no glyph."
+   :target}`. A title edge whose text is the label or note already drawn is
+   neither drawn nor skipped (`without-used-titles`). Raises `:notation/no-glyph` when a node matches no glyph."
   [vd n]
-  (let [pal (when-let [p (:palette n)] (or (palette (str p)) (err/raise :notation/invalid (str "unknown palette " (pr-str p)) {:palette p})))
+  (let [vd (without-used-titles vd n)
+        pal (when-let [p (:palette n)] (or (palette (str p)) (err/raise :notation/invalid (str "unknown palette " (pr-str p)) {:palette p})))
         spec (:spec vd)
         focus (when-let [f (:focus spec)] (ref-of (str f)))
         groups (when (= "hierarchy" (:id n))

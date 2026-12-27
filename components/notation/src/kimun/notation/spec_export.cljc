@@ -11,7 +11,10 @@
    machine (`vocab.scxml`) is exported from its data, not from a drawn view:
    `machine-view` gives it the shape the writer and the way back take. The shapes
    follow sldb's `models/notation/diagram_specs`: `{id title type version
-   data}` with `version` the string \"1\". The id of a node in the spec is its
+   data}` with `version` the string \"1\". What the spec says of a node and of a
+   line is what the drawing knows: the label of the glyph (over the declared
+   title), the kind of a glyph other than the default, and the note of a line
+   (the title declared on its proposition). The id of a node in the spec is its
    ref with every non-alphanumeric character turned into `_` (a leading `_`
    when it would start with a digit, as class identifiers require), and
    `_2`, `_3`… on collisions in node order. Nest links (containment) become
@@ -132,12 +135,60 @@
 
 (defn- nest? [l] (= "nest" (:draw l)))
 
-(defn- label-of [n]
+(def ^:private class-kinds #{"class" "interface" "abstract" "record" "protocol" "enum"})
+(def ^:private class-relations #{"inheritance" "realization" "composition" "aggregation" "association" "dependency"})
+
+(defn- label-of
+  "The label of node `n`: what its glyph writes, else its title, else its id."
+  [n]
   (let [l (str/trim (str (:label n "")))]
     (if (str/blank? l) (str (or (not-empty (str (:title n ""))) (:id n))) l)))
 
 (defn- canonical [s]
   (err/rescue (fn [_] s) (ref/render (ref/parse s))))
+
+(defn- note-of
+  "The note declared on the line drawn as link `l`, or nil."
+  [l]
+  (get-in l [:data :notes]))
+
+(defn- line-text
+  "What the notation writes on link `l`, else its relation name: the event of
+   a transition."
+  [l]
+  (or (not-empty (:label l)) (str (:relation_type l))))
+
+(defn- branch-text
+  "The key of the activity branch link `l` draws: its note (without the guard
+   brackets of the drawing), else its relation name."
+  [l]
+  (or (note-of l) (str (:relation_type l))))
+
+(defn- decided-kind
+  "The kind the notation decided for node `n` of `r`: nil for the default glyph
+   (the last one); else the function of its glyph when it is not that of the
+   default, else, where the spec takes any kind (`component`) or the glyph is
+   named after one (`class`), the glyph itself."
+  [type r n]
+  (let [glyphs (get-in r [:legend :glyphs])
+        default (last glyphs)
+        glyph (:glyph n)]
+    (when (and default glyph (not= glyph (:glyph default)))
+      (let [own (suffix (:notation r) glyph)
+            f (not-empty (str (:function n)))
+            f (when (not= f (:function default)) f)]
+        (case type
+          "component" (or f own)
+          "class" (if (class-kinds own) own f)
+          f)))))
+
+(defn- final-node?
+  "True when node `n` is drawn as a final state and can be one: no line leaves
+   it and it contains nothing."
+  [r ids kids lines n]
+  (and (= "final" (decided-kind "state" r n))
+       (not (seq (kids (ids (:id n)))))
+       (not-any? #(= (:id n) (:source %)) lines)))
 
 (defn- contains-map
   "`{parent-spec-id [child-spec-id …]}` from the nest links of `r`."
@@ -186,15 +237,21 @@
      "initial" (top-level kids (first-root r ids lines focus))
      "states" (vec (for [n (:nodes r) :let [sid (ids (:id n))]]
                      (cond-> {"id" sid "label" (label-of n)}
-                       (seq (kids sid)) (assoc "contains" (kids sid)))))
+                       (seq (kids sid)) (assoc "contains" (kids sid))
+                       (final-node? r ids kids lines n) (assoc "final" true))))
      "transitions" (vec (for [l lines]
-                          {"from" (ids (:source l)) "to" (ids (:target l)) "event" (str (:relation_type l))}))}))
+                          {"from" (ids (:source l)) "to" (ids (:target l)) "event" (line-text l)}))}))
 
 ;; ---------------------------------------------------------------------------
 ;; State machines
 
 (defn- term-label [id]
   (ref/label (ref/parse id)))
+
+(defn- title-of
+  "The declared title of term `id` in `titles`, else its name."
+  [titles id]
+  (get titles (canonical id) (term-label id)))
 
 (defn- not-carried
   "What machine `m` says and a `state` spec has no place for, as `[{:what
@@ -226,9 +283,11 @@
    `view->spec` and `export-check` take, for notation `statechart`: its states
    and finals as `:nodes`, its transitions as `:links` (`:relation_type` the
    event descriptors, as SCXML writes them). `view` is the declared view name,
-   or nil. Raises `:export/unsupported` for a machine without an initial
+   or nil; `titles` (`kimun.views.views/declared-titles`) names the machine and
+   its states. Raises `:export/unsupported` for a machine without an initial
    state."
-  [m view]
+  ([m view] (machine-view m view {}))
+  ([m view titles]
   (when-not (seq (:initial m))
     (err/raise :export/unsupported
                (str "machine " (:id m) " declares no initial state, which a state spec needs")
@@ -236,12 +295,12 @@
   (let [finals (set (:finals m))]
     {:notation "statechart"
      :spec view
-     :machine {:title (term-label (:id m))
+     :machine {:title (title-of titles (:id m))
                :entity (some-> (first (:target-class m)) term-label)
                :initial (first (:initial m))
                :not-carried (not-carried m)}
      :nodes (vec (for [s (distinct (concat (:states m) (:finals m)))]
-                   (cond-> {:id s :label (term-label s)}
+                   (cond-> {:id s :label (title-of titles s)}
                      (finals s) (assoc :final? true))))
      :links (vec (for [t (:transitions m)
                        :let [target (first (:targets t))]]
@@ -251,7 +310,7 @@
                             :relation_type (str/join " " (:event t))
                             :doc (:id t)}
                      (seq (:conds t)) (assoc :cond (first (:conds t))))))
-     :skipped []}))
+     :skipped []})))
 
 (defn- machine-data
   "The `data` of the `state` spec of `r`, a `machine-view`."
@@ -270,17 +329,14 @@
                           (:cond l) (assoc "cond" (:cond l)))))})
 
 (defn- component-data [r ids]
-  (let [nid (:notation r)
-        kids (contains-map r ids)]
-    {"nodes" (into {} (for [n (:nodes r) :let [sid (ids (:id n)) g (suffix nid (:glyph n))]]
+  (let [kids (contains-map r ids)]
+    {"nodes" (into {} (for [n (:nodes r) :let [sid (ids (:id n))]]
                         [sid (cond-> {"label" (label-of n)
-                                      "kind" (if (#{"boundary" "entry"} g) g "core")}
+                                      "kind" (or (decided-kind "component" r n) "core")}
                                (seq (kids sid)) (assoc "contains" (kids sid)))]))
      "edges" (vec (for [l (lines-of r ids)]
-                    {"from" (ids (:source l)) "to" (ids (:target l)) "relation" (str (:relation_type l))}))}))
-
-(def ^:private class-kinds #{"class" "interface" "abstract" "record" "protocol" "enum"})
-(def ^:private class-relations #{"inheritance" "realization" "composition" "aggregation" "association" "dependency"})
+                    (cond-> {"from" (ids (:source l)) "to" (ids (:target l)) "relation" (str (:relation_type l))}
+                      (note-of l) (assoc "label" (note-of l)))))}))
 
 (defn- class-label
   "`s` without the characters a class `Label` forbids (newlines, braces,
@@ -300,8 +356,8 @@
 
 (defn- class-data [r ids]
   (let [nid (:notation r)
-        kinds (into {} (for [n (:nodes r) :let [g (suffix nid (:glyph n))]]
-                         [(ids (:id n)) (if (class-kinds g) g "class")]))
+        kinds (into {} (for [n (:nodes r) :let [k (decided-kind "class" r n)]]
+                         [(ids (:id n)) (if (class-kinds k) k "class")]))
         rels (:rels
               (reduce (fn [{:keys [parents] :as acc} l]
                         (let [from (ids (:source l)) to (ids (:target l))
@@ -312,7 +368,7 @@
                                        (or (= from to) (reaches? parents from to))) "association"
                                   (and (= "realization" k) (not (#{"interface" "protocol"} (kinds to)))) "dependency"
                                   :else k)
-                              label (when (not= rt k) (class-label rt))]
+                              label (class-label (if (= rt k) (note-of l) rt))]
                           (cond-> (update acc :rels conj (cond-> {"from" from "to" to "relation" k}
                                                            label (assoc "label" label)))
                             (#{"inheritance" "realization"} k) (update-in [:parents from] (fnil conj []) to))))
@@ -330,12 +386,12 @@
         end (first (remove (set (vals ids)) (cons "end" (map #(str "end_" %) (iterate inc 2)))))
         step (fn [n]
                (let [outs (by-source (:id n))
-                     g (suffix nid (:glyph n))
+                     g (decided-kind "activity" r n)
                      nexts (filter #(= "next" (suffix nid (:link %))) outs)
                      nxt (first nexts)
                      branching (remove #{nxt} outs)
                      branches (:m (reduce (fn [{:keys [m]} l]
-                                            (let [k (str (:relation_type l))
+                                            (let [k (branch-text l)
                                                   k (first (remove #(contains? m %) (cons k (map #(str k " " %) (iterate inc 2)))))]
                                               {:m (assoc m k (ids (:target l)))}))
                                           {:m {}} branching))]
@@ -405,34 +461,100 @@
   "The `:lost` of a spec that left nothing out."
   {:nodes [] :edges [] :skipped []})
 
+(defn- written
+  "The name the spec of type `type` gives the line of link `l`."
+  [type l]
+  (case type
+    "state" (line-text l)
+    "activity" (if (= "next" (:relation_type l)) "next" (branch-text l))
+    (str (:relation_type l))))
+
+(defn- pair-of
+  "The pair of `back` that stands for link `l`, or nil. Its name is the one the
+   spec writes for it; a nest link also comes back as `contains`."
+  [back ids l]
+  (let [ends [(ids (:source l)) (ids (:target l))]
+        rt (str (:relation_type l))
+        text (written (:type back) l)]
+    (some (fn [[from s to :as pair]]
+            (when (and (= ends [from to])
+                       (or (branch-of? text s)
+                           ;; whatever its relation, a nest link reaches the spec as `contains`
+                           (and (nest? l) (= "contains" s)))
+                       (or (not (:cond l))
+                           (contains? (:conds back) [from rt to (:cond l)])))
+              pair))
+          (concat (:edges back) (:relations back)))))
+
+(defn- named-by-the-notation?
+  "True when the link of the notation that drew `l` is the one of its very
+   relation, not a wildcard nor an ancestor: the relation then says nothing the
+   drawing did not."
+  [r l]
+  (some (fn [g] (and (= (:link g) (:link l))
+                     (contains? #{(:relation l) (:relation_type l)} (:relation g))))
+        (get-in r [:legend :links])))
+
+(defn- what-the-lines-lost
+  "`{:notes :relation-names}` of the lines of `r` that came back: the
+   `[source relation target note]` whose note did not, and the `[source relation
+   target]` whose event replaced a relation name the notation does not imply."
+  [r back ids]
+  (let [rows (for [l (:links r)
+                   :let [pair (pair-of back ids l)]
+                   :when pair]
+               {:line [(:source l) (str (:relation l)) (:target l)]
+                :note (when-let [note (note-of l)]
+                        (when-not (or (str/includes? (str (second pair)) note)
+                                      (contains? (:line-labels back)
+                                                 [(ids (:source l)) (ids (:target l)) note]))
+                          note))
+                :renamed? (and (= "state" (:type back))
+                               (not (nest? l))
+                               (not (str/includes? (str (second pair)) (str (:relation_type l))))
+                               (not (named-by-the-notation? r l)))})]
+    {:notes (vec (for [{:keys [line note]} rows :when note] (conj line note)))
+     :relation-names (vec (for [{:keys [line renamed?]} rows :when renamed?] line))}))
+
+(defn- what-the-nodes-lost
+  "`{:labels :kinds}` of the nodes of `r` that came back: the `[id label]` whose
+   label did not and the `[id kind]` whose kind, as the notation decided it,
+   did not."
+  [r back ids]
+  (let [nodes (filter #(contains? (set (:nodes back)) (ids (:id %))) (:nodes r))]
+    {:labels (vec (for [n nodes
+                        :when (and (contains? back :labels)
+                                   (not= (label-of n) (get (:labels back) (ids (:id n)))))]
+                    [(:id n) (label-of n)]))
+     :kinds (vec (for [n nodes
+                       :let [kind (decided-kind (:type back) r n)
+                             there (get (:kinds back) (ids (:id n)))]
+                       :when (and kind (not= there kind) (not= there (suffix (:notation r) (:glyph n))))]
+                   [(:id n) kind]))}))
+
 (defn lost
-  "What drawn view `r` has that the spec read back as `back` (`{:nodes
-   #{spec-id} :edges #{[from relation to]}}`, as
-   `kimun.notation.spec-read/read-spec` answers) does not: `{:nodes [view-id
-   …] :edges [[source relation target] …]}` in view order. Nodes match by the
-   spec id `node-ids` gives them; a link (nest links included, as
-   `contains` whatever their relation) matches a pair with the spec ids of its two ends and its
-   `:relation_type`, source to target. A `:final?` node must come back final
-   and a link with a `:cond` must come back with it."
+  "What drawn view `r` has that the spec read back as `back` (as
+   `kimun.notation.spec-read/read-spec` answers) does not: `{:nodes [view-id …]
+   :edges [[source relation target] …]}` in view order, plus, only when there
+   are any, `:labels [[id label]]`, `:kinds [[id kind]]`, `:notes [[source
+   relation target note]]` and `:relation-names [[source relation target]]`.
+   Nodes match by the spec id `node-ids` gives them; a link matches a pair with
+   the spec ids of its two ends and the name the spec writes for it
+   (`written`), source to target. A `:final?` node must come back final and a
+   link with a `:cond` must come back with it."
   [r back]
   (let [ids (node-ids (map :id (:nodes r)))
-        spec-nodes (set (:nodes back))
-        by-ends (group-by (fn [[from _ to]] [from to]) (:edges back))]
-    {:nodes (vec (for [n (:nodes r)
-                       :let [sid (ids (:id n))]
-                       :when (or (not (contains? spec-nodes sid))
-                                 (and (:final? n) (not (contains? (:finals back) sid))))]
-                   (:id n)))
-     :edges (vec (for [l (:links r)
-                       :let [rt (str (:relation_type l))
-                             pairs (get by-ends [(ids (:source l)) (ids (:target l))])]
-                       ;; whatever its relation, a nest link reaches the spec as `contains`
-                       :when (not (and (some (fn [[_ s _]] (or (branch-of? rt (str s))
-                                                               (and (= "nest" (:draw l)) (= "contains" (str s)))))
-                                             pairs)
-                                       (or (not (:cond l))
-                                           (contains? (:conds back) [(ids (:source l)) rt (ids (:target l)) (:cond l)]))))]
-                   [(:source l) (str (:relation l)) (:target l)]))}))
+        spec-nodes (set (:nodes back))]
+    (into {:nodes (vec (for [n (:nodes r)
+                             :let [sid (ids (:id n))]
+                             :when (or (not (contains? spec-nodes sid))
+                                       (and (:final? n) (not (contains? (:finals back) sid))))]
+                         (:id n)))
+           :edges (vec (for [l (:links r)
+                             :when (not (pair-of back ids l))]
+                         [(:source l) (str (:relation l)) (:target l)]))}
+          (filter (comp seq val))
+          (merge (what-the-nodes-lost r back ids) (what-the-lines-lost r back ids)))))
 
 (defn- relation-loss
   "What to say about the relations drawn view `r` has and its spec does not
@@ -474,6 +596,10 @@
                        (when (seq (:machine gone))
                          (str "a state spec cannot carry: "
                               (str/join ", " (map #(str "`" % "`") (sort (distinct (map :what (:machine gone))))))))
+                       (when-let [ks (seq (filter gone [:labels :kinds :notes :relation-names]))]
+                         (str "the spec does not carry: "
+                              (str/join ", " (map #(str (count (gone %)) " " (name %)) ks))
+                              "; `export-check` lists them in `:lost`"))
                        (:message relations)])]
     (when (seq parts)
       {:total? (boolean (:total? relations))

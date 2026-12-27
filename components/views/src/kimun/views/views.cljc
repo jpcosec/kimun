@@ -38,7 +38,8 @@
             [kimun.graph.interface.db :as db]
             [kimun.kernel.interface.err :as err]
             [kimun.kernel.interface.ref :as ref]
-            [kimun.graph.interface.hierarchy :as hierarchy]))
+            [kimun.graph.interface.hierarchy :as hierarchy]
+            [kimun.support.interface.support :as support]))
 
 (def default-limit
   "How many nodes a view returns when its spec has no `:limit`."
@@ -180,27 +181,79 @@
   (boolean (and (= "term" (:type attrs))
                 (seq (hierarchy/ancestors hidx (get-in attrs [:semantics :term]))))))
 
+(def title-relations
+  "The relations that declare the title of a thing, in order of preference."
+  ["vocab.skos/prefLabel" "vocab.rdfs/label" "vocab.dcterms/title"])
+
+(defn- title-text
+  "The text of the object of title edge `e` of graph `g`, or nil."
+  [g e]
+  (let [v (get-in g [:nodes (:to e) :semantics :value])
+        text (if (map? v) (:literal v) v)]
+    (when (and (string? text) (not (str/blank? text)))
+      text)))
+
+(defn- titles-of
+  "`{node-id title}` from the title edges of graph `g` whose object is a text,
+   leaving out the propositions in `replaced`. The first relation of
+   `title-relations` wins, then an untagged text over a tagged one, then the
+   language tag and the text."
+  [g replaced]
+  (let [rank (zipmap title-relations (range))
+        found (for [e (:edges g)
+                    :let [r (rank (:type e))
+                          text (title-text g e)]
+                    :when (and r
+                               text
+                               (not (contains? replaced (get-in e [:metadata :id]))))]
+                [(:from e) [r (str (:lang (get-in g [:nodes (:to e) :semantics :value]))) text]])]
+    (into {}
+          (map (fn [[id rows]] [id (peek (first (sort (map second rows))))]))
+          (group-by first found))))
+
+(defn- title-edges
+  "The `[source relation id]` of the edges of `edges` (of graph `g`) that
+   declare, under any of `title-relations`, the very text `titles` gives their
+   source."
+  [g titles edges]
+  (set (for [e edges
+             :when (and (some #{(:type e)} title-relations)
+                        (= (title-text g e) (get titles (:from e) ::none)))]
+         [(:from e) (:type e) (get-in e [:metadata :id])])))
+
+(defn declared-titles
+  "`{node-id title}` of every thing of `db` with a declared title
+   (`title-relations`); a proposition is named by its `prop:<id>` reference."
+  [db]
+  (titles-of (m/db->graph db) (support/replaced-ids (:propositions db))))
+
 (defn- node-entry
-  "The JSON-friendly node of `id` with graph `attrs` and parent `pid`; a parent
-   taken from the hierarchy of the name is marked `:parent-how \"calculated\"`."
-  [hidx id attrs pid]
+  "The JSON-friendly node of `id` with graph `attrs` and parent `pid`, labelled
+   by its declared `title` or else by its reference; a parent taken from the
+   hierarchy of the name is marked `:parent-how \"calculated\"`."
+  [hidx id attrs pid title]
   {:id id
    :parent-how (when (and pid (dotted-parent? hidx attrs)) "calculated")
    :kind (:type attrs)
-   :label (if (= "literal" (:type attrs))
-            (str (get-in attrs [:semantics :value]))
-            (ref/label (ref/parse id)))
+   :label (or title
+              (if (= "literal" (:type attrs))
+                (str (get-in attrs [:semantics :value]))
+                (ref/label (ref/parse id))))
    :types (node-types attrs)
    :parent pid
    :origin (get origin-of (:type attrs) :own)})
 
 (defn- edge-entry
   "The JSON-friendly edge of graph edge `e`, with the `:how` (as a string) and
-   `:by` of its proposition and, when its relation name has ancestors under
-   `hidx`, `:ancestors-how \"calculated\"`."
-  [hidx e]
+   `:by` of its proposition, as `:notes` the title declared on that proposition
+   (`titles`) and, when its relation name has ancestors under `hidx`,
+   `:ancestors-how \"calculated\"`."
+  [hidx titles e]
   (let [ancestors (relation-ancestors hidx (:type e))
-        how (get-in e [:metadata :how])]
+        how (get-in e [:metadata :how])
+        ;; the edges that reify a proposition share its id but are not its line
+        prop (some->> (get-in e [:metadata :id]) (str "prop:"))
+        notes (when (not= prop (:from e)) (get titles prop))]
     (cond-> {:id (get-in e [:metadata :id])
              :source (:from e)
              :target (:to e)
@@ -209,7 +262,8 @@
              :context (get-in e [:metadata :context])
              :how (some-> how name)
              :by (get-in e [:metadata :by])}
-      (seq ancestors) (assoc :ancestors-how "calculated"))))
+      (seq ancestors) (assoc :ancestors-how "calculated")
+      notes (assoc :notes notes))))
 
 (defn- anchored-in
   "The sorted ids of the anchor nodes among `nodes` whose path is exactly `path`."
@@ -305,6 +359,11 @@
    answers a view (`kimun.source-reading.sdk`, `view-data`) adds `:certainty` to
    the nodes and to `:looked` (principle 7).
 
+   A node is labelled by its declared title (`declared-titles`) when it has
+   one, and an edge whose proposition has one carries it as `:notes`. The
+   metadata of the answer names, under `::title-edges`, the `[source relation
+   id]` of the shown edges that only say again such a title.
+
    Every answer says what it looked at in `:looked` (`looked`): the mode,
    the limit and whether it truncated; around a focus the depth, the
    direction and the hidden edges; for a `doc:` focus without nodes, with
@@ -316,6 +375,7 @@
         spec (db/check-view-spec (if view-name (:spec (lookup db view-name)) x))
         hidx (hierarchy/db-index db)
         g (m/db->graph db)
+        titles (titles-of g (support/replaced-ids (:propositions db)))
         {:keys [ordered rows dist seeds]} (candidates hidx db g spec query-fn)
         limit (or (:limit spec) default-limit)
         kept-ids (vec (take limit ordered))
@@ -333,14 +393,15 @@
                                    :hidden-edges hidden :nodes kept-ids}
                              exists?)
              :nodes (vec (for [id (sort kept-ids)]
-                           (node-entry hidx id (get-in g [:nodes id]) (first (get placed id)))))
+                           (node-entry hidx id (get-in g [:nodes id]) (first (get placed id)) (get titles id))))
              :edges (->> shown
-                         (map #(edge-entry hidx %))
+                         (map #(edge-entry hidx titles %))
                          (sort-by (juxt :id :source :target))
                          vec)
              :groups (groups-for hidx kept (keep second (vals placed)))
              :truncated (> (count ordered) limit)}
       view-name (assoc :view view-name)
+      true (with-meta {::title-edges (title-edges g titles shown)})
       dist (assoc :hidden-edges hidden
                   :focus-nodes (filterv kept seeds))
       (contains? spec :query) (assoc :rows rows)))))
