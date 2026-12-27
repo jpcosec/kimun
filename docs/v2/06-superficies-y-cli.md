@@ -2,7 +2,7 @@
 estado: vigente
 posee: inventario de la CLI, envelope, códigos de salida y rutas de serve
 fuentes: [bases/cli/src/kimun/cli/**, test/fixtures/cli/]
-al: 2026-12-26
+al: 2026-12-27
 ---
 
 # kimun — Superficies y CLI
@@ -309,6 +309,57 @@ o `.kimun/activities/pending/` sin git). Si el proceso muere a medias, la siguie
 registro deja la actividad de los archivos que sí cambiaron, que `history revert` deshace, y borra
 las copias a medio escribir; una reversión interrumpida se termina.
 
+
+### Páginas de wiki en Markdown (`wiki/docs`)
+
+El paquete `kimun/packages/wiki/docs` (sobre `wiki/core`) da una proyección por clase de página,
+`DecisionDoc`, `RuleDoc`, `QuestionDoc` y `GuideDoc`; sus claves de frontmatter y relaciones están en
+`src/wiki/docs.clj` (`kimun models show DecisionDoc`). No fija rutas: el proyecto lo monta en
+`kimun.lock.edn` junto a `wiki/core` y declara qué archivos son de qué clase, con una relación `isa`
+propia (la `isa` de fábrica además haría del patrón de archivos una página incompleta):
+
+```clojure
+(ns panaderia
+  (:require [vocab.rdf :as rdf] [vocab.dcterms :as dcterms] [wiki.core :as wiki]))
+
+(relation isa "Une archivos a una clase de página." {:kind :object})
+(isa (files "decisiones/*.md") wiki/Decision)
+(isa (files "reglas/*.md") wiki/Rule)
+
+(rdf/type panaderia/horneado wiki/Context)
+;; sobre una página: lo que ella no dice
+(wiki/uses (at "decisiones/masa-madre.md") panaderia/masa)
+;; una página que no calza con la plantilla se ancla sin tocarla
+(rdf/type (at "decisiones/horno.md") wiki/Decision)
+```
+
+```markdown
+---
+id: panaderia/masa-madre
+status: current
+context: panaderia/horneado
+decided_by: panaderia/nora
+date: 2026-01-05
+source: acta de enero
+---
+
+# Mantener una masa madre
+```
+
+- Lo que dice la página entra `:observed` sobre `(at "ruta")`; el texto bajo el título es prosa de la
+  página y ninguna proyección lo lee ni lo escribe. El `id` nombra la cosa:
+  `(prov/specializationOf (at "ruta") id)`. Una página cita a otra (`replaced_by`, `closed_by`) por su
+  `id`; en `kimun/*.clj` se la cita por `(at "ruta")`. Si ninguna página tiene ese `id`, la cita queda
+  como texto y `(view-data "wiki-docs-dangling")` la muestra.
+- Lo declarado vive en `kimun/*.clj`, sobre `(at "ruta")` o sobre la cosa. Si la página se mueve,
+  `declare anchors` muestra el ancla perdida. `(view-data "wiki-missing")` mira la página: un campo que
+  la página no dice se declara sobre `(at "ruta")`, no sobre la cosa.
+- `(view-data "wiki-docs-clash")` da los campos en que página y declaración dicen cosas distintas, con
+  las dos; las dos proposiciones quedan.
+- `fields get|set` lee y edita un campo sin tocar el resto, y `(write-projection! "ruta.md" {…} {…})`
+  escribe una página que no existe con los campos que se le den, tomados del grafo.
+- No se expresan en la página `wiki/uses`, `rdfs/comment` (por qué se reemplazó) ni
+  `wiki/verifiedBy` (un ancla): se declaran.
 
 ### declare
 

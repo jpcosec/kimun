@@ -14,7 +14,7 @@
 (deftest cli-pkg-check-and-list-on-repo
   (let [chk (run-cli repo "pkg" "check")]
     (is (true? (:ok chk)) (pr-str chk))
-    (is (= 31 (get-in chk [:data :checked])))
+    (is (= 32 (get-in chk [:data :checked])))
     (is (= [] (get-in chk [:data :findings]))))
 
   (let [lst (run-cli repo "pkg" "list" "--ring" "1")]
@@ -24,7 +24,7 @@
 
   (let [one-r3 (run-cli repo "pkg" "list" "--ring" "3")]
     (is (true? (:ok one-r3)) (pr-str one-r3))
-    (is (= 1 (get-in one-r3 [:data :count]))))
+    (is (= 2 (get-in one-r3 [:data :count]))))
 
   (let [bad-flag (run-cli repo "pkg" "check" "--ring" "0")]
     (is (false? (:ok bad-flag)))
@@ -56,7 +56,7 @@
     (let [res (run-cli repo "eval" "--read-only" "--memory" "--" "(pkg-check)")]
       (is (true? (:ok res)) (pr-str res))
       (is (true? (get-in res [:data :value :ok])))
-      (is (= 31 (get-in res [:data :value :checked]))))))
+      (is (= 32 (get-in res [:data :value :checked]))))))
 
 (deftest cli-pkg-new-end-to-end
   (let [dir (ktu/temp-dir "kimun-pkg-new-cli-")
