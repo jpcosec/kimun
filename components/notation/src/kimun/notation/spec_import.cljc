@@ -5,8 +5,12 @@
    `dcterms/hasPart`, the relations `contains` and those of its edges, and a
    node `kind` other than `core` as `dcterms/type`. Node labels and the title are
    `dcterms/title`, the label of an edge `skos/prefLabel` on its proposition, the origin `dcterms/identifier` and `dcterms/source`.
-   Names are the spec ids: one that cannot be a name, or that two things
-   claim, is told and never guessed.
+
+   The ids of a spec only mean something inside it, so its states and nodes are
+   named under it (`door.open`, `shop.part.Basket`) with their id as
+   `dcterms/identifier`, which is what the export writes: two specs that repeat
+   an id do not share the thing. That it is the same one is for a declaration to
+   say. An id that cannot be a name, or is repeated, is told and never guessed.
 
    What did not convert is found, not listed by hand: the declarations are
    loaded in memory, the view that draws them is exported and compared with
@@ -40,14 +44,14 @@
 
 (defn- named
   "`{:ids {spec-id symbol} :entries [[spec-id entry]] :lost […]}` of the
-   `[id entry]` pairs `entries`, each a `what`: a repeated id keeps its first
-   entry, and one that is no term is left out."
-  [what entries]
+   `[id entry]` pairs `entries`, each a `what` named under `prefix`: a repeated
+   id keeps its first entry, and one that is no term is left out."
+  [what prefix entries]
   (let [out (reduce (fn [{:keys [ids] :as acc} [id e]]
                       (cond
                         (contains? ids id) (update acc :lost conj (skipped what id "the id is repeated: only the first is declared"))
                         (not (term id)) (update acc :lost conj (skipped what id "the id cannot be written as a term"))
-                        :else (-> acc (assoc-in [:ids id] (term id)) (update :entries conj [id e]))))
+                        :else (-> acc (assoc-in [:ids id] (symbol (str prefix "." id))) (update :entries conj [id e]))))
                     {:ids {} :entries [] :lost []}
                     entries)
         exported (spec-export/node-ids (map first (:entries out)))]
@@ -55,20 +59,19 @@
             (for [[id _] (:entries out) :when (not= id (exported id))]
               (skipped what id (str "declared, but it exports as `" (exported id) "`"))))))
 
-(defn- own-name
-  "Raises `:export/unreadable` when `sym`, a term the import adds, is also the
-   id of a node: which of the two it would mean is not to be guessed."
-  [sym ids]
-  (when (contains? ids (str sym))
-    (err/raise :export/unreadable
-               (str "`" sym "` names both the spec or one of its transitions and a node of it: rename one")
-               {:name (str sym)})))
-
 (defn- title-form
   "`(dcterms/title x label)` when `label` says more than the name `x`."
   [x label]
   (when (and label (not= (str label) (str x)))
     (list 'dcterms/title x (str label))))
+
+(defn- named-forms
+  "The id and the title (its label, or the id) of each `[id entry]` of `entries`."
+  [ids entries]
+  (mapcat (fn [[id e]]
+            [(list 'dcterms/identifier (ids id) id)
+             (title-form (ids id) (get e "label" id))])
+          entries))
 
 (defn- origin-forms
   [x id path]
@@ -78,17 +81,16 @@
 (defn- state-forms
   "`{:requires :forms :lost}` of a `state` spec declared as machine `m`."
   [m {:strs [data] :as spec}]
-  (let [{:keys [ids entries lost]} (named "state" (for [s (get data "states")] [(str (get s "id")) s]))
+  (let [{:keys [ids entries lost]} (named "state" m (for [s (get data "states")] [(str (get s "id")) s]))
         entity (term (get data "entity"))
         initial (get ids (str (get data "initial")))
         transitions (for [t (get data "transitions")
                           :let [from (get ids (str (get t "from")))
                                 to (get ids (str (get t "to")))]]
                       {:t t :from from :to to})
-        kept (map-indexed (fn [i x] (assoc x :name (symbol (str m ".t" (inc i)))))
-                          (filter #(and (:from %) (:to %)) transitions))]
-    (own-name m ids)
-    (run! #(own-name (:name %) ids) kept)
+        ;; a state may be called t1 too: that name is left to it
+        names (remove (set (vals ids)) (map #(symbol (str m ".t" %)) (iterate inc 1)))
+        kept (map #(assoc %1 :name %2) (filter #(and (:from %) (:to %)) transitions) names)]
     (when-not initial
       (err/raise :export/unreadable
                  (str "the initial `" (get data "initial") "` is not a state of the spec that can be declared")
@@ -105,7 +107,7 @@
                   [(list 'scxml/initial m initial)]
                   (for [[id s] entries]
                     (list (if (get s "final") 'scxml/final 'scxml/state) m (ids id)))
-                  (keep (fn [[id s]] (title-form (ids id) (get s "label"))) entries)
+                  (named-forms ids entries)
                   (mapcat (fn [{:keys [t from to name]}]
                             (let [event (get t "event" (get t "on"))
                                   guard (get t "cond" (get t "guard"))]
@@ -119,7 +121,7 @@
 (defn- component-forms
   "`{:requires :forms :lost :view}` of a `component` spec held by term `d`."
   [d {:strs [data]}]
-  (let [{:keys [ids entries lost]} (named "node" (for [[id n] (get data "nodes")] [(str id) n]))
+  (let [{:keys [ids entries lost]} (named "node" (str d ".part") (for [[id n] (get data "nodes")] [(str id) n]))
         children (for [[id n] entries child (get n "contains")] [id (str child)])
         edges (for [e (get data "edges")]
                 {:from (get ids (str (get e "from")))
@@ -131,7 +133,6 @@
         kept (filter #(and (:from %) (:to %) (usable? (:relation %))) edges)
         held (filter (fn [[_ c]] (ids c)) children)
         relations (distinct (concat (when (seq held) ["contains"]) (map :relation kept)))]
-    (own-name d ids)
     {:requires '[[vocab.dcterms :as dcterms] [vocab.skos :as skos]]
      :lost (vec (concat lost
                         (for [[p c] children :when (not (ids c))]
@@ -145,7 +146,7 @@
      :forms (vec (concat
                   (for [r relations] (list 'relation (symbol r) (str "Relation `" r "` of the component spec " d ".")))
                   (for [[id _] entries] (list 'dcterms/hasPart d (ids id)))
-                  (keep (fn [[id n]] (title-form (ids id) (get n "label"))) entries)
+                  (named-forms ids entries)
                   (for [[id n] entries
                         :let [kind (get n "kind")]
                         :when (and kind (not= "core" kind))]
@@ -157,12 +158,8 @@
                               (cond-> [line]
                                 (seq label) (conj (list 'skos/prefLabel line label)))))
                           kept)))
-     :view {:query (pr-str [:find '?n :where
-                            ['?p :prop/r "vocab.dcterms/hasPart"]
-                            ['?p :prop/a '?a]
-                            ['?a :term/name (str d)]
-                            ['?p :prop/b '?b]
-                            ['?b :term/name '?n]])
+     ;; by name and not by a query: Datalog needs the JVM
+     :view {:hierarchy (str d ".part")
             :limit (max 1 (count entries))}}))
 
 (defn- exported
@@ -175,7 +172,7 @@
             vd (views/view-data db view {:default-edges "all" :query-fn (session/query-fn s)})
             machine (when (= "statechart" nid) (scxml/machine db (first (:focus-nodes vd))))
             drawn (if machine
-                    (spec-export/machine-view machine view (views/declared-titles db))
+                    (spec-export/machine-view machine view (views/declared-titles db) (views/local-ids db))
                     (notation-impl/resolve-view vd (notation-impl/notation notations-of-project nid)))]
         (spec-diff/parse (:yaml (spec-export/export-check drawn
                                                           {:view view :doc (get-in db [:views view :doc])}
@@ -221,6 +218,7 @@
               (for [e (get-in d [:only-in-spec :edges])] {:what "relation" :value e :why "not in the export"})
               (for [f (get-in d [:only-in-spec :fields])] (assoc f :what "field" :why "not in the export"))
               (for [f (:changed d)] (assoc f :what "changed" :why "the export says something else"))
+              (for [f (get-in d [:only-in-view :fields])] (assoc f :what "added" :why "only in the export"))
               (for [n (get-in d [:only-in-view :nodes])] {:what "added" :value n :why "only in the export"})
               (for [e (get-in d [:only-in-view :edges])] {:what "added" :value e :why "only in the export"}))]
     {:ns ns-name

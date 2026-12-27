@@ -232,13 +232,29 @@
   [db]
   (titles-of (m/db->graph db) (support/replaced-ids (:propositions db))))
 
+(defn- local-ids-of
+  "`{node-id text}` of the terms of graph `g` whose declared `dcterms/identifier`
+   is the end of their dotted name (`door.open` identified as `open`): the id
+   they have inside what holds them. `replaced` as in `titles-of`."
+  [g replaced]
+  (into {}
+        (filter (fn [[id text]]
+                  (some-> (get-in g [:nodes id :semantics :term]) str (str/ends-with? (str "." text)))))
+        (titles-of g replaced ["vocab.dcterms/identifier"])))
+
+(defn local-ids
+  "`{node-id id}` of every term of `db` with an id of its own inside what holds
+   it (`local-ids-of`)."
+  [db]
+  (local-ids-of (m/db->graph db) (support/replaced-ids (:propositions db))))
+
 (defn- node-entry
   "The JSON-friendly node of `id` with graph `attrs` and parent `pid`, labelled
    by its declared `title` or else by its reference; a parent taken from the
    hierarchy of the name is marked `:parent-how \"calculated\"`. A type declared
    as a text (`dcterms/type`) is `:declared-type`: `:kind` stays that of the
-   graph."
-  [hidx id attrs pid title declared-type]
+   graph. `:local-id` is its id inside what holds it (`local-ids-of`)."
+  [hidx id attrs pid title declared-type local-id]
   (cond->
   {:id id
    :parent-how (when (and pid (dotted-parent? hidx attrs)) "calculated")
@@ -250,7 +266,8 @@
    :types (node-types attrs)
    :parent pid
    :origin (get origin-of (:type attrs) :own)}
-    declared-type (assoc :declared-type declared-type)))
+    declared-type (assoc :declared-type declared-type)
+    local-id (assoc :local-id local-id)))
 
 (defn- edge-entry
   "The JSON-friendly edge of graph edge `e`, with the `:how` (as a string) and
@@ -386,6 +403,7 @@
         g (m/db->graph db)
         titles (titles-of g (support/replaced-ids (:propositions db)))
         declared-types (titles-of g (support/replaced-ids (:propositions db)) type-relations)
+        locals (local-ids-of g (support/replaced-ids (:propositions db)))
         {:keys [ordered rows dist seeds]} (candidates hidx db g spec query-fn)
         limit (or (:limit spec) default-limit)
         kept-ids (vec (take limit ordered))
@@ -403,7 +421,7 @@
                                    :hidden-edges hidden :nodes kept-ids}
                              exists?)
              :nodes (vec (for [id (sort kept-ids)]
-                           (node-entry hidx id (get-in g [:nodes id]) (first (get placed id)) (get titles id) (get declared-types id))))
+                           (node-entry hidx id (get-in g [:nodes id]) (first (get placed id)) (get titles id) (get declared-types id) (get locals id))))
              :edges (->> shown
                          (map #(edge-entry hidx titles %))
                          (sort-by (juxt :id :source :target))

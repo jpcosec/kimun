@@ -5,10 +5,12 @@
    export learns to write is compared without listing it here. Reads the four
    types kimun exports: `state`, `component`, `class` and `activity`.
 
-   Spellings and defaults that sldb takes as the same spec are made one first:
+   Spellings and defaults that say the same spec are made one first:
    `on`/`event` and `guard`/`cond` of a transition, the `kind` `core` of a
    component node, the `relation` `uses` of its edge and `final` false of a
-   state."
+   state; and what the export writes when a spec leaves it out, the title as the
+   `entity` of a state diagram and the id as the label of a state or component
+   node."
   (:require [clj-yaml.core :as yaml]
             [clojure.set :as set]
             [kimun.kernel.interface.err :as err]))
@@ -55,7 +57,7 @@
 (defmethod read-data "state" [_ data]
   (let [states (get data "states")]
     {:collections ["states" "transitions"]
-     :nodes (for [s states] (node (get s "id") (merge {"final" false} s) ["id" "contains"]))
+     :nodes (for [s states] (node (get s "id") (merge {"final" false "label" (str (get s "id"))} s) ["id" "contains"]))
      :edges (concat (for [t (get data "transitions")
                           :let [t (-> t (renamed "on" "event") (renamed "guard" "cond"))]]
                       [[(str (get t "from")) (str (get t "event")) (str (get t "to"))]
@@ -65,7 +67,7 @@
 (defmethod read-data "component" [_ data]
   (let [nodes (get data "nodes")]
     {:collections ["nodes" "edges"]
-     :nodes (for [[id e] nodes] (node id (merge {"kind" "core"} e) ["contains"]))
+     :nodes (for [[id e] nodes] (node id (merge {"kind" "core" "label" (str id)} e) ["contains"]))
      :edges (concat (for [e (get data "edges")]
                       [[(str (get e "from")) (str (get e "relation" "uses")) (str (get e "to"))]
                        (present (dissoc e "from" "relation" "to"))])
@@ -97,7 +99,8 @@
    of spec map `spec`; the diagram's fields are those of the header and, as
    `data.<key>`, those of `data` other than its nodes and relations."
   [spec]
-  (let [data (get spec "data")
+  (let [data (cond->> (get spec "data")
+               (= "state" (str (get spec "type"))) (merge {"entity" (get spec "title" (get spec "id"))}))
         {:keys [nodes edges collections]} (read-data (str (get spec "type")) data)]
     {:diagram (present (merge (dissoc spec "data" "type")
                               (update-keys (apply dissoc data collections) #(str "data." %))))

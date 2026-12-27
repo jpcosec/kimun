@@ -60,7 +60,7 @@
     :signature "(import-spec text) | (import-spec text path)"
     :category "views"
     :read-only true
-    :doc "Turn a specIR spec YAML of type state or component into declarations, without writing them: {:ns :view :notation :forms :text :lost}. :text is a declaration file (save it under kimun/, or add its :forms with declare add): a state spec is a vocab.scxml machine, a component spec one term per node with contains and the relations of its edges; node labels, title and origin (spec id and, when given, path) are dcterms, the label of an edge a skos:prefLabel on its proposition. Exporting :view with :notation gives the spec back; :lost lists what does not come back or could not be declared. Fails with export/unsupported (another type) or export/unreadable (not a spec, or a name that two things claim)."
+    :doc "Turn a specIR spec YAML of type state or component into declarations, without writing them: {:ns :view :notation :forms :text :lost}. :text is a declaration file (save it under kimun/, or add its :forms with declare add): a state spec is a vocab.scxml machine, a component spec one term per node with contains and the relations of its edges; states and nodes are named under their spec (door.open, shop.part.Basket), so two specs that repeat an id do not mix; node labels, title and origin (spec id and, when given, path) are dcterms, the label of an edge a skos:prefLabel on its proposition. Exporting :view with :notation gives the spec back; :lost lists what does not come back or could not be declared. Fails with export/unsupported (another type) or export/unreadable (not a spec, or no initial state that can be declared)."
     :example "(import-spec (:content (read-file \"docs/machine.yml\")) \"docs/machine.yml\")"}])
 
 (defn- fns
@@ -82,7 +82,7 @@
                   machine (when (and (= "statechart" (:id n)) focus (not others))
                             (scxml/machine db focus))]
               [(if machine
-                 (spec-export-impl/machine-view machine (:view vd) (views/declared-titles db))
+                 (spec-export-impl/machine-view machine (:view vd) (views/declared-titles db) (views/local-ids db))
                  (notation-impl/resolve-view vd n))
                {:view (:view vd) :doc (:doc declared) :focus (:focus (:spec vd))}]))]
       (letfn [(checked [x nid]

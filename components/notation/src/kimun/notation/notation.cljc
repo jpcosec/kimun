@@ -234,7 +234,7 @@
 (defn- node-view
   "The §11 node of view entry `node` (flattened as `flat`) under notation
    `n`. A glyph also holds when its `where` holds with the declared type of the
-   node as `kind`; that type is kept as `:declared-type`. Raises `:notation/no-glyph` when no glyph matches."
+   node as `kind`; that type is kept as `:declared-type`, and `:local-id` too. Raises `:notation/no-glyph` when no glyph matches."
   [n pal node flat]
   (let [typed (when-let [t (:declared-type node)] (assoc flat :kind t))
         g (or (first (filter #(or (where-matches? (:where %) flat)
@@ -269,7 +269,8 @@
                      {:id (:id mk) :shape (:shape mk)}))
      :refs []
      :style (resolve-style g (str (:kind node "")) pal)}
-      (:declared-type node) (assoc :declared-type (:declared-type node)))))
+      (:declared-type node) (assoc :declared-type (:declared-type node))
+      (:local-id node) (assoc :local-id (:local-id node)))))
 
 (defn- link-for
   "The link of notation `n` that draws relation `r`: the one named exactly

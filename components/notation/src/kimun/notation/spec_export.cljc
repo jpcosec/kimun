@@ -15,7 +15,8 @@
    line is what the drawing knows: the label of the glyph (over the declared
    title), the kind of a glyph other than the default, and the note of a line
    (the title declared on its proposition). The id of a node in the spec is its
-   ref with every non-alphanumeric character turned into `_` (a leading `_`
+   ref, or its `:local-id` when it has one, with every non-alphanumeric
+   character turned into `_` (a leading `_`
    when it would start with a digit, as class identifiers require), and
    `_2`, `_3`… on collisions in node order. Nest links (containment) become
    `contains` in `state` and `component` and are dropped in `class` and
@@ -60,20 +61,26 @@
               (str/replace #"^-|-$" ""))]
     (if (str/blank? s) default-id s)))
 
-(defn node-ids
-  "`{ref spec-id}` for `refs` in order: each ref with every non-alphanumeric
-   character turned into `_` (prefixed with `_` when it starts with a digit);
-   a later ref whose id is taken gets `_2`, `_3`…"
-  [refs]
-  (loop [[r & more :as rs] (seq refs) taken #{} acc {}]
-    (if-not rs
+(defn- ids-of
+  "`{id spec-id}` for `nodes` in order: the `:local-id` of each, or its `:id`,
+   with every non-alphanumeric character turned into `_` (prefixed with `_` when
+   it starts with a digit); a later node whose spec id is taken gets `_2`, `_3`…"
+  [nodes]
+  (loop [[n & more :as ns] (seq nodes) taken #{} acc {}]
+    (if-not ns
       acc
-      (let [base (cond-> (str/replace (str r) #"[^A-Za-z0-9]" "_")
-                   (re-find #"^[0-9]" (str r)) (->> (str "_")))
+      (let [own (str (or (:local-id n) (:id n)))
+            base (cond->> (str/replace own #"[^A-Za-z0-9]" "_")
+                   (re-find #"^[0-9]" own) (str "_"))
             sid (if (contains? taken base)
                   (first (remove taken (map #(str base "_" %) (iterate inc 2))))
                   base)]
-        (recur more (conj taken sid) (assoc acc r sid))))))
+        (recur more (conj taken sid) (assoc acc (:id n) sid))))))
+
+(defn node-ids
+  "`{ref spec-id}` for `refs` in order (see `ids-of`)."
+  [refs]
+  (ids-of (map #(hash-map :id %) refs)))
 
 ;; ---------------------------------------------------------------------------
 ;; YAML
@@ -284,10 +291,11 @@
    and finals as `:nodes`, its transitions as `:links` (`:relation_type` the
    event descriptors, as SCXML writes them). `view` is the declared view name,
    or nil; `titles` (`kimun.views.views/declared-titles`) names the machine and
-   its states. Raises `:export/unsupported` for a machine without an initial
+   its states and `local-ids` (`kimun.views.views/local-ids`) gives the id a
+   state has inside its machine. Raises `:export/unsupported` for a machine without an initial
    state."
-  ([m view] (machine-view m view {}))
-  ([m view titles]
+  ([m view] (machine-view m view {} {}))
+  ([m view titles local-ids]
   (when-not (seq (:initial m))
     (err/raise :export/unsupported
                (str "machine " (:id m) " declares no initial state, which a state spec needs")
@@ -301,6 +309,7 @@
                :not-carried (not-carried m)}
      :nodes (vec (for [s (distinct (concat (:states m) (:finals m)))]
                    (cond-> {:id s :label (title-of titles s)}
+                     (get local-ids (canonical s)) (assoc :local-id (get local-ids (canonical s)))
                      (finals s) (assoc :final? true))))
      :links (vec (for [t (:transitions m)
                        :let [target (first (:targets t))]]
@@ -421,7 +430,7 @@
          focus (some-> (or focus (when (map? (:spec r)) (:focus (:spec r)))) str canonical)
          _ (when (empty? (:nodes r))
              (err/raise :export/empty "the view has no nodes to export" {:notation (:notation r)}))
-         ids (node-ids (map :id (:nodes r)))
+         ids (ids-of (:nodes r))
          id (spec-id view)
          focus-node (first (filter #(= focus (:id %)) (:nodes r)))
          title (or (not-empty (str/trim (str doc)))
@@ -540,12 +549,12 @@
    :edges [[source relation target] …]}` in view order, plus, only when there
    are any, `:labels [[id label]]`, `:kinds [[id kind]]`, `:notes [[source
    relation target note]]` and `:relation-names [[source relation target]]`.
-   Nodes match by the spec id `node-ids` gives them; a link matches a pair with
+   Nodes match by the spec id `ids-of` gives them; a link matches a pair with
    the spec ids of its two ends and the name the spec writes for it
    (`written`), source to target. A `:final?` node must come back final and a
    link with a `:cond` must come back with it."
   [r back]
-  (let [ids (node-ids (map :id (:nodes r)))
+  (let [ids (ids-of (:nodes r))
         spec-nodes (set (:nodes back))]
     (into {:nodes (vec (for [n (:nodes r)
                              :let [sid (ids (:id n))]
