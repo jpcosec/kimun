@@ -4,7 +4,9 @@
             [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.envelope.interface :as envelope]
+            [kimun.kernel.interface.err :as err]
             [kimun.notation.notation :as notation-impl]
+            [kimun.notation.spec-diff :as spec-diff-impl]
             [kimun.notation.spec-export :as spec-export-impl]
             [kimun.notation.interface.spec-read :as spec-read]
             [kimun.scxml.interface :as scxml]
@@ -46,7 +48,13 @@
     :category "views"
     :read-only true
     :doc "Export a view drawn with a notation (as export-spec) and check it by reading the YAML back: {:yaml :loss :projection {:rules :conserves :check :roundtrip :lost {:nodes [view ids not in the spec] :edges [[source relation target] drawn but not read back from the spec] :skipped [[source relation target] the notation does not draw] :labels [[id label]] :kinds [[id kind]] :notes [[source relation target note]] :relation-names [[source relation target]], these four only when not empty, :truncated {:limit n}, only when the view was cut :machine [{:what relation :values [...] :transition t}], only for a state machine: what a state spec cannot carry, such as assign and the class it governs}}}. :loss is nil when nothing was left out, else {:total? :message}, also told in the :warnings of the envelope. Nodes match by their spec id, relations by relation_type from source to target. Fails with notation/unknown, export/unsupported or export/empty; a total loss does not fail it."
-    :example "(export-check {:focus \"Machine\" :depth 2} \"statechart\")"}])
+    :example "(export-check {:focus \"Machine\" :depth 2} \"statechart\")"}
+   {:name "spec-diff"
+    :signature "(spec-diff text spec-or-name notation)"
+    :category "views"
+    :read-only true
+    :doc "Compare the specIR spec YAML `text` with what export-spec would say of the view today, both ways: {:only-in-spec {:nodes [spec-id] :edges [[from relation to]] :fields [{:node|:edge|:diagram :field :value}]} :only-in-view {…} :changed [{:node|:edge|:diagram :field :spec :view}] :same?}. Nodes match by their spec id, relations by [from relation to] (contains is one); every field written on either side is compared, on/event and guard/cond being the same. A spec just exported of the same view gives no difference. What the view shows and no spec can carry is warned as export-check does. Fails as export-check, with export/unreadable (text that is not a spec) or export/unsupported (a spec of another type than the notation's)."
+    :example "(spec-diff (:content (read-file \"docs/machine.yml\")) {:focus \"Machine\" :depth 2} \"statechart\")"}])
 
 (defn- fns
   "The functions of the `notation` group over the session context."
@@ -75,7 +83,18 @@
                       answer (spec-export-impl/export-check r opts spec-read/read-spec)]
                   (some-> answer :loss :message envelope/notice!)
                   answer))]
-        {'notations
+        {'spec-diff
+         (fn [text x nid]
+           (let [spec (spec-diff-impl/parse text)
+                 type (str (get spec "type"))
+                 wanted (spec-export-impl/spec-type (str nid))]
+             (when (not= type wanted)
+               (err/raise :export/unsupported
+                          (str "the spec is of type `" type "`, but notation `" nid "` exports `" wanted "`")
+                          {:type type :notation (str nid)}))
+             (spec-diff-impl/diff spec (spec-diff-impl/parse (:yaml (checked x nid))))))
+
+         'notations
          (fn [] (notation-impl/catalog (project-notations root)))
 
          'render-view
