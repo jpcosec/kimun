@@ -267,7 +267,6 @@ include:
   - desk/tasks/Board.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-wiki-docs-lee-y-escribe-paginas-de-la-wiki-en-markdown-cada-cosa-con-la-autoridad-de-su-origen.md
   - desk/tasks/task-la-lectura-de-una-seccion-termina-en-el-encabezado-siguiente-de-su-nivel-igual-que-la-edicion.md
   - desk/tasks/task-un-patron-de-archivos-con-isa-no-cuenta-como-miembro-de-la-clase-al-validar-formas.md
 graph_backend: networkx
