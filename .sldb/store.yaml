@@ -265,6 +265,9 @@ include:
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-import-spec-declara-nombres-propios-de-cada-spec-y-una-vista-que-no-necesita-datalog.md
 graph_backend: networkx
 policy: {}
 project_graph:
