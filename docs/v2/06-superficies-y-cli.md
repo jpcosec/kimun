@@ -315,14 +315,13 @@ las copias a medio escribir; una reversión interrumpida se termina.
 El paquete `kimun/packages/wiki/docs` (sobre `wiki/core`) da una proyección por clase de página,
 `DecisionDoc`, `RuleDoc`, `QuestionDoc` y `GuideDoc`; sus claves de frontmatter y relaciones están en
 `src/wiki/docs.clj` (`kimun models show DecisionDoc`). No fija rutas: el proyecto lo monta en
-`kimun.lock.edn` junto a `wiki/core` y declara qué archivos son de qué clase, con una relación `isa`
-propia (la `isa` de fábrica además haría del patrón de archivos una página incompleta):
+`kimun.lock.edn` junto a `wiki/core` y declara qué archivos son de qué clase con `isa`. Las formas
+juzgan cada archivo que calza con el patrón, tenga o no proyección, y nunca el patrón:
 
 ```clojure
 (ns panaderia
   (:require [vocab.rdf :as rdf] [vocab.dcterms :as dcterms] [wiki.core :as wiki]))
 
-(relation isa "Une archivos a una clase de página." {:kind :object})
 (isa (files "decisiones/*.md") wiki/Decision)
 (isa (files "reglas/*.md") wiki/Rule)
 

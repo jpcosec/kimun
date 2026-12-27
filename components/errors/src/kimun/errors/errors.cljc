@@ -33,6 +33,7 @@
    ;; The whole table is audited against every type `src/` raises by
    ;; `runs/subagents/2026-12-14-exit-audit/audit.clj`.
    :action/failed 70               ; a hook threw: nothing the caller can fix
+   :typing/no-paths 7
    :authoring/locked-sources-required 7 ; the operation needs a capability it lacks
    :cli/unexpected 70
    :database/closed 70             ; a closed connection was used again

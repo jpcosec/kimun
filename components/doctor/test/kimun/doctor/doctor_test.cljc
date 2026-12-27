@@ -278,7 +278,7 @@
                              {:path "desk/reviews/r.md" :exact? false
                               :losses ["yaml-or-section-normalization"]}
                              {:path "desk/reviews/ok.md" :exact? true :losses []}]}
-        findings (check-models {} (fn [_] "") report)
+        findings (check-models {} (fn [_] "") [] report)
         roundtrip (filter #(= "models/roundtrip" (:code %)) findings)]
     (is (= 1 (count roundtrip)) (pr-str findings))
     (is (= "desk/tasks/task-x.md" (:doc (first roundtrip))))

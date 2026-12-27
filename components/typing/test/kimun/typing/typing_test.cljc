@@ -170,3 +170,17 @@
     (is (= {:valid? true :undeclared? true :errors []}
            (select-keys (by-type "Widget") [:valid? :undeclared? :errors])))
     (is (= ["undefined type `Gadget`"] (:errors (by-type "Gadget"))))))
+
+(deftest a-files-pattern-is-judged-file-by-file
+  (let [d (build-db [{:op :def-type :name "LongDoc" :spec {:kind :markdown :min-length 10} :context "t"}
+                     {:op :assert :r "isa" :a {:files "docs/*.md"} :b {:term "LongDoc"}}
+                     {:op :assert :r "isa" :a {:anchor {:path "docs/short.md" :locator []}} :b {:term "LongDoc"}}])
+        texts {"docs/good.md" "# Good\n\nLong enough.\n" "docs/short.md" "tiny" "other.md" "x"}
+        res (typing/validate h d {:read-now texts :paths (keys texts)})]
+    (testing "each file once, also when a pattern and the file itself say the class; never the pattern"
+      (is (= {{:anchor {:path "docs/good.md" :locator []}} []
+              {:anchor {:path "docs/short.md" :locator []}} ["length 4 is below :min-length 10"]}
+             (into {} (map (juxt :target :errors)) (:results res))))
+      (is (= 2 (:checked res))))
+    (testing "without the project files it does not answer as if there were none"
+      (is (thrown? clojure.lang.ExceptionInfo (typing/validate h d {:read-now texts}))))))

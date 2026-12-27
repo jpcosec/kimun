@@ -221,6 +221,8 @@
                   (or-join [?x]
                     (and [?c :prop/a-id ?x] [?c :prop/r "wiki.core/status"] [?c :prop/b-id "term:wiki.core/replaced"])
                     (and [?c :prop/a-id ?x] [?c :prop/r "vocab.dcterms/isReplacedBy"])) [(contains? #{"vocab.dcterms/isReplacedBy" "vocab.rdfs/comment"} ?field)]))
+           ;; a `(files …)` pattern says the class of its files: it is no page itself
+           (not [(clojure.string/starts-with? ?x "files:")])
            (not-join [?x ?field] [?p :prop/a-id ?x] [?p :prop/r ?field])
            (not-join [?x ?class ?field]
              [(contains? #{"term:wiki.core/Page" "term:wiki.core/Decision" "term:wiki.core/Rule" "term:wiki.core/Question" "term:wiki.core/Guide"} ?class)]
@@ -230,6 +232,7 @@
 (def-view wiki-unsupported "Rows [claim]: the claims no standing evidence supports (never a truth value)."
   {:query '[:find ?claim
            :where [?t :prop/r "vocab.rdf/type"] [?t :prop/a-id ?claim] [?t :prop/b-id "term:wiki.core/Claim"]
+           (not [(clojure.string/starts-with? ?claim "files:")])
            (not-join [?claim]
              [?ae :prop/r "wiki.core/about"] [?ae :prop/b-id ?claim] [?ae :prop/a-id ?e]
                   [?ve :prop/a-id ?e] [?ve :prop/r "vocab.prov/value"] [?ve :prop/b-id "lit:\"supports\""]

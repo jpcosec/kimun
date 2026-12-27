@@ -11,7 +11,6 @@
             [kimun.shacl.interface.shacl :as shacl]
             [kimun.typing.interface.typing :as typing]
             [kimun.vocabulary.interface.vocabulary :as grammar]
-            [kimun.vocabulary.interface.vocabulary :as vocabulary]
             [kimun.project-files.interface.project-files :as sdk-files]))
 
 (defn- term-of [n] (when (and (map? n) (contains? n :term)) (str (:term n))))
@@ -97,13 +96,14 @@
   "The functions of the `shapes` group over the session context."
   [{:keys [root session-box]}]
   (let [read-now (sdk-files/project-reader root)
-        current-db #(session/box-db session-box)]
+        current-db #(session/box-db session-box)
+        shacl-opts (fn [] {:read-now read-now :paths (sdk-files/repo-file-list root) :grammar-db (grammar/grammar-db)})]
       {'validate-shapes
        (fn
-         ([] (shacl/validate-shapes host/host (current-db) (semantic/engine) {:read-now read-now :grammar-db (vocabulary/grammar-db)}))
+         ([] (shacl/validate-shapes host/host (current-db) (semantic/engine) (shacl-opts)))
          ([shape-name]
           (shacl/validate-shapes host/host (current-db) (semantic/engine)
-                                      {:read-now read-now :shape (when shape-name (str shape-name)) :grammar-db (vocabulary/grammar-db)})))
+                                      (assoc (shacl-opts) :shape (when shape-name (str shape-name))))))
 
        'operational-value
        (let [ov (fn [prop-id opts]
@@ -117,7 +117,7 @@
                       (err/raise :semantic/unavailable "the operational value needs the SHACL engine; create it with `bb semantic-env`" {}))
                     (operational-value-in db p
                                           (shacl/validate-shapes host/host db (semantic/engine)
-                                                                      {:read-now read-now :grammar-db (grammar/grammar-db)})
+                                                                      (shacl-opts))
                                           :context (:context opts))))]
          (fn
            ([prop-id] (ov prop-id {}))
@@ -126,17 +126,17 @@
        'check-types
        (fn []
          (let [db (current-db)
-               base (typing/validate host/host db {:read-now read-now})]
+               base (typing/validate host/host db (shacl-opts))]
            (if (fs/exists? (semantic/python-path))
-             (assoc base :shacl (shacl/validate-shapes host/host db (semantic/engine) {:read-now read-now :grammar-db (grammar/grammar-db)}))
+             (assoc base :shacl (shacl/validate-shapes host/host db (semantic/engine) (shacl-opts)))
              base)))
 
        'type-report
        (fn []
          (let [db (current-db)
-               base (typing/validate host/host db {:read-now read-now})
+               base (typing/validate host/host db (shacl-opts))
                val-res (if (fs/exists? (semantic/python-path))
-                         (assoc base :shacl (shacl/validate-shapes host/host db (semantic/engine) {:read-now read-now :grammar-db (grammar/grammar-db)}))
+                         (assoc base :shacl (shacl/validate-shapes host/host db (semantic/engine) (shacl-opts)))
                          base)]
            {:types (db/types db)
             :bindings (db/typed-nodes db)

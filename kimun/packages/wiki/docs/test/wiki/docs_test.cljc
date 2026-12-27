@@ -19,7 +19,6 @@
   (:require [vocab.rdf :as rdf] [vocab.rdfs :as rdfs] [vocab.skos :as skos] [vocab.dcterms :as dcterms]
             [wiki.core :as wiki]))
 
-(relation isa \"Binds files to a page class.\" {:kind :object})
 (isa (files \"decisions/*.md\") wiki/Decision)
 (isa (files \"rules/*.md\") wiki/Rule)
 (isa (files \"questions/*.md\") wiki/Question)
@@ -228,7 +227,22 @@ context: b/baking
     (is (= #{["anchor:decisions/salt.md" "vocab.dcterms/date"]
              ["anchor:decisions/salt.md" "vocab.dcterms/source"]
              ["anchor:decisions/salt.md" "vocab.prov/wasAttributedTo"]}
-           (rows dir "wiki-missing")))))
+           (rows dir "wiki-missing")))
+    (testing "the shapes judge the page and not the pattern that gives it its class"
+      (is (= #{"at:decisions/salt.md"} (set (map first (violations dir))))))))
+
+(deftest a-pattern-of-rdf-type-is-no-page-either
+  (let [dir (project "(rdf/type (files \"claims/*.md\") wiki/Claim)\n"
+                     {"claims/bare.md" "a claim nothing reads\n"})]
+    (is (= #{} (rows dir "wiki-missing")))
+    (is (= #{} (rows dir "wiki-unsupported")))
+    (testing "a file no projection reads is judged all the same"
+      (is (= #{"at:claims/bare.md"} (set (map first (violations dir))))))))
+
+(deftest a-project-with-an-isa-of-its-own-keeps-it
+  (let [dir (project "" {"kimun/bakery.clj" (str/replace declarations "(isa (files \"decisions" "(relation isa \"Binds files to a page class.\" {:kind :object})\n(isa (files \"decisions")})]
+    (is (= #{} (violations dir)))
+    (is (= #{} (rows dir "wiki-missing")))))
 
 (deftest a-page-out-of-template-is-anchored-without-touching-it
   (let [text "Old notes about the oven, no heading, no frontmatter.\n"

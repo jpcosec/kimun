@@ -2,8 +2,7 @@
   "Markdown pages of a wiki: one projection per page class of `wiki.core` (Decision, Rule, Question,
    Guide). What a page says is read as observed, on the anchor of its file; its `id` names the thing the
    page is the located version of (`prov/specializationOf`). The package binds no path: the project says
-   which files are of which class, with a relation `isa` of its own (the built-in `isa` would also type the
-   file pattern itself): `(isa (files \"decisions/*.md\") wiki/Decision)`. What is declared about a page is
+   which files are of which class, with `isa`: `(isa (files \"decisions/*.md\") wiki/Decision)`. What is declared about a page is
    said in `kimun/*.clj` on `(at \"path\")`, or on the thing its `id` names, and never copied to the page.
    The body under the title is prose of the page: no projection reads or writes it."
   {:iri "urn:kimun:pkg:wiki:docs:" :how :declared :by "kimun"}

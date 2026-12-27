@@ -194,7 +194,8 @@
       (project-session/with-project-session cwd opts
         (fn [{:keys [root session]}]
           (let [db (:db (session/snapshot session))
-                res (typing/validate host/host db {:read-now (project-session/project-reader root)})
+                res (typing/validate host/host db {:read-now (project-session/project-reader root)
+                                                      :paths (project-session/repo-files root)})
                 data (assoc res :root (str root))]
             (if (:ok? res)
               (envelope/ok "types check" {:data data})

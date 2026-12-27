@@ -160,7 +160,7 @@
                                       (filterv #(= norm (authoring/normalize-rel-path (get-in % [:anchor :path])))
                                                (project/mark-replaced ps (project/support-rows root read-now ps))))
                                     [])
-                             t-res (:results (typing/validate host/host db {:read-now read-now}))]
+                             t-res (:results (typing/validate host/host db {:read-now read-now :paths [norm]}))]
                          (authoring/decompose-document host/host root db ancs t-res norm)))
         save! (fn [op rel-path body opts]
                 (ensure-writable! op)
@@ -227,6 +227,7 @@
                               (shacl/validate-shapes
                                host/host db (semantic/engine)
                                {:read-now read-now
+                                :paths (sdk-files/repo-file-list root)
                                 :shape (when target (get-in target [:spec :shape]))
                                 :grammar-db (grammar/grammar-db)}))
                   violations (vec (or (:results shape-res) []))]

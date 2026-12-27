@@ -4,6 +4,8 @@
    uniformly across Markdown documents, sections, blocks, grapheme spans,
    Clojure definitions/namespaces/docstrings, and symbolic nodes."
   (:require [clojure.string :as str]
+            [kimun.kernel.interface.err :as err]
+            [kimun.proposition.interface :as props]
             [kimun.tree-sitter.interface :as ts]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.hierarchy :as hierarchy]
@@ -54,6 +56,28 @@
                     (assoc :must-include (merge-coll-field (:must-include acc) (:must-include sp))))))
               {}
               specs))))
+
+(defn- of-patterns?
+  "True when `spec` is of a type about `(files …)` patterns themselves (`:kind :files`)."
+  [{:keys [kind]}]
+  (if (coll? kind) (boolean (some #{:files} kind)) (= :files kind)))
+
+(defn judges-pattern?
+  "True when the class `type-name` of `db` describes `(files …)` patterns themselves
+   (a `def-type` of `:kind :files`). A pattern of any other class gives that class to the
+   files it matches and is no member of it."
+  [db type-name]
+  (of-patterns? (effective-spec (hierarchy/db-index db) (db/types db) type-name)))
+
+(defn- expand-pattern
+  "The bindings the type `spec` judges for `entry`: one per file of `paths` when its
+   target is a `(files …)` pattern the type does not describe itself, else `entry`."
+  [spec paths {:keys [target] :as entry}]
+  (if (and spec (:files target) (not (of-patterns? spec)))
+    (for [path (props/members (:files target)
+                              (or paths (err/raise :typing/no-paths "the project files (`:paths`) are required to type the members of a `(files …)` pattern" {:pattern (:files target)})))]
+      (assoc entry :target {:anchor {:path path :locator []}} :kind :anchor))
+    [entry]))
 
 (defn- kind-matches?
   "True when `expected` (keyword or coll of keywords) is compatible with
@@ -329,7 +353,8 @@
 (defn validate
   "Validates every type binding in `(db/typed-nodes db)` against its type
    definition in `(db/types db)` (supporting `rdfs:subClassOf` / dotted type
-   inheritance). `opts`: `:read-now` `(fn [path] text-or-nil)`.
+   inheritance). `opts`: `:read-now` `(fn [path] text-or-nil)`, `:paths` the project
+   files: a `(files …)` pattern is judged file by file, unless its type is `:kind :files`.
    A type `bind-type` recorded (`type-of`) has to exist. A class only an `isa`
    proposition asserts may be declared by nobody: kimun asks nothing of the
    knowledge, so that binding has no rules to fail and is marked `:undeclared?`.
@@ -339,7 +364,12 @@
    (let [ctx (resolve-context host opts)
          hidx (hierarchy/db-index db)
          types-map (db/types db)
-         bindings (sort-by (juxt :type #(pr-str (:target %))) (db/typed-nodes db))
+         bindings (->> (db/typed-nodes db)
+                       (mapcat #(expand-pattern (effective-spec hidx types-map (:type %)) (:paths opts) %))
+                       ;; a file may have its class from a reader and from a pattern
+                       (reduce (fn [m e] (let [k [(:target e) (:type e)]] (if (contains? m k) m (assoc m k e)))) {})
+                       vals
+                       (sort-by (juxt :type #(pr-str (:target %)))))
          recorded (into #{} (map (juxt :target :type)) (vals (:type-bindings db)))
          results (mapv (fn [entry]
                          (let [spec (effective-spec hidx types-map (:type entry))

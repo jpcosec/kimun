@@ -76,6 +76,7 @@
                    (semantic/engine)
                    {:shape (when shape-name (str shape-name))
                     :read-now overlaid
+                    :paths (cond-> (sdk-files/repo-file-list root) subj (conj subj))
                     :grammar-db (grammar/grammar-db)}))))))
 
 (defn hook-opts

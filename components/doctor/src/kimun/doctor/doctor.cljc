@@ -313,7 +313,7 @@
   "Evaluates projection findings, the documents that cannot be written back, universal type
    validation, and SCXML machine checks. A round trip that only loses what the model declares
    (`:losses`, YAML comments and style) is not a finding: it is the model's known loss."
-  [db read-now proj-report]
+  [db read-now repo-paths proj-report]
   (let [proj-findings (for [f (:findings proj-report)]
                         {:severity :error
                          :category :models
@@ -328,7 +328,7 @@
                               :doc (:path rt)
                               :detail (str "the document cannot be read and written back under its"
                                            " model: " (:error rt))})
-        tres (typing/validate host/host db {:read-now read-now})
+        tres (typing/validate host/host db {:read-now read-now :paths repo-paths})
         type-findings (for [r (:results tres)
                             :when (or (:undeclared? r) (not (:valid? r)))]
                         (if (:undeclared? r)
@@ -349,7 +349,7 @@
                            :doc (or (get-in r [:at :file])
                                     (get-in r [:target :path])
                                     (get-in r [:target :anchor :path]))
-                           :detail (str "type `" (:type r) "` validation failed: "
+                           :detail (str "type `" (:type r) "` validation failed on `" (node-text (:target r)) "`: "
                                         (str/join "; " (:errors r)))}))
         scxml-findings (for [f (scxml/check-machines db)]
                          {:severity :error
@@ -552,7 +552,7 @@
                                        (check-include root)
                                        (check-old-store root)
                                        (check-database root)
-                                       (check-models db read-now proj-report)
+                                       (check-models db read-now repo-paths proj-report)
                                        (check-links read-now repo-paths)
                                        (check-generated root read-now repo-paths)))
              cases (by-severity all-findings)

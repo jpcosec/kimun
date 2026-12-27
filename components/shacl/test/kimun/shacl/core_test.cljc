@@ -134,6 +134,37 @@
                  (mapv (juxt :focus :value :source-shape) (:results res)))))
         (finally (session/close! s))))))
 
+(deftest a-files-pattern-with-a-class-is-judged-file-by-file
+  (let [dir (ktu/temp-dir "kimun-shapes-pattern-")]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (fs/create-dirs (fs/path dir "docs"))
+    (spit (str (fs/path dir "docs/good.md")) "# Good\n\nDetailed description here.\n")
+    (spit (str (fs/path dir "docs/short.md")) "tiny")
+    (spit (str (fs/path dir "kimun/shapes.clj"))
+          (str "(ns demo.shapes\n"
+               "  (:require [vocab.rdf :as rdf] [vocab.sh :as sh]))\n"
+               "(relation nombre \"Name\" {:kind :datatype})\n"
+               "(def-type LongDoc {:kind :markdown :min-length 10})\n"
+               "(def-type DocsGlob {:kind :files :pattern \"^docs/\"})\n"
+               "(isa (files \"docs/*.md\") LongDoc)\n"
+               "(isa (files \"docs/s*.md\") DocsGlob)\n"
+               "(sh/NodeShape Named {sh/targetClass Named sh/property [{sh/path nombre sh/minCount 1}]})\n"
+               "(rdf/type (files \"docs/g*.md\") Named)\n"))
+    (let [s (:session (project-session/open-project-session (str dir) {:sdk test-sdk :memory true}))]
+      (try
+        (testing "the files that match are judged, the pattern never, and it stays declared"
+          (is (= #{"at:docs/short.md" "at:docs/good.md"}
+                 (set (map :focus (:results (:value (session/eval! s "(validate-shapes)")))))))
+          (is (= ["at:docs/good.md"]
+                 (mapv :focus (:results (:value (session/eval! s "(validate-shapes \"Named\")"))))))
+          (is (= #{["at:docs/short.md" "LongDoc"]}
+                 (into #{} (comp (remove :valid?) (map (fn [r] [(str "at:" (get-in r [:target :anchor :path])) (last (re-seq #"\w+" (:type r)))])))
+                       (:results (:value (session/eval! s "(check-types)")))))
+              "check-types agrees; a type of patterns still describes the pattern")
+          (is (= #{{:files "docs/*.md"} {:files "docs/g*.md"} {:files "docs/s*.md"}}
+                 (into #{} (comp (map :a) (filter :files)) (:propositions (:db (session/snapshot s)))))))
+        (finally (session/close! s))))))
+
 (deftest validate-shapes-reads-only-the-standing-propositions
   ;; Advancing a state writes a proposition that :replaces the previous one, which
   ;; stays declared (principle 7): only the new one counts for sh:maxCount.

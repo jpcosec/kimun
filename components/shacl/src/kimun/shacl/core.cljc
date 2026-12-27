@@ -7,6 +7,7 @@
             [clojure.string :as str]
             [kimun.kernel.interface.err :as err]
             [kimun.kernel.interface.ref :as ref]
+            [kimun.proposition.interface :as props]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.types :as types]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
@@ -41,13 +42,36 @@
   (let [replaced (support/replaced-ids (:propositions db))]
     (update db :propositions (fn [ps] (filterv #(not (contains? replaced (:id %))) ps)))))
 
+(def ^:private class-relations
+  "The relations `data-graph` reads as class membership (`rdf:type`)."
+  #{"isa" "rdf/type" "vocab.rdf/type"})
+
+(defn- expand-file-classes
+  "`db` where every class membership of a `(files pattern)` node is one membership
+   per file of `paths` the pattern matches, as the anchor of the whole file: the
+   shapes judge the files and never the pattern, unless the class is of patterns
+   (`typing/judges-pattern?`). `paths` is required when `db` holds such a membership."
+  [db paths]
+  (update db :propositions
+          (fn [ps]
+            (into []
+                  (mapcat (fn [{:keys [r a] :as p}]
+                            (if (and (contains? class-relations r) (map? a) (:files a)
+                                     (not (some->> (:b p) :term (typing/judges-pattern? db))))
+                              (for [path (props/members (:files a)
+                                                        (or paths (err/raise :rdf/no-paths "the project files (`:paths`) are required to type the members of a `(files …)` pattern" {:pattern (:files a)})))]
+                                (assoc p :a {:anchor {:path path :locator []}}))
+                              [p])))
+                  ps))))
+
 (defn data-graph
   "Compiles the standing propositions of the session `db` plus resolved `:text`
    (`kimun:text`) and compatible `:kind` (`kimun:kind`) triples of every typed
    target under `opts` (`:read-now`, `:grammar-db` the grammar vocabularies,
-   required) to Turtle text."
+   required) to Turtle text. A class membership of a `(files pattern)` node is
+   that of each file of `:paths` it matches (`expand-file-classes`)."
   [host db opts]
-   (let [db (standing db)
+   (let [db (expand-file-classes (standing db) (:paths opts))
          g-db (or (:grammar-db opts) (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.vocabulary.grammar/grammar-db) is required" {}))
          export-db (update db :contexts #(merge (:contexts g-db) %))
          iris (iri/context-iris export-db)
@@ -171,8 +195,8 @@
    using `SemanticEngine/validate`, returning
    `{:engine :conforms :results [{:type \"sh:ValidationResult\" :focus :path
    :value :severity :source-shape :constraint :message}]}`.
-   `opts`: `:read-now`, `:shape`, `:engine`, `:grammar-db` (the grammar
-   vocabularies, required)."
+   `opts`: `:read-now`, `:paths` (the project files, see `data-graph`), `:shape`,
+   `:engine`, `:grammar-db` (the grammar vocabularies, required)."
   ([host db opts] (validate-shapes host db (or (:engine opts) (semantic/engine)) opts))
   ([host db eng opts]
    (let [g-db (or (:grammar-db opts) (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.vocabulary.grammar/grammar-db) is required" {}))
