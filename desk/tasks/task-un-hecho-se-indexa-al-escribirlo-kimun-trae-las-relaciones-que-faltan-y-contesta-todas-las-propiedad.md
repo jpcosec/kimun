@@ -1,19 +1,25 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T20:30:52Z'
+  at: '2026-12-28T21:40:05Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-un-hecho-se-indexa-al-escribirlo-kimun-trae-las-relaciones-que-faltan-y-contesta-todas-las-propiedad
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - docs/v2/drafts/diseno-contexto-como-propiedades.md
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
 - docs/v2/06-superficies-y-cli.md
+- bases/cli/test/kimun/cli/index_test.cljc
+- components/command/test/kimun/command/commands/declare_test.cljc
+- components/declaration-files/test/kimun/declaration_files/core_test.cljc
+- '14607401'
 depends_on: []
 pills: []
 files: []
@@ -21,7 +27,8 @@ pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
-atoms: []
+atoms:
+- atom-un-hecho-se-indexa-con-proposiciones-sobre-el-y-kimun-separa-lo-que-trae-de-lo-que-se-escribio
 ---
 
 # Un hecho se indexa al escribirlo: kimun trae las relaciones que faltan y contesta todas las propiedades de un hecho y de un contexto
