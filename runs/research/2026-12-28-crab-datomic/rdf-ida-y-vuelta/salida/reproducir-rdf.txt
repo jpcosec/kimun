@@ -1,0 +1,74 @@
+$ bin/kimun languages "rdf" --format text
+kimun languages — the battery of formal languages
+
+Each language is a test of what the graph of kimun can express and run. kimun keeps what a project
+says as statements «relation A B» inside a context; the question is whether that, and the queries and
+rules of its own engine (Datalog), are enough for each language. Three levels, measured apart:
+  level 1 represents  is the whole case written as statements of the graph, nothing left out and nothing kept as opaque text?
+  level 2 conserves   does it come back from the graph to the language without losing or adding, by the language's own equivalence?
+  level 3 runs alike  do kimun's own operations (Datalog queries and rules) answer what the reference implementation answers?
+
+results, one per language and level (the outcomes of EARL, the W3C vocabulary for test results):
+  passed        every check of the case held in this run, against the reference implementation named
+  failed        a check did not hold; the row says which and the difference
+  cantTell      the case could not run here (a reference implementation or the engine is missing)
+  inapplicable  the level does not apply to the language
+  untested      no case runs in this version: the row says why and what must exist first
+DELEGATED means that today kimun sends the case to the reference implementation and returns its answer.
+That is not running it: it never counts as passed, and the row says so.
+
+reference implementations in this run: rdflib 7.6.0 · owlrl 7.6.2 · pyoxigraph 0.5.13 · pyshacl 0.40.2
+
+language level          result        what happened, or what is missing
+-------- -----          ------        ---------------------------------
+RDF      1 represents   failed        2 of 4 checks did not hold: [as written] 0 of 8 statements written as propositions (the dataset has 14:
+                                      the other 6 are the cells of its list, which is kept as one ordered value); 8 left out: 8
+                                      external-undeclared-predicate (the translator writes a statement only when its predicate is declared a
+                                      property) · [one identity] 2 of 2 things named in both graphs are a different term in each context:
+                                      <http://example.org/ana> is vocab.g1/ana and vocab.g2/ana; <http://example.org/beto> is vocab.g1/beto
+                                      and vocab.g2/beto (the translator names a term after its context, so the two graphs share no term)
+RDF      2 conserves    failed        2 of 3 checks did not hold: [as written] nothing comes back: 14 statements of the dataset are missing ·
+                                      [predicates declared] not isomorphic: 23 statements of the dataset are missing and 23 came back that it
+                                      does not have; the dataset names its graphs <http://example.org/g1>, <http://example.org/g2> and they
+                                      come back as <urn:kimun:context:vocab.g1>, <urn:kimun:context:vocab.g2>
+RDF      3 runs alike   inapplicable  RDF has no operations of its own to run; querying it is the SPARQL row
+
+summary: 0 passed · 2 failed · 0 cantTell · 1 inapplicable · 0 untested (of 3 rows)
+
+the checks of the rows that ran (ok: it held · FAILED: it did not · NOT RUN: it could not be made):
+
+RDF · level 1 represents · failed
+  FAILED  [as written] the dataset as written: every statement becomes a proposition, none left out
+            0 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is
+            kept as one ordered value); 8 left out: 8 external-undeclared-predicate (the translator writes a statement
+            only when its predicate is declared a property) — reference: rdflib 7.6.0 and pyoxigraph 0.5.13 (they read the
+            dataset)
+  ok      [predicates declared] the same dataset with each predicate declared a property (rdf:Property): every statement becomes a proposition
+            17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which
+            is kept as one ordered value), in 2 contexts; none left out — reference: rdflib 7.6.0 and pyoxigraph 0.5.13
+            (they read the dataset)
+  ok      [two graphs, two propositions] control: the statement that is in both graphs is two propositions, and taking it out of one graph leaves the other (predicates declared)
+            the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of
+            <http://example.org/g1>, 1 remains (in vocab.g2) — reference: rdflib 7.6.0 and pyoxigraph 0.5.13 (they read
+            the dataset)
+  FAILED  [one identity] a thing the two graphs name is one term of the graph of kimun (predicates declared)
+            2 of 2 things named in both graphs are a different term in each context: <http://example.org/ana> is
+            vocab.g1/ana and vocab.g2/ana; <http://example.org/beto> is vocab.g1/beto and vocab.g2/beto (the translator
+            names a term after its context, so the two graphs share no term) — reference: rdflib 7.6.0 and pyoxigraph
+            0.5.13 (they read the dataset)
+
+RDF · level 2 conserves · failed
+  FAILED  [as written] the dataset as written: dataset → propositions → TriG is isomorphic to the dataset, graph by graph
+            nothing comes back: 14 statements of the dataset are missing — reference: rdflib 7.6.0 (isomorphic)
+  FAILED  [predicates declared] the same with each predicate declared a property
+            not isomorphic: 23 statements of the dataset are missing and 23 came back that it does not have; the dataset
+            names its graphs <http://example.org/g1>, <http://example.org/g2> and they come back as
+            <urn:kimun:context:vocab.g1>, <urn:kimun:context:vocab.g2> — reference: rdflib 7.6.0 (isomorphic)
+  ok      [graph contents] each graph comes back with its own statements, its name left aside (predicates declared)
+            the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included) —
+            reference: rdflib 7.6.0 (isomorphic)
+
+The reason of an untested row was written by reading the code of kimun, not by running a case: nothing measured it.
+The same as data, with both answers of every check: `kimun languages --format json` · in eval: (language-battery)
+One language: `kimun languages SPARQL`
+[código 0]

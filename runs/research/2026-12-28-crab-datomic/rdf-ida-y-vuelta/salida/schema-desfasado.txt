@@ -1,0 +1,10 @@
+lineas versionado 19067 recompilado 19068
+solo versionado 3 solo recompilado 4
+-  (owl/equivalentClass vocab.schema/Error #iri "http://www.w3.org/ns/hydra/core#Error")
+-  (rdf/type #iri "http://www.w3.org/ns/hydra/core#Error" rdfs/Class)
+-  (rdfs/seeAlso vocab.schema/errorCode #iri "http://www.w3.org/ns/hydra/core#statusCode")
++              [vocab.hydra :as hydra]
++  (owl/equivalentClass vocab.schema/Error hydra/Error)
++  (rdf/type hydra/Error rdfs/Class)
++  (rdfs/seeAlso vocab.schema/errorCode hydra/statusCode)
+mismas lineas, otro orden: false

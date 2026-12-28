@@ -1,0 +1,81 @@
+$ bin/kimun languages "OWL RL" --format text
+kimun languages — the battery of formal languages
+
+Each language is a test of what the graph of kimun can express and run. kimun keeps what a project
+says as statements «relation A B» inside a context; the question is whether that, and the queries and
+rules of its own engine (Datalog), are enough for each language. Three levels, measured apart:
+  level 1 represents  is the whole case written as statements of the graph, nothing left out and nothing kept as opaque text?
+  level 2 conserves   does it come back from the graph to the language without losing or adding, by the language's own equivalence?
+  level 3 runs alike  do kimun's own operations (Datalog queries and rules) answer what the reference implementation answers?
+
+results, one per language and level (the outcomes of EARL, the W3C vocabulary for test results):
+  passed        every check of the case held in this run, against the reference implementation named
+  failed        a check did not hold; the row says which and the difference
+  cantTell      the case could not run here (a reference implementation or the engine is missing)
+  inapplicable  the level does not apply to the language
+  untested      no case runs in this version: the row says why and what must exist first
+DELEGATED means that today kimun sends the case to the reference implementation and returns its answer.
+That is not running it: it never counts as passed, and the row says so.
+
+reference implementations in this run: rdflib 7.6.0 · owlrl 7.6.2 · pyoxigraph 0.5.13 · pyshacl 0.40.2
+
+language level          result        what happened, or what is missing
+-------- -----          ------        ---------------------------------
+OWL RL   1 represents   failed        1 of 3 checks did not hold: [as written] 10 of 12 statements written as propositions (the graph has 20:
+                                      the other 8 are the cells of its lists, each list kept as one ordered value); 2 left out: 2
+                                      external-undeclared-predicate <http://example.org/libros/escribe> (the translator writes a statement
+                                      only when its predicate is declared a property)
+OWL RL   2 conserves    failed        1 of 4 checks did not hold: [as written] not isomorphic: 2 statements of the graph are missing and 0
+                                      came back that it does not have; missing: <http://example.org/libros/ana>
+                                      <http://example.org/libros/escribe> <http://example.org/libros/libro> .
+                                      <http://example.org/libros/berta> <http://example.org/libros/escribe> <http://example.org/libros/libro>
+                                      .
+OWL RL   3 runs alike   untested      no case runs: the rules are not data of the engine nor taken to a fixpoint by it; a deduction does not
+                                      keep its premises and its rule, and equality (owl:sameAs) is not handled. Missing first: (1) the
+                                      hierarchy and the rules of a vocabulary are rules of the engine (Datalog), kept as data; (2) the part of
+                                      SHACL and of OWL RL that compiles to Datalog, measured against pyshacl and owlrl; (3) a deduction keeps
+                                      its premises and the rule used, and a fact may have several justifications. DELEGATED today: (reason)
+                                      sends the graph to owlrl and writes what it deduces as calculated statements; only the class hierarchy
+                                      (subClassOf) is closed by kimun itself
+
+summary: 0 passed · 2 failed · 0 cantTell · 0 inapplicable · 1 untested (of 3 rows)
+
+the checks of the rows that ran (ok: it held · FAILED: it did not · NOT RUN: it could not be made):
+
+OWL RL · level 1 represents · failed
+  FAILED  [as written] the axioms and facts as written: every statement becomes a proposition, none left out
+            10 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each
+            list kept as one ordered value); 2 left out: 2 external-undeclared-predicate
+            <http://example.org/libros/escribe> (the translator writes a statement only when its predicate is declared a
+            property) — reference: rdflib 7.6.0 (it reads the axioms)
+  ok      [predicates declared] the same graph with each predicate of the case declared a property (rdf:Property): every statement becomes a proposition
+            14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each
+            list kept as one ordered value); none left out — reference: rdflib 7.6.0 (it reads the axioms)
+  ok      [lists] an axiom that uses a list (owl:intersectionOf, owl:propertyChainAxiom) is one proposition with the members in order (predicates declared)
+            2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf
+            (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor) — reference: rdflib 7.6.0 (it reads the
+            axioms)
+
+OWL RL · level 2 conserves · failed
+  FAILED  [as written] the axioms and facts as written: graph → propositions → Turtle is isomorphic to the graph
+            not isomorphic: 2 statements of the graph are missing and 0 came back that it does not have; missing:
+            <http://example.org/libros/ana> <http://example.org/libros/escribe> <http://example.org/libros/libro> .
+            <http://example.org/libros/berta> <http://example.org/libros/escribe> <http://example.org/libros/libro> . —
+            reference: rdflib 7.6.0 (isomorphic)
+  ok      [predicates declared] the same with each predicate of the case declared a property
+            the Turtle that comes back is isomorphic to the graph — reference: rdflib 7.6.0 (isomorphic)
+  ok      [same deductions] what comes back means the same: owlrl deduces from it what it deduces from the axioms, and not what does not follow (predicates declared)
+            from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among
+            them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does
+            not follow — reference: owlrl 7.6.2
+  ok      [open world] control: whether ana is an Editora stays unknown: not deduced, and stating it takes nothing back (predicates declared)
+            what came back neither states nor implies <http://example.org/libros/ana>
+            <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes
+            nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never
+            answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the
+            answer stays unknown, not that nothing denies it — reference: owlrl 7.6.2
+
+The reason of an untested row was written by reading the code of kimun, not by running a case: nothing measured it.
+The same as data, with both answers of every check: `kimun languages --format json` · in eval: (language-battery)
+One language: `kimun languages SPARQL`
+[código 0]

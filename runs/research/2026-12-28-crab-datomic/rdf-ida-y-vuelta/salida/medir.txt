@@ -1,0 +1,625 @@
+implementaciones de referencia: {:rdflib "7.6.0", :owlrl "7.6.2", :pyoxigraph "0.5.13", :pyshacl "0.40.2", :python "3.13.5"}
+
+## resultado por nivel
+
+| variante | RDF 1 | RDF 2 | OWL RL 1 | OWL RL 2 | SKOS 1 | SKOS 2 | SHACL 1 | SHACL 2 |
+|---|---|---|---|---|---|---|---|---|
+| `hoy` | failed (as written, one identity) | failed (as written, predicates declared) | failed (as written) | failed (as written) | passed | passed | passed | passed |
+| `1a` | failed (one identity) | failed (as written, predicates declared) | passed | passed | passed | passed | passed | passed |
+| `1b` | failed (one identity) | failed (as written, predicates declared) | passed | passed | passed | passed | passed | passed |
+| `2a` | failed (as written) | failed (as written, predicates declared) | failed (as written) | failed (as written) | passed | passed | passed | passed |
+| `2b` | failed (as written, one identity) | failed (as written, predicates declared) | failed (as written) | failed (as written) | passed | passed | passed | passed |
+| `2c` | failed (as written, one identity) | failed (as written, predicates declared) | failed (as written) | failed (as written) | passed | passed | passed | passed |
+| `3a` | failed (as written, one identity) | failed (as written) | failed (as written) | failed (as written) | passed | passed | passed | passed |
+| `3b` | failed (as written, one identity) | failed (as written, predicates declared) | failed (as written) | failed (as written) | passed | passed | passed | passed |
+| `1a+2a` | passed | failed (as written, predicates declared) | passed | passed | passed | passed | passed | passed |
+| `1a+3a` | failed (one identity) | passed | passed | passed | passed | passed | passed | passed |
+| `2a+3a` | failed (as written) | failed (as written) | failed (as written) | failed (as written) | passed | passed | passed | passed |
+| `1a+2a+3a` | passed | passed | passed | passed | passed | passed | passed | passed |
+| `1a+2b+3a` | failed (one identity) | passed | passed | passed | passed | passed | passed | passed |
+| `1a+2c+3a` | failed (one identity) | passed | passed | passed | passed | passed | passed | passed |
+| `1a+2a+3b` | passed | passed | passed | passed | passed | passed | passed | passed |
+| `1b+2a+3a` | passed | passed | passed | passed | passed | passed | passed | passed |
+
+## cada comprobación
+
+### `hoy`
+RDF · nivel 1 · failed
+  FALLA  [as written] 0 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value); 8 left out: 8 external-undeclared-predicate (the translator writes a statement only when its predicate is declared a property)
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  FALLA  [one identity] 2 of 2 things named in both graphs are a different term in each context: <http://example.org/ana> is vocab.g1/ana and vocab.g2/ana; <http://example.org/beto> is vocab.g1/beto and vocab.g2/beto (the translator names a term after its context, so the two graphs share no term)
+RDF · nivel 2 · failed
+  FALLA  [as written] nothing comes back: 14 statements of the dataset are missing
+  FALLA  [predicates declared] not isomorphic: 23 statements of the dataset are missing and 23 came back that it does not have; the dataset names its graphs <http://example.org/g1>, <http://example.org/g2> and they come back as <urn:kimun:context:vocab.g1>, <urn:kimun:context:vocab.g2>
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · failed
+  FALLA  [as written] 10 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); 2 left out: 2 external-undeclared-predicate <http://example.org/libros/escribe> (the translator writes a statement only when its predicate is declared a property)
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · failed
+  FALLA  [as written] not isomorphic: 2 statements of the graph are missing and 0 came back that it does not have; missing: <http://example.org/libros/ana> <http://example.org/libros/escribe> <http://example.org/libros/libro> . <http://example.org/libros/berta> <http://example.org/libros/escribe> <http://example.org/libros/libro> .
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+### `1a`
+RDF · nivel 1 · failed
+  ok     [as written] 8 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  FALLA  [one identity] 2 of 2 things named in both graphs are a different term in each context: <http://example.org/ana> is vocab.g1/ana and vocab.g2/ana; <http://example.org/beto> is vocab.g1/beto and vocab.g2/beto (the translator names a term after its context, so the two graphs share no term)
+RDF · nivel 2 · failed
+  FALLA  [as written] not isomorphic: 14 statements of the dataset are missing and 14 came back that it does not have; the dataset names its graphs <http://example.org/g1>, <http://example.org/g2> and they come back as <urn:kimun:context:vocab.g1>, <urn:kimun:context:vocab.g2>
+  FALLA  [predicates declared] not isomorphic: 23 statements of the dataset are missing and 23 came back that it does not have; the dataset names its graphs <http://example.org/g1>, <http://example.org/g2> and they come back as <urn:kimun:context:vocab.g1>, <urn:kimun:context:vocab.g2>
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · passed
+  ok     [as written] 12 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · passed
+  ok     [as written] the Turtle that comes back is isomorphic to the graph
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+### `1b`
+RDF · nivel 1 · failed
+  ok     [as written] 8 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  FALLA  [one identity] 2 of 2 things named in both graphs are a different term in each context: <http://example.org/ana> is vocab.g1/ana and vocab.g2/ana; <http://example.org/beto> is vocab.g1/beto and vocab.g2/beto (the translator names a term after its context, so the two graphs share no term)
+RDF · nivel 2 · failed
+  FALLA  [as written] not isomorphic: 14 statements of the dataset are missing and 14 came back that it does not have; the dataset names its graphs <http://example.org/g1>, <http://example.org/g2> and they come back as <urn:kimun:context:vocab.g1>, <urn:kimun:context:vocab.g2>
+  FALLA  [predicates declared] not isomorphic: 23 statements of the dataset are missing and 23 came back that it does not have; the dataset names its graphs <http://example.org/g1>, <http://example.org/g2> and they come back as <urn:kimun:context:vocab.g1>, <urn:kimun:context:vocab.g2>
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · passed
+  ok     [as written] 12 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · passed
+  ok     [as written] the Turtle that comes back is isomorphic to the graph
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+### `2a`
+RDF · nivel 1 · failed
+  FALLA  [as written] 0 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value); 8 left out: 8 external-undeclared-predicate (the translator writes a statement only when its predicate is declared a property)
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  ok     [one identity] 2 things named in both graphs, each one term
+RDF · nivel 2 · failed
+  FALLA  [as written] nothing comes back: 14 statements of the dataset are missing
+  FALLA  [predicates declared] not isomorphic: 23 statements of the dataset are missing and 23 came back that it does not have; the dataset names its graphs <http://example.org/g1>, <http://example.org/g2> and they come back as <urn:kimun:context:vocab.g1>, <urn:kimun:context:vocab.g2>
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · failed
+  FALLA  [as written] 10 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); 2 left out: 2 external-undeclared-predicate <http://example.org/libros/escribe> (the translator writes a statement only when its predicate is declared a property)
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · failed
+  FALLA  [as written] not isomorphic: 2 statements of the graph are missing and 0 came back that it does not have; missing: <http://example.org/libros/ana> <http://example.org/libros/escribe> <http://example.org/libros/libro> . <http://example.org/libros/berta> <http://example.org/libros/escribe> <http://example.org/libros/libro> .
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+### `2b`
+RDF · nivel 1 · failed
+  FALLA  [as written] 0 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value); 8 left out: 8 external-undeclared-predicate (the translator writes a statement only when its predicate is declared a property)
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  FALLA  [one identity] 2 of 2 things named in both graphs are a different term in each context: <http://example.org/ana> is ; <http://example.org/beto> is (the translator names a term after its context, so the two graphs share no term)
+RDF · nivel 2 · failed
+  FALLA  [as written] nothing comes back: 14 statements of the dataset are missing
+  FALLA  [predicates declared] not isomorphic: 23 statements of the dataset are missing and 23 came back that it does not have; the dataset names its graphs <http://example.org/g1>, <http://example.org/g2> and they come back as <urn:kimun:context:vocab.g1>, <urn:kimun:context:vocab.g2>
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · failed
+  FALLA  [as written] 10 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); 2 left out: 2 external-undeclared-predicate <http://example.org/libros/escribe> (the translator writes a statement only when its predicate is declared a property)
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · failed
+  FALLA  [as written] not isomorphic: 2 statements of the graph are missing and 0 came back that it does not have; missing: <http://example.org/libros/ana> <http://example.org/libros/escribe> <http://example.org/libros/libro> . <http://example.org/libros/berta> <http://example.org/libros/escribe> <http://example.org/libros/libro> .
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+### `2c`
+RDF · nivel 1 · failed
+  FALLA  [as written] 0 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value); 8 left out: 8 external-undeclared-predicate (the translator writes a statement only when its predicate is declared a property)
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  FALLA  [one identity] 2 of 2 things named in both graphs are a different term in each context: <http://example.org/ana> is vocab.g1/ana and vocab.g2/ana; <http://example.org/beto> is vocab.g1/beto and vocab.g2/beto (the translator names a term after its context, so the two graphs share no term)
+RDF · nivel 2 · failed
+  FALLA  [as written] nothing comes back: 14 statements of the dataset are missing
+  FALLA  [predicates declared] not isomorphic: 23 statements of the dataset are missing and 23 came back that it does not have; the dataset names its graphs <http://example.org/g1>, <http://example.org/g2> and they come back as <urn:kimun:context:vocab.g1>, <urn:kimun:context:vocab.g2>
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · failed
+  FALLA  [as written] 10 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); 2 left out: 2 external-undeclared-predicate <http://example.org/libros/escribe> (the translator writes a statement only when its predicate is declared a property)
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · failed
+  FALLA  [as written] not isomorphic: 2 statements of the graph are missing and 0 came back that it does not have; missing: <http://example.org/libros/ana> <http://example.org/libros/escribe> <http://example.org/libros/libro> . <http://example.org/libros/berta> <http://example.org/libros/escribe> <http://example.org/libros/libro> .
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+### `3a`
+RDF · nivel 1 · failed
+  FALLA  [as written] 0 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value); 8 left out: 8 external-undeclared-predicate (the translator writes a statement only when its predicate is declared a property)
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  FALLA  [one identity] 2 of 2 things named in both graphs are a different term in each context: <http://example.org/ana> is vocab.g1/ana and vocab.g2/ana; <http://example.org/beto> is vocab.g1/beto and vocab.g2/beto (the translator names a term after its context, so the two graphs share no term)
+RDF · nivel 2 · failed
+  FALLA  [as written] nothing comes back: 14 statements of the dataset are missing
+  ok     [predicates declared] the TriG that comes back is isomorphic to the dataset, graph by graph
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · failed
+  FALLA  [as written] 10 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); 2 left out: 2 external-undeclared-predicate <http://example.org/libros/escribe> (the translator writes a statement only when its predicate is declared a property)
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · failed
+  FALLA  [as written] not isomorphic: 2 statements of the graph are missing and 0 came back that it does not have; missing: <http://example.org/libros/ana> <http://example.org/libros/escribe> <http://example.org/libros/libro> . <http://example.org/libros/berta> <http://example.org/libros/escribe> <http://example.org/libros/libro> .
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+### `3b`
+RDF · nivel 1 · failed
+  FALLA  [as written] 0 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value); 8 left out: 8 external-undeclared-predicate (the translator writes a statement only when its predicate is declared a property)
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  FALLA  [one identity] 2 of 2 things named in both graphs are a different term in each context: <http://example.org/ana> is vocab.g1/ana and vocab.g2/ana; <http://example.org/beto> is vocab.g1/beto and vocab.g2/beto (the translator names a term after its context, so the two graphs share no term)
+RDF · nivel 2 · failed
+  FALLA  [as written] nothing comes back: 14 statements of the dataset are missing
+  FALLA  [predicates declared] not isomorphic: 23 statements of the dataset are missing and 21 came back that it does not have; the dataset names its graphs <http://example.org/g1>, <http://example.org/g2> and they come back as <http://example.org/>
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · failed
+  FALLA  [as written] 10 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); 2 left out: 2 external-undeclared-predicate <http://example.org/libros/escribe> (the translator writes a statement only when its predicate is declared a property)
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · failed
+  FALLA  [as written] not isomorphic: 2 statements of the graph are missing and 0 came back that it does not have; missing: <http://example.org/libros/ana> <http://example.org/libros/escribe> <http://example.org/libros/libro> . <http://example.org/libros/berta> <http://example.org/libros/escribe> <http://example.org/libros/libro> .
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+### `1a+2a`
+RDF · nivel 1 · passed
+  ok     [as written] 8 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  ok     [one identity] 2 things named in both graphs, each one term
+RDF · nivel 2 · failed
+  FALLA  [as written] not isomorphic: 14 statements of the dataset are missing and 14 came back that it does not have; the dataset names its graphs <http://example.org/g1>, <http://example.org/g2> and they come back as <urn:kimun:context:vocab.g1>, <urn:kimun:context:vocab.g2>
+  FALLA  [predicates declared] not isomorphic: 23 statements of the dataset are missing and 23 came back that it does not have; the dataset names its graphs <http://example.org/g1>, <http://example.org/g2> and they come back as <urn:kimun:context:vocab.g1>, <urn:kimun:context:vocab.g2>
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · passed
+  ok     [as written] 12 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · passed
+  ok     [as written] the Turtle that comes back is isomorphic to the graph
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+### `1a+3a`
+RDF · nivel 1 · failed
+  ok     [as written] 8 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  FALLA  [one identity] 2 of 2 things named in both graphs are a different term in each context: <http://example.org/ana> is vocab.g1/ana and vocab.g2/ana; <http://example.org/beto> is vocab.g1/beto and vocab.g2/beto (the translator names a term after its context, so the two graphs share no term)
+RDF · nivel 2 · passed
+  ok     [as written] the TriG that comes back is isomorphic to the dataset, graph by graph
+  ok     [predicates declared] the TriG that comes back is isomorphic to the dataset, graph by graph
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · passed
+  ok     [as written] 12 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · passed
+  ok     [as written] the Turtle that comes back is isomorphic to the graph
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+### `2a+3a`
+RDF · nivel 1 · failed
+  FALLA  [as written] 0 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value); 8 left out: 8 external-undeclared-predicate (the translator writes a statement only when its predicate is declared a property)
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  ok     [one identity] 2 things named in both graphs, each one term
+RDF · nivel 2 · failed
+  FALLA  [as written] nothing comes back: 14 statements of the dataset are missing
+  ok     [predicates declared] the TriG that comes back is isomorphic to the dataset, graph by graph
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · failed
+  FALLA  [as written] 10 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); 2 left out: 2 external-undeclared-predicate <http://example.org/libros/escribe> (the translator writes a statement only when its predicate is declared a property)
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · failed
+  FALLA  [as written] not isomorphic: 2 statements of the graph are missing and 0 came back that it does not have; missing: <http://example.org/libros/ana> <http://example.org/libros/escribe> <http://example.org/libros/libro> . <http://example.org/libros/berta> <http://example.org/libros/escribe> <http://example.org/libros/libro> .
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+### `1a+2a+3a`
+RDF · nivel 1 · passed
+  ok     [as written] 8 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  ok     [one identity] 2 things named in both graphs, each one term
+RDF · nivel 2 · passed
+  ok     [as written] the TriG that comes back is isomorphic to the dataset, graph by graph
+  ok     [predicates declared] the TriG that comes back is isomorphic to the dataset, graph by graph
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · passed
+  ok     [as written] 12 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · passed
+  ok     [as written] the Turtle that comes back is isomorphic to the graph
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+### `1a+2b+3a`
+RDF · nivel 1 · failed
+  ok     [as written] 8 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  FALLA  [one identity] 2 of 2 things named in both graphs are a different term in each context: <http://example.org/ana> is ; <http://example.org/beto> is (the translator names a term after its context, so the two graphs share no term)
+RDF · nivel 2 · passed
+  ok     [as written] the TriG that comes back is isomorphic to the dataset, graph by graph
+  ok     [predicates declared] the TriG that comes back is isomorphic to the dataset, graph by graph
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · passed
+  ok     [as written] 12 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · passed
+  ok     [as written] the Turtle that comes back is isomorphic to the graph
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+### `1a+2c+3a`
+RDF · nivel 1 · failed
+  ok     [as written] 8 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  FALLA  [one identity] 2 of 2 things named in both graphs are a different term in each context: <http://example.org/ana> is vocab.g1/ana and vocab.g2/ana; <http://example.org/beto> is vocab.g1/beto and vocab.g2/beto (the translator names a term after its context, so the two graphs share no term)
+RDF · nivel 2 · passed
+  ok     [as written] the TriG that comes back is isomorphic to the dataset, graph by graph
+  ok     [predicates declared] the TriG that comes back is isomorphic to the dataset, graph by graph
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · passed
+  ok     [as written] 12 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · passed
+  ok     [as written] the Turtle that comes back is isomorphic to the graph
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+### `1a+2a+3b`
+RDF · nivel 1 · passed
+  ok     [as written] 8 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  ok     [one identity] 2 things named in both graphs, each one term
+RDF · nivel 2 · passed
+  ok     [as written] the TriG that comes back is isomorphic to the dataset, graph by graph
+  ok     [predicates declared] the TriG that comes back is isomorphic to the dataset, graph by graph
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · passed
+  ok     [as written] 12 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · passed
+  ok     [as written] the Turtle that comes back is isomorphic to the graph
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+### `1b+2a+3a`
+RDF · nivel 1 · passed
+  ok     [as written] 8 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [predicates declared] 17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which is kept as one ordered value), in 2 contexts; none left out
+  ok     [two graphs, two propositions] the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of <http://example.org/g1>, 1 remains (in vocab.g2)
+  ok     [one identity] 2 things named in both graphs, each one term
+RDF · nivel 2 · passed
+  ok     [as written] the TriG that comes back is isomorphic to the dataset, graph by graph
+  ok     [predicates declared] the TriG that comes back is isomorphic to the dataset, graph by graph
+  ok     [graph contents] the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included)
+SKOS · nivel 1 · passed
+  ok     [all written] 20 of 20 statements written as propositions
+  ok     [labels] 5 of 5 labels with a language are propositions that keep text and language apart
+SKOS · nivel 2 · passed
+  ok     [same graph] the Turtle that comes back is isomorphic to the scheme
+  ok     [broader stays broader] from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b narrower a and x exactMatch c among them, and not a broader c
+SHACL · nivel 1 · passed
+  ok     [all written] 7 of 7 statements written as propositions; none left out
+  ok     [kept as things] 4 of 4 statements that point to a thing (the kind of shape, the class, the path, the datatype) are propositions between things, and 2 of 2 typed values (the counts) are typed values, not text
+SHACL · nivel 2 · passed
+  ok     [same shapes] the Turtle that comes back is isomorphic to the shapes graph
+  ok     [same report] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 2 results: dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [subclass] with what came back pyshacl answers what it answers with the shapes as written: conforms false and 3 results: alumna on nombre by MinCountConstraintComponent, dos on nombre by MaxCountConstraintComponent, ninguna on nombre by MinCountConstraintComponent
+  ok     [not targeted] <http://example.org/gente/cosa> gets 0 results with what came back and 0 with the shapes as written: a shape judges only what it targets
+  ok     [report comes back] the report (2 results) as RDF: 18 of 18 statements written as propositions; none left out; the Turtle that comes back is isomorphic to the report
+OWL RL · nivel 1 · passed
+  ok     [as written] 12 of 12 statements written as propositions (the graph has 20: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [predicates declared] 14 of 14 statements written as propositions (the graph has 22: the other 8 are the cells of its lists, each list kept as one ordered value); none left out
+  ok     [lists] 2 of 2 axioms with a list are one proposition whose value is the list in order: AutoraPremiada intersectionOf (Autora Premiada); coautoraDe propertyChainAxiom (escribe escritoPor)
+OWL RL · nivel 2 · passed
+  ok     [as written] the Turtle that comes back is isomorphic to the graph
+  ok     [predicates declared] the Turtle that comes back is isomorphic to the graph
+  ok     [same deductions] from what came back owlrl deduces the same 17 statements as from the axioms, the 6 the design expected among them (by subclass, domain, inverse, transitivity, intersection and property chain), and not the 1 it said does not follow
+  ok     [open world] what came back neither states nor implies <http://example.org/libros/ana> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/libros/Editora> ., and stating it takes nothing back: owlrl still deduces the 17 statements and 1 more, the same as from the axioms. owlrl never answers «false», and the way kimun asks it does not show an inconsistency: this control measures that the answer stays unknown, no…
+
+## ids y nombres frente a hoy (la lectura «predicates declared» de cada caso)
+
+| variante | caso | proposiciones | con el mismo id que hoy | ids nuevos | ids que desaparecen | términos | términos con el mismo nombre que hoy | contextos que el traductor crea además de los grafos |
+|---|---|---|---|---|---|---|---|---|
+| `hoy` | RDF | 17 | 17 | 0 | 0 | 18 | 18 | ninguno |
+| `hoy` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+| `1a` | RDF | 17 | 17 | 0 | 0 | 18 | 18 | ninguno |
+| `1a` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+| `1b` | RDF | 17 | 17 | 0 | 0 | 18 | 18 | ninguno |
+| `1b` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+| `2a` | RDF | 17 | 2 | 15 | 15 | 15 | 4 | `vocab.exampleorg` |
+| `2a` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+| `2b` | RDF | 17 | 2 | 15 | 15 | 15 | 4 | `vocab.exampleorg` |
+| `2b` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+| `2c` | RDF | 17 | 17 | 0 | 0 | 18 | 18 | `vocab.puentes` |
+| `2c` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+| `3a` | RDF | 17 | 17 | 0 | 0 | 18 | 18 | ninguno |
+| `3a` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+| `3b` | RDF | 17 | 17 | 0 | 0 | 18 | 18 | ninguno |
+| `3b` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+| `1a+2a` | RDF | 17 | 2 | 15 | 15 | 15 | 4 | `vocab.exampleorg` |
+| `1a+2a` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+| `1a+3a` | RDF | 17 | 17 | 0 | 0 | 18 | 18 | ninguno |
+| `1a+3a` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+| `2a+3a` | RDF | 17 | 2 | 15 | 15 | 15 | 4 | `vocab.exampleorg` |
+| `2a+3a` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+| `1a+2a+3a` | RDF | 17 | 2 | 15 | 15 | 15 | 4 | `vocab.exampleorg` |
+| `1a+2a+3a` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+| `1a+2b+3a` | RDF | 17 | 2 | 15 | 15 | 15 | 4 | `vocab.exampleorg` |
+| `1a+2b+3a` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+| `1a+2c+3a` | RDF | 17 | 17 | 0 | 0 | 18 | 18 | `vocab.puentes` |
+| `1a+2c+3a` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+| `1a+2a+3b` | RDF | 17 | 2 | 15 | 15 | 15 | 4 | `vocab.exampleorg` |
+| `1a+2a+3b` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+| `1b+2a+3a` | RDF | 17 | 2 | 15 | 15 | 15 | 4 | `vocab.exampleorg` |
+| `1b+2a+3a` | OWL RL | 14 | 14 | 0 | 0 | 17 | 17 | ninguno |
+
+real	0m40.625s
+user	0m31.598s
+sys	0m0.531s

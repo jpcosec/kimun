@@ -1,0 +1,74 @@
+## A y B: los nodos de cada cosa nombrada en los dos grafos, y qué se dice de ana
+
+Sobre el conjunto de datos con los predicados declarados (lo que el traductor de hoy escribe entero).
+«relaciones de `ex:knows`» son las relaciones declaradas cuyo IRI es ese; «nodos de `ex:knows`», los términos que lo nombran como A o B.
+
+| variante | nodos de `ex:ana` | nodos de `ex:beto` | proposiciones con ese nodo de ana como A, por nodo y contexto | relaciones de `ex:knows` | nodos de `ex:knows` |
+|---|---|---|---|---|---|
+| `hoy` | 2: `vocab.g1/ana`, `vocab.g2/ana` | 2 | `vocab.g1/ana`: 3 en vocab.g1; `vocab.g2/ana`: 3 en vocab.g2 | `vocab.g1/knows`, `vocab.g2/knows` | `vocab.g1/knows`, `vocab.g2/knows` |
+| `2a` | 1: `vocab.exampleorg/ana` | 1 | `vocab.exampleorg/ana`: 3 en vocab.g1, 3 en vocab.g2 | `vocab.exampleorg/knows` | `vocab.exampleorg/knows` |
+| `2b` | 1: `#iri http://example.org/ana` | 1 | `#iri http://example.org/ana`: 3 en vocab.g1, 3 en vocab.g2 | `vocab.exampleorg/knows` | `#iri http://example.org/knows` |
+| `2c` | 2: `vocab.g1/ana`, `vocab.g2/ana` | 2 | `vocab.g1/ana`: 3 en vocab.g1; `vocab.g2/ana`: 3 en vocab.g2; más 3 puentes `owl:sameAs` en `vocab.puentes` | `vocab.g1/knows`, `vocab.g2/knows` | `vocab.g1/knows`, `vocab.g2/knows` |
+
+## C: el export completo frente al conjunto de datos (como está escrito)
+
+`solo relaciones` es lo que la batería compara más las relaciones declaradas (`:relation-meta? true`, sin procedencia).
+
+| variante | cuádruplas del conjunto de datos | export de la batería | export con relaciones | de más, por grafo |
+|---|---|---|---|---|
+| `hoy` | 14 | 0 | 0 | nada |
+| `1a` | 14 | 14 | 34 | 6 en `<urn:kimun:context:kimun.provenance>`; 8 en `<urn:kimun:context:vocab.g1>`; 6 en `<urn:kimun:context:vocab.g2>` |
+| `1a+3a` | 14 | 14 | 34 | 8 en `<http://example.org/g1>`; 6 en `<http://example.org/g2>`; 6 en `<urn:kimun:context:kimun.provenance>` |
+| `1a+2a+3a` | 14 | 14 | 32 | 6 en `<urn:kimun:context:kimun.provenance>`; 12 en `<urn:kimun:context:vocab.exampleorg>` |
+
+las de más con `1a+2a+3a`:
+  <http://example.org/address> <urn:kimun:vocab:how> <urn:kimun:vocab:declared> <urn:kimun:context:kimun.provenance>
+  <http://example.org/age> <urn:kimun:vocab:how> <urn:kimun:vocab:declared> <urn:kimun:context:kimun.provenance>
+  <http://example.org/city> <urn:kimun:vocab:how> <urn:kimun:vocab:declared> <urn:kimun:context:kimun.provenance>
+  <http://example.org/greeting> <urn:kimun:vocab:how> <urn:kimun:vocab:declared> <urn:kimun:context:kimun.provenance>
+  <http://example.org/knows> <urn:kimun:vocab:how> <urn:kimun:vocab:declared> <urn:kimun:context:kimun.provenance>
+  <http://example.org/steps> <urn:kimun:vocab:how> <urn:kimun:vocab:declared> <urn:kimun:context:kimun.provenance>
+  <http://example.org/address> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> <urn:kimun:context:vocab.exampleorg>
+  <http://example.org/address> <http://www.w3.org/2000/01/rdf-schema#comment> "http://example.org/address" <urn:kimun:context:vocab.exampleorg>
+  <http://example.org/age> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> <urn:kimun:context:vocab.exampleorg>
+  <http://example.org/age> <http://www.w3.org/2000/01/rdf-schema#comment> "http://example.org/age" <urn:kimun:context:vocab.exampleorg>
+  <http://example.org/city> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> <urn:kimun:context:vocab.exampleorg>
+  <http://example.org/city> <http://www.w3.org/2000/01/rdf-schema#comment> "http://example.org/city" <urn:kimun:context:vocab.exampleorg>
+  <http://example.org/greeting> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> <urn:kimun:context:vocab.exampleorg>
+  <http://example.org/greeting> <http://www.w3.org/2000/01/rdf-schema#comment> "http://example.org/greeting" <urn:kimun:context:vocab.exampleorg>
+  <http://example.org/knows> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> <urn:kimun:context:vocab.exampleorg>
+  <http://example.org/knows> <http://www.w3.org/2000/01/rdf-schema#comment> "http://example.org/knows" <urn:kimun:context:vocab.exampleorg>
+  <http://example.org/steps> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> <urn:kimun:context:vocab.exampleorg>
+  <http://example.org/steps> <http://www.w3.org/2000/01/rdf-schema#comment> "http://example.org/steps" <urn:kimun:context:vocab.exampleorg>
+
+## D: a qué vuelve un IRI con la inversa del export (`kimun.rdf.iri/iri->ref`)
+
+Sobre el conjunto de datos con los predicados declarados.
+
+| variante | `http://example.org/ana` | `http://example.org/g1` | el nombre con que el export escribe el grafo g1 | y a qué vuelve ese nombre |
+|---|---|---|---|---|
+| `hoy` | `{:kind :term, :name "vocab.g1/ana"}` | `{:kind :term, :name "vocab.g1/g1"}` | `urn:kimun:context:vocab.g1` | `{:kind :context, :name "vocab.g1"}` |
+| `2a` | `{:kind :term, :name "vocab.exampleorg/ana"}` | `{:kind :term, :name "vocab.exampleorg/g1"}` | `urn:kimun:context:vocab.g1` | `{:kind :context, :name "vocab.g1"}` |
+| `2a+3a` | `{:kind :term, :name "vocab.exampleorg/ana"}` | `{:kind :term, :name "vocab.exampleorg/g1"}` | `http://example.org/g1` | `{:kind :term, :name "vocab.exampleorg/g1"}` |
+| `2a+3b` | `{:kind :term, :name "vocab.exampleorg/ana"}` | `{:kind :term, :name "vocab.exampleorg/g1"}` | `http://example.org/g1` | `{:kind :term, :name "vocab.exampleorg/g1"}` |
+
+## E: una afirmación cuya cabeza no es una relación declarada
+
+- cabeza sin declarar: `(knows ana beto)` → no se lee: :declare/unresolved · resources/kimun/vocab/prueba.clj:2: Unable to resolve symbol: knows (not a relation defined with `relation` in this file, nor part of the vocabulary)
+- cabeza con assert-prop y un nombre sin declarar: `(assert-prop knows ana beto)` → no se lee: :graph/undeclared-relation · resources/kimun/vocab/prueba.clj:2: undeclared relation `knows`
+- cabeza que es un IRI: `(assert-prop #iri "http://example.org/knows" ana beto)` → no se lee: :graph/undeclared-relation · resources/kimun/vocab/prueba.clj:2: undeclared relation `{:term "http://example.org/knows", :iri true}`
+- cabeza declarada (control): `(relation knows "conoce a") (knows ana beto)` → se lee: 1 proposición(es)
+
+## F: ¿se sigue de RDF que un predicado usado es una propiedad? (owlrl, perfil RDFS, sobre el grafo g1 como está escrito)
+
+- motor: owlrl 7.6.2 · deduce 7 afirmaciones del grafo g1 (5 afirmaciones, ninguna declara una propiedad)
+- ¿deduce `<http://example.org/knows> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> .`? sí
+    <http://example.org/address> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> .
+    <http://example.org/age> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> .
+    <http://example.org/city> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> .
+    <http://example.org/knows> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> .
+
+## G: qué guarda kimun de un contexto del caso, y si algo se predica de él
+
+- `(get (:contexts db) "vocab.g1")` → `{:context "vocab.g1", :iri "http://example.org/", :at {:file "vocab.g1.clj", :line 1}, :how :observed, :by nil}`
+- contextos del db: 9 · proposiciones cuyo A o B es el nombre de un contexto: 0

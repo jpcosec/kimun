@@ -1,0 +1,69 @@
+| vocabulario | tripletas | proposiciones hoy | igual al .clj versionado | perdidas hoy | por predicado sin declarar: propio / de vocabulario que kimun trae / de fuera | 1a: proposiciones nuevas, relaciones nuevas, líneas que cambian | 1b: proposiciones nuevas, contextos nuevos, perdidas que quedan |
+|---|---|---|---|---|---|---|---|
+| `dc` | 107 | 107 | sí | 0 {} | 0 / 0 / 0 | 0, 0, 0 | 0, 0, 0 |
+| `dcat` | 1695 | 1665 | sí | 22 {"annotation-with-non-literal" 3, "external-undeclared-predicate" 19} | 0 / 0 / 19 | 0, 0, 0 | 19, 3, 3 |
+| `dcterms` | 700 | 673 | sí | 27 {"external-undeclared-predicate" 27} | 0 / 0 / 27 | 0, 0, 0 | 27, 1, 0 |
+| `earl` | 162 | 161 | sí | 1 {"external-undeclared-predicate" 1} | 0 / 0 / 1 | 0, 0, 0 | 1, 1, 0 |
+| `foaf` | 631 | 556 | sí | 81 {"external-undeclared-predicate" 75, "property-kind-conflict" 6} | 0 / 0 / 75 | 0, 0, 0 | 75, 1, 6 |
+| `geo` | 518 | 518 | sí | 0 {} | 0 / 0 / 0 | 0, 0, 0 | 0, 0, 0 |
+| `hydra` | 469 | 357 | sí | 112 {"external-undeclared-predicate" 112} | 0 / 0 / 112 | 0, 0, 0 | 112, 3, 0 |
+| `oa` | 334 | 334 | sí | 0 {} | 0 / 0 / 0 | 0, 0, 0 | 0, 0, 0 |
+| `odrl` | 2157 | 2069 | sí | 0 {} | 0 / 0 / 0 | 0, 0, 0 | 0, 0, 0 |
+| `org` | 748 | 717 | sí | 9 {"annotation-with-non-literal" 1, "object-with-literal" 8} | 0 / 0 / 0 | 0, 0, 0 | 0, 0, 9 |
+| `owl` | 450 | 449 | sí | 1 {"external-undeclared-predicate" 1} | 0 / 0 / 1 | 0, 0, 0 | 1, 1, 0 |
+| `prov` | 1146 | 950 | sí | 94 {"annotation-with-non-literal" 94} | 0 / 0 / 0 | 0, 0, 0 | 0, 0, 94 |
+| `qudt` | 2150 | 2116 | sí | 34 {"annotation-with-non-literal" 2, "external-undeclared-predicate" 32} | 0 / 1 / 31 | 0, 0, 0 | 31, 1, 3 |
+| `rdf` | 127 | 127 | sí | 0 {} | 0 / 0 / 0 | 0, 0, 0 | 0, 0, 0 |
+| `rdfs` | 87 | 87 | sí | 0 {} | 0 / 0 / 0 | 0, 0, 0 | 0, 0, 0 |
+| `schema` | 17515 | 17515 | **no** | 0 {} | 0 / 0 / 0 | 0, 0, 0 | 0, 0, 0 |
+| `sh` | 1128 | 1116 | sí | 0 {} | 0 / 0 / 0 | 0, 0, 0 | 0, 0, 0 |
+| `sioc` | 669 | 669 | sí | 2 {"property-kind-conflict" 2} | 0 / 0 / 0 | 0, 0, 0 | 0, 0, 2 |
+| `skos` | 252 | 248 | sí | 0 {} | 0 / 0 / 0 | 0, 0, 0 | 0, 0, 0 |
+| `time` | 1296 | 1270 | sí | 4 {"annotation-with-non-literal" 1, "external-undeclared-predicate" 3} | 0 / 0 / 3 | 0, 0, 0 | 3, 1, 1 |
+| `vann` | 49 | 41 | sí | 8 {"external-undeclared-predicate" 6, "invalid-iri" 2} | 0 / 0 / 6 | 0, 0, 0 | 5, 1, 3 |
+| `vcard` | 882 | 808 | sí | 0 {} | 0 / 0 / 0 | 0, 0, 0 | 0, 0, 0 |
+| **total** | {:fuera 275, :b-ctx 13, :propio 0, :b-quedan 121, :lost 395, :a-rels 0, :triples 33272, :b-props 274, :a-cambian 0, :a-props 0, :traido 1, :props 32553} |
+
+predicados sin declarar, uno por línea: vocabulario · predicado · de dónde es · tripletas perdidas
+  dcat · http://purl.org/ontology/bibo/editor · de un espacio de nombres que kimun no trae · 6
+  dcat · http://purl.org/ontology/bibo/translator · de un espacio de nombres que kimun no trae · 5
+  dcat · http://schema.org/rangeIncludes · de un espacio de nombres que kimun no trae · 3
+  dcat · http://www.w3.org/ns/adms#versionNotes · de un espacio de nombres que kimun no trae · 5
+  dcterms · http://purl.org/dc/dcam/domainIncludes · de un espacio de nombres que kimun no trae · 1
+  dcterms · http://purl.org/dc/dcam/rangeIncludes · de un espacio de nombres que kimun no trae · 26
+  earl · http://www.w3.org/2002/07/owlversionInfo · de un espacio de nombres que kimun no trae · 1
+  foaf · http://www.w3.org/2003/06/sw-vocab-status/ns#term_status · de un espacio de nombres que kimun no trae · 75
+  hydra · http://creativecommons.org/ns#attributionName · de un espacio de nombres que kimun no trae · 1
+  hydra · http://creativecommons.org/ns#attributionURL · de un espacio de nombres que kimun no trae · 1
+  hydra · http://creativecommons.org/ns#license · de un espacio de nombres que kimun no trae · 1
+  hydra · http://schema.org/domainIncludes · de un espacio de nombres que kimun no trae · 29
+  hydra · http://schema.org/rangeIncludes · de un espacio de nombres que kimun no trae · 12
+  hydra · http://www.w3.org/2003/06/sw-vocab-status/ns#term_status · de un espacio de nombres que kimun no trae · 68
+  owl · http://www.w3.org/2003/g/data-view#namespaceTransformation · de un espacio de nombres que kimun no trae · 1
+  qudt · http://www.linkedmodel.org/schema/vaem#graphName · de un espacio de nombres que kimun no trae · 2
+  qudt · http://www.linkedmodel.org/schema/vaem#graphTitle · de un espacio de nombres que kimun no trae · 1
+  qudt · http://www.linkedmodel.org/schema/vaem#hasGraphMetadata · de un espacio de nombres que kimun no trae · 1
+  qudt · http://www.linkedmodel.org/schema/vaem#hasGraphRole · de un espacio de nombres que kimun no trae · 1
+  qudt · http://www.linkedmodel.org/schema/vaem#hasOwner · de un espacio de nombres que kimun no trae · 1
+  qudt · http://www.linkedmodel.org/schema/vaem#hasSteward · de un espacio de nombres que kimun no trae · 1
+  qudt · http://www.linkedmodel.org/schema/vaem#intent · de un espacio de nombres que kimun no trae · 1
+  qudt · http://www.linkedmodel.org/schema/vaem#isMetadataFor · de un espacio de nombres que kimun no trae · 1
+  qudt · http://www.linkedmodel.org/schema/vaem#latestPublishedVersion · de un espacio de nombres que kimun no trae · 1
+  qudt · http://www.linkedmodel.org/schema/vaem#logo · de un espacio de nombres que kimun no trae · 1
+  qudt · http://www.linkedmodel.org/schema/vaem#namespace · de un espacio de nombres que kimun no trae · 2
+  qudt · http://www.linkedmodel.org/schema/vaem#namespacePrefix · de un espacio de nombres que kimun no trae · 2
+  qudt · http://www.linkedmodel.org/schema/vaem#owner · de un espacio de nombres que kimun no trae · 1
+  qudt · http://www.linkedmodel.org/schema/vaem#previousPublishedVersion · de un espacio de nombres que kimun no trae · 1
+  qudt · http://www.linkedmodel.org/schema/vaem#turtleFileURL · de un espacio de nombres que kimun no trae · 1
+  qudt · http://www.linkedmodel.org/schema/vaem#usesNonImportedResource · de un espacio de nombres que kimun no trae · 11
+  qudt · http://www.linkedmodel.org/schema/vaem#website · de un espacio de nombres que kimun no trae · 1
+  qudt · http://www.linkedmodel.org/schema/vaem#withAttributionTo · de un espacio de nombres que kimun no trae · 1
+  qudt · http://www.w3.org/ns/prov#derivedFrom · de un vocabulario que kimun trae · 1
+  time · http://www.w3.org/2001/XMLSchema#pattern · de un espacio de nombres que kimun no trae · 3
+  vann · http://web.resource.org/cc/license · de un espacio de nombres que kimun no trae · 1
+  vann · http://web.resource.org/cc/permits · de un espacio de nombres que kimun no trae · 3
+  vann · http://web.resource.org/cc/requires · de un espacio de nombres que kimun no trae · 2
+
+real	0m19.269s
+user	0m17.293s
+sys	0m0.935s

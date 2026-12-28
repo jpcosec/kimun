@@ -1,0 +1,169 @@
+Fallas de cada variante que la corrida `hoy` no tiene (misma selección de tests, en Babashka).
+Las de `hoy` (13 fallas y 7 errores) son del entorno: en Babashka no hay Datalog ni base (`:database/needs-jvm`),
+y kimun.notation.spec-export-test no cargó (10 s de tope al evaluar resources/kimun/vocab/dc.clj).
+
+## 1a: 16 fallas nuevas, 0 de `hoy` que ya no están
+
+battery_test.cljc · shacl-shapes-go-to-propositions-and-back · 3 aserciones
+  [negative control of level 1: a statement of a shape whose predicate no vocabulary declares is left out, and the row fails]
+    expected: (= "failed" (:result r))
+    actual: (not (= "failed" "passed"))
+  [negative control of level 1: a statement of a shape whose predicate no vocabulary declares is left out, and the row fails]
+    expected: (= [6 5] [(:expected written) (:got written)])
+    actual: (not (= [6 5] [6 6]))
+  [negative control of level 1: a statement of a shape whose predicate no vocabulary declares is left out, and the row fails]
+    expected: (= ["http://example.org/gente/nota"] (map :id (:lost written)))
+    actual: (not (= ["http://example.org/gente/nota"] ()))
+
+battery_test.cljc · owl-rl-axioms-go-to-propositions-and-back · 7 aserciones
+  [level 1: as the design writes it, the facts of a property nobody declared are left out; declared, all is written and a list is one ordered value]
+    expected: (= "failed" (:result (row answer "OWL RL" 1)))
+    actual: (not (= "failed" "passed"))
+  [level 1: as the design writes it, the facts of a property nobody declared are left out; declared, all is written and a list is one ordered value]
+    expected: (= {"as written" false, "predicates declared" true, "lists" true} (held (row answer "OWL RL" 1)))
+    actual: (not (= {"as written" false, "predicates declared" true, "lists" true} {"as written" true, "predicates declared" true, "lists" true}))
+  [level 1: as the design writes it, the facts of a property nobody declared are left out; declared, all is written and a list is one ordered value]
+    expected: (= [12 10 8] [(:expected written) (:got written) (:list-cells written)])
+    actual: (not (= [12 10 8] [12 12 8]))
+  [level 1: as the design writes it, the facts of a property nobody declared are left out; declared, all is written and a list is one ordered value]
+    expected: (= [[:external-undeclared-predicate (str libros "escribe")]] (distinct (map (juxt :what :id) (:lost written))))
+    actual: (not (= [[:external-undeclared-predicate "http://example.org/libros/escribe"]] ()))
+  [level 2: as written it does not come back; declared it does, and owlrl deduces the same from it]
+    expected: (= "failed" (:result (row answer "OWL RL" 2)))
+    actual: (not (= "failed" "passed"))
+  [level 2: as written it does not come back; declared it does, and owlrl deduces the same from it]
+    expected: (= {"as written" false, "predicates declared" true, "same deductions" true, "open world" true} (held (row answer "OWL RL" 2)))
+    actual: (not (= {"as written" false, "predicates declared" true, "same deductions" true, "open world" true} {"as written" true, "predicates declared" true, "same deductions" true, "open world" true}))
+  [level 2: as written it does not come back; declared it does, and owlrl deduces the same from it]
+    expected: (= 2 (count (:only-source written)))
+    actual: (not (= 2 0))
+
+battery_test.cljc · rdf-goes-to-propositions-and-back · 3 aserciones
+  [level 1: the dataset as written is not written; with its predicates declared it is, each graph its context, but a thing of both graphs is two terms]
+    expected: (= {"as written" false, "predicates declared" true, "two graphs, two propositions" true, "one identity" false} (held (row answer "RDF" 1)))
+    actual: (not (= {"as written" false, "predicates declared" true, "two graphs, two propositions" true, "one identity" false} {"as written" true, "predicates declared" true, "two graphs, two propositions" true, "one identity" false}))
+  [level 1: the dataset as written is not written; with its predicates declared it is, each graph its context, but a thing of both graphs is two terms]
+    expected: (= [8 0] [(:expected written) (:got written)])
+    actual: (not (= [8 0] [8 8]))
+  [level 1: the dataset as written is not written; with its predicates declared it is, each graph its context, but a thing of both graphs is two terms]
+    expected: (= #{:external-undeclared-predicate} (set (map :what (:lost written))))
+    actual: (not (= #{:external-undeclared-predicate} #{}))
+
+battery_test.cljc · skos-goes-to-propositions-and-back · 3 aserciones
+  [negative control of level 1: a statement whose predicate no vocabulary declares is left out, and the row fails]
+    expected: (= "failed" (:result r))
+    actual: (not (= "failed" "passed"))
+  [negative control of level 1: a statement whose predicate no vocabulary declares is left out, and the row fails]
+    expected: (= [3 2] [(:expected written) (:got written)])
+    actual: (not (= [3 2] [3 3]))
+  [negative control of level 1: a statement whose predicate no vocabulary declares is left out, and the row fails]
+    expected: (= ["http://example.org/animals/barks"] (map :id (:lost written)))
+    actual: (not (= ["http://example.org/animals/barks"] ()))
+
+## 1a+2a+3a: 22 fallas nuevas, 0 de `hoy` que ya no están
+
+battery_test.cljc · the-table-is-ten-languages-by-three-levels · 1 aserciones
+  [the text reads alone]
+    expected: (str/includes? text said)
+    actual: (not (str/includes? "kimun languages — the battery of formal languages\n\nEach language is a test of what the graph of kimun can express and run. kimun keeps what a project\nsays as statements «relation A B» inside a context; the question is whether that, and the queries and\nrules of its own engine (Datalog), are enough
+
+battery_test.cljc · shacl-shapes-go-to-propositions-and-back · 3 aserciones
+  [negative control of level 1: a statement of a shape whose predicate no vocabulary declares is left out, and the row fails]
+    expected: (= "failed" (:result r))
+    actual: (not (= "failed" "passed"))
+  [negative control of level 1: a statement of a shape whose predicate no vocabulary declares is left out, and the row fails]
+    expected: (= [6 5] [(:expected written) (:got written)])
+    actual: (not (= [6 5] [6 6]))
+  [negative control of level 1: a statement of a shape whose predicate no vocabulary declares is left out, and the row fails]
+    expected: (= ["http://example.org/gente/nota"] (map :id (:lost written)))
+    actual: (not (= ["http://example.org/gente/nota"] ()))
+
+battery_test.cljc · owl-rl-axioms-go-to-propositions-and-back · 7 aserciones
+  [level 1: as the design writes it, the facts of a property nobody declared are left out; declared, all is written and a list is one ordered value]
+    expected: (= "failed" (:result (row answer "OWL RL" 1)))
+    actual: (not (= "failed" "passed"))
+  [level 1: as the design writes it, the facts of a property nobody declared are left out; declared, all is written and a list is one ordered value]
+    expected: (= {"as written" false, "predicates declared" true, "lists" true} (held (row answer "OWL RL" 1)))
+    actual: (not (= {"as written" false, "predicates declared" true, "lists" true} {"as written" true, "predicates declared" true, "lists" true}))
+  [level 1: as the design writes it, the facts of a property nobody declared are left out; declared, all is written and a list is one ordered value]
+    expected: (= [12 10 8] [(:expected written) (:got written) (:list-cells written)])
+    actual: (not (= [12 10 8] [12 12 8]))
+  [level 1: as the design writes it, the facts of a property nobody declared are left out; declared, all is written and a list is one ordered value]
+    expected: (= [[:external-undeclared-predicate (str libros "escribe")]] (distinct (map (juxt :what :id) (:lost written))))
+    actual: (not (= [[:external-undeclared-predicate "http://example.org/libros/escribe"]] ()))
+  [level 2: as written it does not come back; declared it does, and owlrl deduces the same from it]
+    expected: (= "failed" (:result (row answer "OWL RL" 2)))
+    actual: (not (= "failed" "passed"))
+  [level 2: as written it does not come back; declared it does, and owlrl deduces the same from it]
+    expected: (= {"as written" false, "predicates declared" true, "same deductions" true, "open world" true} (held (row answer "OWL RL" 2)))
+    actual: (not (= {"as written" false, "predicates declared" true, "same deductions" true, "open world" true} {"as written" true, "predicates declared" true, "same deductions" true, "open world" true}))
+  [level 2: as written it does not come back; declared it does, and owlrl deduces the same from it]
+    expected: (= 2 (count (:only-source written)))
+    actual: (not (= 2 0))
+
+battery_test.cljc · rdf-goes-to-propositions-and-back · 8 aserciones
+  [level 1: the dataset as written is not written; with its predicates declared it is, each graph its context, but a thing of both graphs is two terms]
+    expected: (= "failed" (:result (row answer "RDF" 1)))
+    actual: (not (= "failed" "passed"))
+  [level 1: the dataset as written is not written; with its predicates declared it is, each graph its context, but a thing of both graphs is two terms]
+    expected: (= {"as written" false, "predicates declared" true, "two graphs, two propositions" true, "one identity" false} (held (row answer "RDF" 1)))
+    actual: (not (= {"as written" false, "predicates declared" true, "two graphs, two propositions" true, "one identity" false} {"as written" true, "predicates declared" true, "two graphs, two propositions" true, "one identity" true}))
+  [level 1: the dataset as written is not written; with its predicates declared it is, each graph its context, but a thing of both graphs is two terms]
+    expected: (= [8 0] [(:expected written) (:got written)])
+    actual: (not (= [8 0] [8 8]))
+  [level 1: the dataset as written is not written; with its predicates declared it is, each graph its context, but a thing of both graphs is two terms]
+    expected: (= #{:external-undeclared-predicate} (set (map :what (:lost written))))
+    actual: (not (= #{:external-undeclared-predicate} #{}))
+  [level 2: the statements of each graph come back, the names of the graphs do not]
+    expected: (= "failed" (:result (row answer "RDF" 2)))
+    actual: (not (= "failed" "passed"))
+  [level 2: the statements of each graph come back, the names of the graphs do not]
+    expected: (= {"as written" false, "predicates declared" false, "graph contents" true} (held (row answer "RDF" 2)))
+    actual: (not (= {"as written" false, "predicates declared" false, "graph contents" true} {"as written" true, "predicates declared" true, "graph contents" true}))
+  [level 2: the statements of each graph come back, the names of the graphs do not]
+    expected: (some (fn* [%1#] (str/ends-with? %1# "<http://example.org/g1> .")) (:only-dataset declared))
+    actual: (not (some #object[sci.impl.fns$fun$arity_1__1681 0x12a2d592 "sci.impl.fns$fun$arity_1__1681@12a2d592"] []))
+  [level 2: the statements of each graph come back, the names of the graphs do not]
+    expected: (some (fn* [%1#] (str/ends-with? %1# "<urn:kimun:context:vocab.g1> .")) (:only-back declared))
+    actual: (not (some #object[sci.impl.fns$fun$arity_1__1681 0x79a2c9b1 "sci.impl.fns$fun$arity_1__1681@79a2c9b1"] []))
+
+battery_test.cljc · skos-goes-to-propositions-and-back · 3 aserciones
+  [negative control of level 1: a statement whose predicate no vocabulary declares is left out, and the row fails]
+    expected: (= "failed" (:result r))
+    actual: (not (= "failed" "passed"))
+  [negative control of level 1: a statement whose predicate no vocabulary declares is left out, and the row fails]
+    expected: (= [3 2] [(:expected written) (:got written)])
+    actual: (not (= [3 2] [3 3]))
+  [negative control of level 1: a statement whose predicate no vocabulary declares is left out, and the row fails]
+    expected: (= ["http://example.org/animals/barks"] (map :id (:lost written)))
+    actual: (not (= ["http://example.org/animals/barks"] ()))
+
+## 3b: 6 fallas nuevas, 0 de `hoy` que ya no están
+
+battery_test.cljc · rdf-goes-to-propositions-and-back · 1 aserciones
+  [level 2: the statements of each graph come back, the names of the graphs do not]
+    expected: (some (fn* [%1#] (str/ends-with? %1# "<urn:kimun:context:vocab.g1> .")) (:only-back declared))
+    actual: (not (some #object[sci.impl.fns$fun$arity_1__1681 0x398614a "sci.impl.fns$fun$arity_1__1681@398614a"] ["<http://example.org/address> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> <http://example.org/> ." "<http://example.org/age> <http://www.w3.org/1999/02/22-rdf-
+
+process_test.cljc · isomorphic-round-trip-of-the-compiler · 1 aserciones
+  [sin contexto]
+    expected: (= {:triples (:triples out), :graphs (if (= :trig fmt) ["urn:kimun:context:kimun.provenance" "urn:kimun:context:people" "urn:kimun:context:vocab.ex"] [])} (engine/parse en (:text out) fmt))
+    actual: (not (= {:triples 209, :graphs ["urn:kimun:context:kimun.provenance" "urn:kimun:context:people" "urn:kimun:context:vocab.ex"]} {:graphs ["http://example.org/ns#" "urn:kimun:context:kimun.provenance" "urn:kimun:context:people"], :triples 209}))
+
+turtle_test.cljc · golden-bytes-of-the-fixture-session · 2 aserciones
+  [sin contexto]
+    expected: (= (slurp golden-path) (:text out))
+    actual: (not (= "@prefix ex: <http://example.org/ns#> .\n@prefix kimun: <urn:kimun:vocab:> .\n@prefix prov: <http://www.w3.org/ns/prov#> .\n@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix xsd: <http://www.w
+  [every rule of the table is exercised by the golden]
+    expected: (str/includes? text needle)
+    actual: (not (str/includes? "@prefix ex: <http://example.org/ns#> .\n@prefix kimun: <urn:kimun:vocab:> .\n@prefix prov: <http://www.w3.org/ns/prov#> .\n@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix xsd: <
+
+turtle_test.cljc · text-layout · 1 aserciones
+  [graphs in IRI order, the default graph first]
+    expected: (= ["urn:kimun:context:kimun.provenance" "urn:kimun:context:people" "urn:kimun:context:vocab.ex"] gs)
+    actual: (not (= ["urn:kimun:context:kimun.provenance" "urn:kimun:context:people" "urn:kimun:context:vocab.ex"] ("http://example.org/ns#" "urn:kimun:context:kimun.provenance" "urn:kimun:context:people")))
+
+rdf_test.cljc · export-rdf-is-read-only-and-deterministic · 1 aserciones
+  [sin contexto]
+    expected: (str/includes? (:text a) "GRAPH <urn:kimun:context:vocab.ex> {")
+    actual: (not (str/includes? "@prefix ex: <http://example.org/ns#> .\n@prefix kimun: <urn:kimun:vocab:> .\n@prefix prov: <http://www.w3.org/ns/prov#> .\n@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\nGRAPH
