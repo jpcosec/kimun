@@ -1,0 +1,32 @@
+{
+  "task_id": "task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu",
+  "role": "executor",
+  "agent": "deskops-e-3803ed7a59e6",
+  "branch": "deskops/deskops-e-3803ed7a59e6",
+  "worktree": ".worktrees/deskops-e-3803ed7a59e6",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "scripts/test_jvm.sh",
+      "kimun.database",
+      "kimun.graph-store",
+      "kimun.session.publication",
+      "kimun.workspace.database-fidelity",
+      "kimun.errors"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
