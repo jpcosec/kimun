@@ -1,0 +1,9 @@
+{
+  "key": "task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "8a8c60590acb83a686511a3b2f327124a4b0b40bf9f078f5dd1902555e543a30",
+  "output_sha256": "9b92c45a677f8f2d1e5d2f70639e515c360278096049f23890a6c5f3ff7d8ef6",
+  "start": "2026-12-28T10:18:59+00:00",
+  "end": "2026-12-28T10:19:16+00:00"
+}

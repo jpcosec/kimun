@@ -1,0 +1,33 @@
+{
+  "key": "task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo",
+  "kind": "bundle",
+  "input_sha256": "51237e727d1ecda9ab481de71c71625f9f67178db236dac74c9374d01b7c24d6",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo.md",
+      "sha256": "ab632457bc4e17cbf0275bab75a3d721044d41c6d76bdb323d104355db01acab"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-28T10:19:43+00:00",
+  "finished": "2026-12-28T10:20:04+00:00"
+}
