@@ -1,0 +1,28 @@
+{
+  "key": "task-la-vigencia-cuenta-lo-deprecado-vencido-o-sobreescrito-deja-de-juzgar-y-de-ser-juzgado-y-se-puede-pr",
+  "kind": "preflight",
+  "input_sha256": "354188cc5e8ed042c40165897d23494fa975e7c95e91cb381924daaa992a812a",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-28T21:42:07+00:00",
+  "finished": "2026-12-28T21:42:17+00:00"
+}

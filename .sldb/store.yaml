@@ -318,6 +318,10 @@ include:
     name: review-task-un-hecho-se-indexa-al-escribirlo-kimun-trae-las-relaciones-que-faltan-y-contesta-todas-las-propiedad-preflight-1
   - path: desk/reviews/task-un-hecho-se-indexa-al-escribirlo-kimun-trae-las-relaciones-que-faltan-y-contesta-todas-las-propiedad/bundle-1.md
     name: review-task-un-hecho-se-indexa-al-escribirlo-kimun-trae-las-relaciones-que-faltan-y-contesta-todas-las-propiedad-bundle-1
+  - path: desk/reviews/task-la-vigencia-cuenta-lo-deprecado-vencido-o-sobreescrito-deja-de-juzgar-y-de-ser-juzgado-y-se-puede-pr/preflight-1.md
+    name: review-task-la-vigencia-cuenta-lo-deprecado-vencido-o-sobreescrito-deja-de-juzgar-y-de-ser-juzgado-y-se-puede-pr-preflight-1
+  - path: desk/reviews/task-la-vigencia-cuenta-lo-deprecado-vencido-o-sobreescrito-deja-de-juzgar-y-de-ser-juzgado-y-se-puede-pr/bundle-1.md
+    name: review-task-la-vigencia-cuenta-lo-deprecado-vencido-o-sobreescrito-deja-de-juzgar-y-de-ser-juzgado-y-se-puede-pr-bundle-1
 - model: AtomDoc
   paths:
   - desk/atoms/atom-la-base-publicada-no-guarda-formas-que-no-sabe-representar.md
