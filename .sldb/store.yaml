@@ -274,7 +274,6 @@ include:
   - desk/tasks/task-un-valor-que-no-se-puede-volver-a-leer-se-rechaza-al-declararlo-y-no-deja-el-proyecto-sin-abrir.md
   - desk/tasks/task-search-responde-sin-esperar-a-que-se-calculen-los-embeddings-y-lo-calculado-se-conserva.md
   - desk/tasks/task-los-comandos-que-solo-leen-usan-la-sesion-abierta-del-servicio-y-cada-patron-de-archivos-se-compila.md
-  - desk/tasks/task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a.md
 - model: RunDoc
   paths:
   - path: runs/subagents/run-deskops-e-72afd53bf471/run.md
@@ -299,10 +298,6 @@ include:
   paths:
   - path: desk/reviews/task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte/preflight-1.md
     name: review-task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte-preflight-1
-  - path: desk/reviews/task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu/preflight-1.md
-    name: review-task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu-preflight-1
-  - path: desk/reviews/task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu/bundle-1.md
-    name: review-task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu-bundle-1
   - path: desk/reviews/task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a/preflight-1.md
     name: review-task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a-preflight-1
   - path: desk/reviews/task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a/bundle-1.md
