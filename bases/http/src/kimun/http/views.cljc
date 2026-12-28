@@ -88,9 +88,9 @@
    in `ctx`."
   [ctx f]
   (let [root (project-root-of ctx)]
-    (project-session/with-project-session
+    (project-session/with-read-session
      root
-     {:memory true :read-only true :sdk (command/sdk-of (:sdk ctx))}
+     {:sdk (command/sdk-of (:sdk ctx))}
      (fn [{:keys [session]}]
        (f (ops-models/session-db session) root)))))
 

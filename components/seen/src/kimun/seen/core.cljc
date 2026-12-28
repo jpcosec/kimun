@@ -2,6 +2,7 @@
   "The pointer `.kimun/seen.edn` (\"looked up to this commit\") and what git says changed since it, with the anchors of each changed path from a read-only session. Storeless."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
+            [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.kernel.interface.err :as err]
             [kimun.git.interface :as git]
             [kimun.session.interface.session :as session]
@@ -16,8 +17,8 @@
            (fs/path root ".kimun")))))
 
 (defn changed-data
-  "Computes git-changed paths since `sha` (or pointer) and fetches `(anchors {:path p :since sha})`
-   per changed path via SDK. Returns `{:since sha :files [{:path p :anchors rows}] ...}`."
+  "Computes git-changed paths since `sha` (or pointer) and the rows of
+   `(anchors {:since sha})`, measured once, on each of them. Returns `{:since sha :files [{:path p :anchors rows}] ...}`."
   [sdk root sdir since]
   (let [pointer (if since (git/raw sdir) (git/read-pointer sdir root))
         _ (when-not (or since pointer)
@@ -34,14 +35,16 @@
                    vec)
         file-entries (if (empty? paths)
                        []
-                       (project-session/with-project-session
+                       (project-session/with-read-session
                         (str root)
-                        {:memory true :read-only true :sdk sdk}
+                        {:sdk sdk}
                         (fn [{:keys [session]}]
-                          (mapv (fn [p]
-                                  {:path p
-                                   :anchors (:value (session/eval! session (list 'anchors {:path p :since sha})))})
-                                paths))))]
+                          (let [rows (:value (session/eval! session (list 'anchors {:since sha})))
+                                by-path (group-by #(authoring/normalize-rel-path (get-in % [:anchor :path])) rows)]
+                            (mapv (fn [p]
+                                    {:path p
+                                     :anchors (vec (get by-path (authoring/normalize-rel-path p)))})
+                                  paths)))))]
     (cond-> {:since sha
              :head head
              :dirty (boolean (seq (git/changed-since root head [".kimun"])))

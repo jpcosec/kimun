@@ -537,11 +537,11 @@
     (str "\\" c)
     (str c)))
 
-(defn- match-glob?
-  "Matches relative file path `path` against glob `pattern` (`*`, `**`, `?`)."
-  [pattern path]
+(defn- glob-matcher
+  "`(fn [path] boolean)` for the glob `pattern` (`*`, `**`, `?`) over relative file paths;
+   the pattern is compiled once."
+  [pattern]
   (let [pat (-> (str pattern) (str/replace "\\" "/") (str/replace #"^(\./)+" ""))
-        p (-> (str path) (str/replace "\\" "/") (str/replace #"^(\./)+" ""))
         cs (vec pat)
         n (count cs)
         rx (loop [i 0 out []]
@@ -557,7 +557,8 @@
                    (= c \*) (recur (inc i) (conj out "[^/]*"))
                    (= c \?) (recur (inc i) (conj out "[^/]"))
                    :else (recur (inc i) (conj out (regex-escape c)))))))]
-    (boolean (re-matches rx p))))
+    (fn [path]
+      (boolean (re-matches rx (-> (str path) (str/replace "\\" "/") (str/replace #"^(\./)+" "")))))))
 
 (defn- isa-rel?
   "True when proposition `:r` binds a document/files target to a class."
@@ -579,7 +580,7 @@
                    (cond
                      (string? (get-in p [:a :files]))
                      (let [pat (get-in p [:a :files])]
-                       (filter #(match-glob? pat %) repo-paths))
+                       (filter (glob-matcher pat) repo-paths))
 
                      (and (string? (get-in p [:a :anchor :path]))
                           (empty? (get-in p [:a :anchor :locator])))

@@ -36,8 +36,8 @@
     (when (some #(str/includes? (:text %) "def-projection") (project-session/project-sources root))
       (seq (if projection-problems
              (projection-problems)
-             (project-session/with-project-session
-              root {:memory true :read-only true :sdk (:sdk opts)}
+             (project-session/with-read-session
+              root {:sdk (:sdk opts)}
               (fn [{:keys [session]}] (project-session/projection-problems session))))))))
 
 (defn read-files

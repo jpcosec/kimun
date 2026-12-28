@@ -55,7 +55,7 @@
    of `rows` unread."
   [cert ancs rows f]
   (with-redefs [project-session/project-root identity
-                project-session/with-project-session (fn [_ _ g] (g {:session :s}))
+                project-session/with-read-session (fn [_ _ g] (g {:session :s}))
                 project-session/projection-problems (fn [_] [{:path "field.md" :field "priority"}])
                 session/remembered (fn [_] {:reading-rows rows})
                 session/eval! (fn [_ form] {:value (if (= '(certainty) form) cert ancs)})]

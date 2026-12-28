@@ -5,9 +5,13 @@
             [kimun.sparql.core :as core]))
 
 (defn query-project
-  "The result of SPARQL `query` (`opts` `:contexts`, `:limit`) over the project at `cwd`, in a
-   session opened with `session-opts`."
+  "The result of SPARQL `query` (`opts` `:contexts`, `:limit`) over the project at `cwd`: in
+   the read session of the project, or in one of its own when `session-opts` asks for an
+   `:engine` or `:no-reading`."
   [cwd session-opts query opts]
-  (project-session/with-project-session cwd session-opts
-    (fn [{s :session}]
-      (core/query (:db (session/snapshot s)) query opts))))
+  ((if (or (:engine session-opts) (:no-reading session-opts))
+     project-session/with-project-session
+     project-session/with-read-session)
+   cwd session-opts
+   (fn [{s :session}]
+     (core/query (:db (session/snapshot s)) query opts))))

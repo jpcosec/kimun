@@ -11,9 +11,9 @@
   [sdk cwd]
   (let [root (project-session/project-root (or cwd "."))
         [cert ancs unreadable]
-        (project-session/with-project-session
+        (project-session/with-read-session
          (str root)
-         {:memory true :read-only true :sdk sdk}
+         {:sdk sdk}
          (fn [{:keys [session]}]
            (let [value #(:value (session/eval! session %))]
              [(value '(certainty))
