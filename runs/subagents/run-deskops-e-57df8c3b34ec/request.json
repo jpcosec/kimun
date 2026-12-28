@@ -1,0 +1,34 @@
+{
+  "task_id": "task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual",
+  "role": "executor",
+  "agent": "deskops-e-57df8c3b34ec",
+  "branch": "deskops/deskops-e-57df8c3b34ec",
+  "worktree": ".worktrees/deskops-e-57df8c3b34ec",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "test",
+      "-f",
+      "docs/v2/tests/agente-nuevo/preguntas.md"
+    ],
+    [
+      "test",
+      "-f",
+      "docs/v2/tests/agente-nuevo/encargo.md"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
