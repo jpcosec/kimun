@@ -300,6 +300,9 @@ include:
     name: review-task-kimun-corre-una-bateria-de-lenguajes-formales-y-dice-por-lenguaje-y-nivel-que-pasa-y-que-falta-preflight-1
   - path: desk/reviews/task-kimun-corre-una-bateria-de-lenguajes-formales-y-dice-por-lenguaje-y-nivel-que-pasa-y-que-falta/bundle-1.md
     name: review-task-kimun-corre-una-bateria-de-lenguajes-formales-y-dice-por-lenguaje-y-nivel-que-pasa-y-que-falta-bundle-1
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo.md
 graph_backend: networkx
 policy: {}
 project_graph:
