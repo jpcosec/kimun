@@ -1,0 +1,17 @@
+(require '[miladb.api :as m])
+(def f (str (System/getProperty "user.dir") "/g.mdb"))
+(m/create-database f) (def c (m/connect f))
+(m/transact c [{:db/ident :p/r :db/valueType :db.type/string :db/cardinality :db.cardinality/one}
+               {:db/ident :n/next :db/valueType :db.type/ref :db/cardinality :db.cardinality/one}
+               {:db/ident :n/id :db/valueType :db.type/long :db/cardinality :db.cardinality/one :db/unique :db.unique/identity}])
+(m/transact c (vec (for [i (range 300)] {:p/r (str "r" (mod i 3))})))
+(println "agregado agrupado" (m/q '[:find ?r (count ?p) :where [?p :p/r ?r]] (m/db c)))
+(m/transact c (vec (for [i (range 50)] {:n/id i})))
+(m/transact c (vec (for [i (range 49)] {:db/id [:n/id i] :n/next [:n/id (inc i)]})))
+(def rules '[[(reach ?x ?y) [?x :n/next ?y]] [(reach ?x ?y) [?x :n/next ?z] (reach ?z ?y)]])
+(println "recursiva sin ciclo (49 esperado)" (count (m/q '[:find ?y :in $ % :where [?s :n/id 0] (reach ?s ?y)] (m/db c) rules)))
+(m/transact c [{:db/id [:n/id 49] :n/next [:n/id 0]}])
+(println "recursiva con ciclo (50 esperado)" (try (count (m/q '[:find ?y :in $ % :where [?s :n/id 0] (reach ?s ?y)] (m/db c) rules)) (catch Throwable e (str "ERROR " (class e)))))
+(def fut (future (try (m/connect f) :abrio (catch Throwable e (str "ERROR " (ex-message e))))))
+(println "segundo connect al mismo archivo" (deref fut 5000 :se-queda-esperando))
+(System/exit 0)

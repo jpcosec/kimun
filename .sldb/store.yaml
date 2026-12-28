@@ -265,6 +265,9 @@ include:
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
+- model: TaskDocsDoc
+  paths:
+  - desk/tasks/task-medir-miladb-con-las-proposiciones-reales-contra-database-sobre-datomic-local.md
 graph_backend: networkx
 policy: {}
 project_graph:

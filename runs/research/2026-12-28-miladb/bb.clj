@@ -1,0 +1,7 @@
+(require '[miladb.api :as m])
+(def f (str (System/getProperty "user.dir") "/b.mdb"))
+(m/create-database f) (def c (m/connect f))
+(m/transact c [{:db/ident :x/id :db/valueType :db.type/string :db/cardinality :db.cardinality/one}])
+(m/transact c [{:x/id "a"}])
+(println "bb ok" (m/q '[:find ?v :where [_ :x/id ?v]] (m/db c)))
+(m/release c)
