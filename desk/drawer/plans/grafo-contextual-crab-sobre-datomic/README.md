@@ -65,7 +65,7 @@ se puede volver a leer se rechaza» tocan `project-session` y `datom-mapping`.
 | D2 | La firma de una relación (tipos de sus argumentos, contextos donde vale) es dato del esquema | D1 | diseño |
 | D3 | RAB separado de CRAB, como pide la propuesta | D1 | decisión: hoy el id es `digest {:r :a :b :context}`; separar cambia todos los ids |
 | D4 | La jerarquía de contextos y sus reglas de transporte son datos; ninguna inferencia cruza contextos sin una regla que lo autorice | D1 | diseño |
-| D9 | Una regla de un contexto se evalúa sobre los hechos de ese contexto: hoy el contexto solo elige qué reglas corren y los hechos son los de todos los contextos juntos, así que la regla de modo único de QA sale rota por lo que dice Producción (`docs/v2/tests/agente-nuevo/resultado-base.md`, pregunta 8) | D1, D4 | diseño |
+| D9 | Una regla de un contexto se evalúa sobre los hechos de ese contexto: hoy el contexto solo elige qué reglas corren y los hechos son los de todos los contextos juntos, así que la regla de modo único de QA sale rota por lo que dice Producción (`docs/v2/tests/agente-nuevo/resultado-base.md`, pregunta 8) | D1, D4 | replantear (JP, 2026-12-29) |
 | D5 | Las alineaciones entre términos (`skos:exactMatch`, puentes) se consultan en el motor | D1 | diseño |
 | D6 | `:why`, `:fingerprint`, las fuentes y las actividades salen del EDN opaco y se consultan | A0 | diseño |
 | D7 | Fuente, revisión y ocurrencia como entidades; el anchoring apunta a una ocurrencia (Web Annotation) | D6 | diseño |
@@ -88,6 +88,41 @@ wittgenstein (`wiki/representacion-semantica.md`, versión final del 2026-12-22,
 evidencia; anclado y derivado son cómo se respalda ese valor, no el valor. Ningún nodo de las fases
 A a E puede fijar en el esquema una de las dos lecturas: guarda anchorings, composiciones y
 corridas, y deja el valor de verdad como algo que se calcula encima.
+
+### Corrección de JP sobre el contexto (2026-12-29)
+
+Al revisar `runs/research/2026-12-28-crab-datomic/decision-reglas-por-contexto.md`, JP contestó que
+el planteo de D9 («qué hechos ve una regla», «un contexto ve a otro», «adopta sus reglas») está
+entendido al revés. Lo que dijo, resumido sin cambiarle el sentido:
+
+- Hay **un solo grafo**, y tiene que ser siempre coherente: no admite contradicciones ni
+  proposiciones *unsinnig*.
+- Eso no significa que haya conocimiento que no se pueda agregar: lo que choca **se resuelve**.
+- Si algo contradice a algo, lo más probable es que sea así en una localidad y distinto en otra
+  (una app con una base local y otra desplegada en la nube). **Ahí entra el contexto**: una cosa no
+  es cierta a secas, es cierta según el contexto en que se está hablando.
+- El contexto no es una restricción: es una **taxonomía de discursos**. Un ADR vale cuando se habla
+  de UI y no en backend; una regla vale en un momento y queda deprecada en otro.
+- Los contextos son **tan contexteables como cualquier hecho**.
+- Un hecho puede responder a una **transversalidad de contextos**: una vista de una UI habla a la
+  vez de cierta API, cierta regla de negocio, cierta decisión de método y cierta forma de despliegue.
+
+Ya estaba escrito y no lo leí al plantear D9: `docs/v2/00-nucleo.md` 4.4, y
+`docs/v2/14-juego-del-lenguaje.md` P4 (§1), «Consecuencia de P4» (§3) y el conflicto lógico (§6):
+lo produce el evaluador al detectar incompatibilidad dentro de un contexto, vive fuera de lo
+afirmado hasta que un actor lo resuelve, y se resuelve separando en contextos distintos o
+retractando con historia.
+
+Consecuencias para el plan:
+
+- `docs/v2/drafts/diseno-reglas-por-contexto.md` mide bien el defecto (kimun juzga mezclando los
+  contextos) pero sus opciones (a, b1, b2, c) parten de la visibilidad entre contextos, que no es el
+  modelo. Sus medidas sirven; su recomendación no.
+- D9 se replantea: la coherencia se juzga dentro de cada contexto; un choque no es una violación que
+  se informa y ya, es un conflicto que pide resolverse (separar por contexto, o corregir).
+- D3 (un hecho en varios contextos) y D4 (cómo se relacionan los contextos) dejan de ser «jerarquía
+  y transporte»: son la taxonomía de discursos y la transversalidad, con el contexto como término
+  del que también se predica (D1 ya lo dejó como entidad).
 
 ### E. Un motor, varios lenguajes
 
