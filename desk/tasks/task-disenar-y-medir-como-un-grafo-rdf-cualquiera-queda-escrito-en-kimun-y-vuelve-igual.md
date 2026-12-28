@@ -1,20 +1,24 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T16:39:07Z'
+  at: '2026-12-28T17:03:22Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-disenar-y-medir-como-un-grafo-rdf-cualquiera-queda-escrito-en-kimun-y-vuelve-igual
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - docs/v2/drafts/bateria-lenguajes-formales.md
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
 - docs/v2/drafts/diseno-reglas-por-contexto.md
 - docs/v2/00-nucleo.md
+- docs/v2/drafts/diseno-rdf-ida-y-vuelta.md
+- d74006f9
 depends_on: []
 pills: []
 files: []
