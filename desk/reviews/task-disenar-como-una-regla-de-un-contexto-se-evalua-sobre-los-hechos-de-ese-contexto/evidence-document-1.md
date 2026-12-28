@@ -1,19 +1,25 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T07:49:24Z'
+  at: '2026-12-28T07:52:36Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a-evidence-materialization-1
+id: review-task-disenar-como-una-regla-de-un-contexto-se-evalua-sobre-los-hechos-de-ese-contexto-evidence-document-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: materialization
+fact: document
 # kind evidence only: what the producer verified, one item per line
-value: ''
+value: 'runs/agente-nuevo/2026-12-28-linea-base.md
+
+  docs/v2/tests/agente-nuevo/resultado-base.md
+
+  desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
+
+  docs/v2/drafts/diseno-reglas-por-contexto.md'
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a@sha256:d3b51621b4c82f9a11172add404f6e6dcee1feb399d112c8a52e16104164624c
+subject: doc:st/TaskDocsDoc/task-disenar-como-una-regla-de-un-contexto-se-evalua-sobre-los-hechos-de-ese-contexto@sha256:ea04132c89205cc78c5123cf45447333eed8c44a3645135a2d9a46f88e07e215
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -26,27 +32,27 @@ input_sha256: ''
 contract_sha256: ''
 output_sha256: ''
 # pending | accepted | rejected | incomplete
-verdict: rejected
-reason: not found
+verdict: accepted
+reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-28T07:49:24+00:00'
+created_at: '2026-12-28T07:52:35+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T07:49:24+00:00'
+disposed_at: '2026-12-28T07:52:35+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence materialization of task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a
+# Closeout evidence document of task-disenar-como-una-regla-de-un-contexto-se-evalua-sobre-los-hechos-de-ese-contexto
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked materialization: (nothing found)
+closeout verify checked document: runs/agente-nuevo/2026-12-28-linea-base.md, docs/v2/tests/agente-nuevo/resultado-base.md, desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md, docs/v2/drafts/diseno-reglas-por-contexto.md
 
 ## Disposition
 
 _Record the verdict rationale and who disposed of the review._
 
-Verdict rejected: not found
+Verdict accepted: verified

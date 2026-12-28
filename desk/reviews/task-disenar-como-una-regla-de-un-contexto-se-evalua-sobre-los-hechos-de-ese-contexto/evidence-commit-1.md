@@ -1,25 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T07:49:22Z'
+  at: '2026-12-28T07:52:35Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a-evidence-tests-1
+id: review-task-disenar-como-una-regla-de-un-contexto-se-evalua-sobre-los-hechos-de-ese-contexto-evidence-commit-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: tests
+fact: commit
 # kind evidence only: what the producer verified, one item per line
-value: 'docs/v2/tests/agente-nuevo/preguntas.md
-
-  docs/v2/tests/agente-nuevo/resultado-base.md
-
-  bases/cli/test/kimun/cli/publications_test.cljc
-
-  components/database/test/kimun/database/core_test.cljc'
+value: ea922877
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a@sha256:d3b51621b4c82f9a11172add404f6e6dcee1feb399d112c8a52e16104164624c
+subject: doc:st/TaskDocsDoc/task-disenar-como-una-regla-de-un-contexto-se-evalua-sobre-los-hechos-de-ese-contexto@sha256:ea04132c89205cc78c5123cf45447333eed8c44a3645135a2d9a46f88e07e215
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -35,21 +29,21 @@ output_sha256: ''
 verdict: accepted
 reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-28T07:49:13+00:00'
+created_at: '2026-12-28T07:52:26+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T07:49:13+00:00'
+disposed_at: '2026-12-28T07:52:26+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence tests of task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a
+# Closeout evidence commit of task-disenar-como-una-regla-de-un-contexto-se-evalua-sobre-los-hechos-de-ese-contexto
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked tests: docs/v2/tests/agente-nuevo/preguntas.md, docs/v2/tests/agente-nuevo/resultado-base.md, bases/cli/test/kimun/cli/publications_test.cljc, components/database/test/kimun/database/core_test.cljc
+closeout verify checked commit: ea922877
 
 ## Disposition
 
