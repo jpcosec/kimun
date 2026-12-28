@@ -1,0 +1,33 @@
+{
+  "key": "task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento",
+  "kind": "bundle",
+  "input_sha256": "45ea37b497d0b5f0fdb4157a39bc3a2bfb9a7e9a15c692faa183750137dc883c",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento.md",
+      "sha256": "749aa2d547264c33be2ba7fa823d3c1b6c695e2964a24e35c67b99482d873a23"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-28T18:44:21+00:00",
+  "finished": "2026-12-28T18:44:33+00:00"
+}
