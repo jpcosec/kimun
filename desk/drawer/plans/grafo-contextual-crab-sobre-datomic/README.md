@@ -124,6 +124,49 @@ Consecuencias para el plan:
   y transporte»: son la taxonomía de discursos y la transversalidad, con el contexto como término
   del que también se predica (D1 ya lo dejó como entidad).
 
+### Segunda precisión de JP sobre el contexto (2026-12-29)
+
+Después de leer `docs/v2/drafts/diseno-coherencia-por-contexto.md` §0 y sus cinco preguntas, JP
+precisó (resumido sin cambiarle el sentido):
+
+- **Qué es un contexto:** «propiedades compartidas sobre una serie de hechos». No es solo de qué se
+  habla (la UI de una app, de varias, de una librería, de una parte): es también **cómo se dice**:
+  el canal, el lenguaje (formal o libre, español, SKOS, RDF, un estándar del W3C), la ontología
+  general, etc.
+- **La taxonomía** funciona como «este hecho vale en tales partes, **excepto** en esta subparte,
+  donde hay otra regla».
+- **Al escribir un hecho, lo ideal es que ya venga indexando sus contextos** (habla de UI, está
+  mencionado en tal documento, es pregunta directa a un cliente). No todo sale de las colisiones;
+  pero si algo colisiona, lo probable es que falte revisar los contextos de esos hechos.
+- **La fecha indexa contextos:** esta regla está deprecada, valió mientras usábamos tal librería,
+  vale hasta tal fecha, fue sobreescrita por esta otra.
+- **Pregunta 1 (¿una regla es una cosa dicha más?):** de base todo hecho tiene el mismo nivel de
+  validez: una regla, el resultado de un script, un documento leído, una decisión humana, la
+  propuesta de un modelo. **Cada ontología, la de cada base de conocimiento, declara las jerarquías
+  que permiten resolver los choques.** No hay un sistema de reglas universal ni se puede predecir
+  cada choque; lo que se deja es una **metodología**, abierta a crítica, reimplementación y prueba.
+- **Pregunta 2 (¿lo general vale en lo fino?):** depende del caso. Si lo general dice «no dejamos
+  cosas hardcodeadas», una cosa hardcodeada en un caso chico es una violación de una regla
+  absoluta, no una excepción. El sistema tiene que permitir esa sutileza.
+- **Pregunta 3 (¿con qué se dice la taxonomía?):** un contexto no es puro: siempre toca varios
+  dominios, y no siempre se tiene claro al escribir. Por eso importan tanto las fuentes y saber
+  cuándo y quién dice cada cosa.
+- **Pregunta 4 (cómo se guarda un hecho en varios contextos):** es decisión de implementación, no
+  de JP.
+- **Pregunta 5 (`doctor`):** está mal planteado. Una cosa es diagnosticar la instalación y otra
+  diagnosticar la estructura y la integridad de la base de conocimiento. Hay que replantear qué es
+  y cómo funciona.
+
+Consecuencias:
+
+- Un contexto deja de ser un nombre único por hecho: es un conjunto de propiedades, y un hecho
+  indexa varias. Para guardarlo se toma la opción que no cambia identificadores (la forma con
+  identificador propio y «se dice en» al lado).
+- «Qué vale en un discurso» no es una regla fija de kimun: lo general vale en lo fino salvo
+  excepción declarada, y si una regla es absoluta o admite excepciones lo declara la ontología de
+  la base, igual que qué tipo de fuente pesa más al resolver un choque.
+- `doctor` se parte: instalación por un lado, base de conocimiento por otro.
+
 ### E. Un motor, varios lenguajes
 
 | # | Nodo | Depende de | Estado |
