@@ -1,27 +1,23 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T18:41:58Z'
+  at: '2026-12-28T20:28:07Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-disenar-el-contexto-como-propiedades-compartidas-la-metodologia-para-resolver-choques-y-el-reemplazo-evidence-document-1
+id: review-task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento-evidence-tests-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: document
+fact: tests
 # kind evidence only: what the producer verified, one item per line
-value: 'desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
+value: 'components/doctor/test/kimun/doctor/base_test.cljc
 
-  docs/v2/drafts/diseno-coherencia-por-contexto.md
+  components/doctor/test/kimun/doctor/command_test.cljc
 
-  docs/v2/00-nucleo.md
-
-  docs/v2/14-juego-del-lenguaje.md
-
-  docs/v2/drafts/diseno-contexto-como-propiedades.md'
+  components/doctor/test/kimun/doctor/installation_test.cljc'
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskDocsDoc/task-disenar-el-contexto-como-propiedades-compartidas-la-metodologia-para-resolver-choques-y-el-reemplazo@sha256:9265d6d77f40cee1455d0e9d258ccae7e538dbf5b7fa07a3ac21b05438e58dbc
+subject: doc:st/TaskCodeDoc/task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento@sha256:8f932c1765a1d85c9ad764a23fac2c6e9d8e7ea8f1f527c52443c31097998108
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -37,21 +33,21 @@ output_sha256: ''
 verdict: accepted
 reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-28T18:41:57+00:00'
+created_at: '2026-12-28T20:27:59+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T18:41:57+00:00'
+disposed_at: '2026-12-28T20:27:59+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence document of task-disenar-el-contexto-como-propiedades-compartidas-la-metodologia-para-resolver-choques-y-el-reemplazo
+# Closeout evidence tests of task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked document: desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md, docs/v2/drafts/diseno-coherencia-por-contexto.md, docs/v2/00-nucleo.md, docs/v2/14-juego-del-lenguaje.md, docs/v2/drafts/diseno-contexto-como-propiedades.md
+closeout verify checked tests: components/doctor/test/kimun/doctor/base_test.cljc, components/doctor/test/kimun/doctor/command_test.cljc, components/doctor/test/kimun/doctor/installation_test.cljc
 
 ## Disposition
 

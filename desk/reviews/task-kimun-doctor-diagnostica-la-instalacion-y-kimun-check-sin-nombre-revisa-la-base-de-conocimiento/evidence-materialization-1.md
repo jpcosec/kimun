@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T18:41:57Z'
+  at: '2026-12-28T20:28:09Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-disenar-el-contexto-como-propiedades-compartidas-la-metodologia-para-resolver-choques-y-el-reemplazo-evidence-commit-1
+id: review-task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento-evidence-materialization-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: commit
+fact: materialization
 # kind evidence only: what the producer verified, one item per line
-value: 9d516dd2
+value: ''
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskDocsDoc/task-disenar-el-contexto-como-propiedades-compartidas-la-metodologia-para-resolver-choques-y-el-reemplazo@sha256:9265d6d77f40cee1455d0e9d258ccae7e538dbf5b7fa07a3ac21b05438e58dbc
+subject: doc:st/TaskCodeDoc/task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento@sha256:8f932c1765a1d85c9ad764a23fac2c6e9d8e7ea8f1f527c52443c31097998108
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -26,27 +26,27 @@ input_sha256: ''
 contract_sha256: ''
 output_sha256: ''
 # pending | accepted | rejected | incomplete
-verdict: accepted
-reason: verified
+verdict: rejected
+reason: not found
 # ISO 8601 timestamp
-created_at: '2026-12-28T18:41:48+00:00'
+created_at: '2026-12-28T20:28:09+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T18:41:48+00:00'
+disposed_at: '2026-12-28T20:28:09+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence commit of task-disenar-el-contexto-como-propiedades-compartidas-la-metodologia-para-resolver-choques-y-el-reemplazo
+# Closeout evidence materialization of task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked commit: 9d516dd2
+closeout verify checked materialization: (nothing found)
 
 ## Disposition
 
 _Record the verdict rationale and who disposed of the review._
 
-Verdict accepted: verified
+Verdict rejected: not found
