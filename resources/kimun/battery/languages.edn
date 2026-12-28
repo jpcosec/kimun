@@ -23,7 +23,6 @@
   "E5" "a state machine (SCXML) runs over the database: its state is data and a transition is a transaction that says its cause"
   "E6" "rules and operations written as statements of the graph (code as data)"
   "G4" "a deduction keeps its premises and the rule used, and a fact may have several justifications"
-  "L3" "the cases of SHACL and of OWL RL of this battery, against pyshacl and owlrl"
   "L5" "the case of SCXML of this battery: an example machine that must give the same trace"
   "L8" "the case of SHRDLU of this battery: context, planning and action"}
  :levels
@@ -65,28 +64,20 @@
                :delegated "`kimun sparql` and (sparql QUERY) send the query to pyoxigraph over the RDF export of the graph and return its answer. This row does not measure that: it asks the same questions to kimun's own engine, written as Datalog"}}}
   {:name "SHACL"
    :tests "validating a graph against shapes in a closed world, saying which node fails, on which property and by which constraint"
-   :oracle "pyshacl"
+   :oracle "pyshacl, rdflib"
    :case-node "L3"
-   :levels {1 {:result "untested"
-               :why "no case of this battery runs: kimun already writes shapes as statements (vocabulary vocab.sh) but the case that would measure it is not written"
-               :needs ["L3"]}
-            2 {:result "untested"
-               :why "no case runs: the round trip of the shapes graph and of the validation report is not written"
-               :needs ["L3"]}
+   :levels {1 {:runs :shacl/represents}
+            2 {:runs :shacl/conserves}
             3 {:result "untested"
                :why "no case runs: no shape is compiled to a query of the engine (cardinality with count, absence with not, paths with recursive rules)"
                :needs ["E3" "C1"]
                :delegated "(validate-shapes), `kimun check` and `kimun doctor` send the graph and the shapes to pyshacl and return its report"}}}
   {:name "OWL RL"
    :tests "deducing new facts with the rules of the RL profile in an open world: what is not stated is not false"
-   :oracle "owlrl"
+   :oracle "owlrl, rdflib"
    :case-node "L3"
-   :levels {1 {:result "untested"
-               :why "no case of this battery runs: kimun compiles the OWL vocabulary, but the case that would measure it (axioms, also those that use lists) is not written"
-               :needs ["L3"]}
-            2 {:result "untested"
-               :why "no case runs: the round trip of the axioms and the open-world control are not written"
-               :needs ["L3"]}
+   :levels {1 {:runs :owlrl/represents}
+            2 {:runs :owlrl/conserves}
             3 {:result "untested"
                :why "no case runs: the rules are not data of the engine nor taken to a fixpoint by it; a deduction does not keep its premises and its rule, and equality (owl:sameAs) is not handled"
                :needs ["E2" "E3" "G4"]

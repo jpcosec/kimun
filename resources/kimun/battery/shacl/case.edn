@@ -1,0 +1,19 @@
+;; How the SHACL case is read, and what the design expects the reference implementation
+;; (pyshacl) to answer of the data, each result as [focus path constraint-component] IRIs.
+;; The case never trusts this: it asks pyshacl in every run. `:data` is the three people
+;; of the design and the node that is no Persona (`:not-targeted`); `:subclass-data` is
+;; added to it for the second step, the instance of a subclass.
+{:shapes "shapes.ttl"
+ :data "people.ttl"
+ :subclass-data "subclass.ttl"
+ :namespace "http://example.org/gente/"
+ :prefix "gente"
+ :vocabularies ["rdf" "rdfs" "sh"]
+ :not-targeted "http://example.org/gente/cosa"
+ :expected {:conforms false
+            :results [["http://example.org/gente/ninguna" "http://example.org/gente/nombre" "http://www.w3.org/ns/shacl#MinCountConstraintComponent"]
+                      ["http://example.org/gente/dos" "http://example.org/gente/nombre" "http://www.w3.org/ns/shacl#MaxCountConstraintComponent"]]}
+ :expected-with-subclass {:conforms false
+                          :results [["http://example.org/gente/ninguna" "http://example.org/gente/nombre" "http://www.w3.org/ns/shacl#MinCountConstraintComponent"]
+                                    ["http://example.org/gente/dos" "http://example.org/gente/nombre" "http://www.w3.org/ns/shacl#MaxCountConstraintComponent"]
+                                    ["http://example.org/gente/alumna" "http://example.org/gente/nombre" "http://www.w3.org/ns/shacl#MinCountConstraintComponent"]]}}

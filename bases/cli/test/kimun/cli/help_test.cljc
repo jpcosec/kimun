@@ -128,7 +128,7 @@
       (is (= ["RDF" "SKOS" "SPARQL" "SHACL" "OWL RL" "SCXML" "Prolog" "ELIZA" "Lisp" "SHRDLU"]
              (distinct (map :language rows))))
       (is (every? #{"passed" "failed" "cantTell" "inapplicable" "untested"} (map :result rows)))
-      (is (= 5 (count (filter #(contains? % :checks) rows))) "RDF and SKOS levels 1 and 2, SPARQL level 3")
+      (is (= 9 (count (filter #(contains? % :checks) rows))) "RDF, SKOS, SHACL and OWL RL levels 1 and 2, SPARQL level 3")
       (is (every? #(not (str/blank? (:why %))) rows)))
     (testing "as text it is the report alone: what is measured, the table and what is missing"
       (is (= "text" fmt))
@@ -151,7 +151,7 @@
             (is (str/includes? (str/replace text #"\s+" " ") (str/replace (str (:found c)) #"\s+" " "))
                 "what a failed check found is in the text, whole"))))
       (is (re-find #"(?m)^SHACL +3 runs alike +untested .*" text))
-      (is (re-find #"(?m)^summary: \d+ passed · \d+ failed · \d+ cantTell · 1 inapplicable · 24 untested \(of 30 rows\)$" text)))
+      (is (re-find #"(?m)^summary: \d+ passed · \d+ failed · \d+ cantTell · 1 inapplicable · 20 untested \(of 30 rows\)$" text)))
     (testing "the same from eval, and one language alone"
       (is (= (map (juxt :language :level) rows)
              (map (juxt :language :level) (get-in (run "eval" "(language-battery)") [:data :value :rows]))))

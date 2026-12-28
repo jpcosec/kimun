@@ -60,7 +60,8 @@
       (is (every? #{"passed" "failed" "cantTell" "inapplicable" "untested"} (map :result rows)))
       (is (= 30 (reduce + (vals (:summary answer)))))
       (testing "the rows that run in this version"
-        (is (= #{["RDF" 1] ["RDF" 2] ["SKOS" 1] ["SKOS" 2] ["SPARQL" 3]}
+        (is (= #{["RDF" 1] ["RDF" 2] ["SKOS" 1] ["SKOS" 2] ["SPARQL" 3]
+                 ["SHACL" 1] ["SHACL" 2] ["OWL RL" 1] ["OWL RL" 2]}
                (set (map (juxt :language :level) (filter #(seq (:checks %)) rows))))))
       (testing "a row that does not run says why and which node of the plan it lacks"
         (doseq [r (remove #(seq (:checks %)) rows)]
@@ -82,13 +83,14 @@
           (is (seq passed))
           (doseq [r passed, c (:checks r)]
             (is (true? (:ok c)))
-            (is (some #(str/includes? (:oracle c) (str (name %) " " (get h %))) [:rdflib :owlrl :pyoxigraph])
+            (is (some #(str/includes? (:oracle c) (str (name %) " " (get h %))) [:rdflib :owlrl :pyoxigraph :pyshacl])
                 (pr-str (:oracle c))))))
       (testing "the text reads alone"
         (let [text (battery/text answer)]
           (doseq [said ["level 1 represents" "level 2 conserves" "level 3 runs alike" "passed " "untested "
                         "DELEGATED today: " "Missing first: " "reference implementations in this run: rdflib "
-                        "summary: " "RDF · level 1 represents · failed" "SKOS · level 2 conserves · passed"]]
+                        "summary: " "RDF · level 1 represents · failed" "SKOS · level 2 conserves · passed"
+                        "SHACL · level 2 conserves · " "OWL RL · level 1 represents · " "pyshacl "]]
             (is (str/includes? text said) said))
           (doseq [language (battery/language-names)]
             (is (re-find (re-pattern (str "(?m)^" language " +1 represents ")) text) language)))))))
@@ -146,6 +148,124 @@
         (is (= {"same graph" false "broader stays broader" false} (held r)))
         (is (str/includes? (:found (second (:checks r))) "broader was flattened"))))))
 
+(def ^:private gente "http://example.org/gente/")
+(def ^:private libros "http://example.org/libros/")
+(def ^:private sh "http://www.w3.org/ns/shacl#")
+(def ^:private a-type "http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
+
+(defn- without-line
+  "`text` without its lines that include `part`; it must have one."
+  [text part]
+  (let [lines (str/split-lines text)]
+    (assert (some #(str/includes? % part) lines) (str "no declaration includes " part))
+    (str/join "\n" (remove #(str/includes? % part) lines))))
+
+(deftest shacl-shapes-go-to-propositions-and-back
+  (when (available?)
+    (let [answer (battery/run {:languages ["shacl"]})
+          by-id (into {} (map (juxt :id identity)) (:checks (row answer "SHACL" 2)))
+          two #{[(str gente "ninguna") (str gente "nombre") (str sh "MinCountConstraintComponent")]
+                [(str gente "dos") (str gente "nombre") (str sh "MaxCountConstraintComponent")]}]
+      (testing "level 1: the shapes are propositions, and what a constraint points to is a thing, not text"
+        (is (= "passed" (:result (row answer "SHACL" 1))))
+        (is (= {"all written" true "kept as things" true} (held (row answer "SHACL" 1))))
+        (let [[written things] (:checks (row answer "SHACL" 1))]
+          (is (= [7 7] [(:expected written) (:got written)]))
+          (is (= {:things 4 :typed-values 2} (:expected things) (:got things)))))
+      (testing "level 2: the shapes come back, and pyshacl answers the same report with them"
+        (is (= "passed" (:result (row answer "SHACL" 2))))
+        (is (= {"same shapes" true "same report" true "subclass" true "not targeted" true "report comes back" true}
+               (held (row answer "SHACL" 2)))))
+      (testing "what the design expected pyshacl to answer, pyshacl answered in this run"
+        (is (= {:conforms false :results (vec (sort two))} (:got (by-id "same report")) (:as-written (by-id "same report"))))
+        (is (= (conj two [(str gente "alumna") (str gente "nombre") (str sh "MinCountConstraintComponent")])
+               (set (:results (:got (by-id "subclass"))))))
+        (is (every? #(str/starts-with? (:oracle (by-id %)) "pyshacl ") ["same report" "subclass" "not targeted" "report comes back"]))
+        (is (str/starts-with? (:oracle (by-id "same shapes")) "rdflib ")))
+      (testing "level 3 is not measured: validating is still sent to pyshacl"
+        (is (= "untested" (:result (row answer "SHACL" 3))))
+        (is (str/includes? (:delegated (row answer "SHACL" 3)) "pyshacl"))))
+    (testing "negative control of level 1: a statement of a shape whose predicate no vocabulary declares is left out, and the row fails"
+      (let [shapes "@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix ex: <http://example.org/gente/> .\nex:PersonaShape a sh:NodeShape ; sh:targetClass ex:Persona ; ex:nota ex:pendiente ;\n  sh:property [ sh:path ex:nombre ; sh:minCount 1 ] .\n"
+            r (row (battery/run {:languages ["shacl"] :cases {"shacl" {:shapes shapes}}}) "SHACL" 1)
+            written (first (:checks r))]
+        (is (= "failed" (:result r)))
+        (is (= [6 5] [(:expected written) (:got written)]))
+        (is (= ["http://example.org/gente/nota"] (map :id (:lost written))))))
+    (testing "negative control of level 2: a way back that loses the constraint sh:maxCount is not the shapes graph, and pyshacl no longer reports who has two names"
+      (let [r (row (battery/run {:languages ["shacl"] :cases {"shacl" {:spoil #(if (str/includes? % "(sh/maxCount ") (without-line % "(sh/maxCount ") %)}}})
+                   "SHACL" 2)
+            by-id (into {} (map (juxt :id identity)) (:checks r))]
+        (is (= "failed" (:result r)))
+        (is (= {"same shapes" false "same report" false "subclass" false "not targeted" true "report comes back" true} (held r)))
+        (is (= 2 (count (:results (:as-written (by-id "same report"))))))
+        (is (= [[(str gente "ninguna") (str gente "nombre") (str sh "MinCountConstraintComponent")]]
+               (:results (:got (by-id "same report")))))
+        (is (str/includes? (:found (by-id "same report")) "lost: dos on nombre by MaxCountConstraintComponent"))))
+    (testing "negative control of the report: a way back that loses who failed is not the report"
+      (let [r (row (battery/run {:languages ["shacl"] :cases {"shacl" {:spoil #(if (str/includes? % "(sh/focusNode ") (without-line % "ninguna") %)}}})
+                   "SHACL" 2)]
+        (is (= "failed" (:result r)))
+        (is (= {"same shapes" true "same report" true "subclass" true "not targeted" true "report comes back" false} (held r)))))))
+
+(deftest owl-rl-axioms-go-to-propositions-and-back
+  (when (available?)
+    (let [answer (battery/run {:languages ["owl rl"]})]
+      (testing "level 1: as the design writes it, the facts of a property nobody declared are left out; declared, all is written and a list is one ordered value"
+        (is (= "failed" (:result (row answer "OWL RL" 1))))
+        (is (= {"as written" false "predicates declared" true "lists" true} (held (row answer "OWL RL" 1))))
+        (let [[written declared lists] (:checks (row answer "OWL RL" 1))]
+          (is (= [12 10 8] [(:expected written) (:got written) (:list-cells written)]))
+          (is (= [[:external-undeclared-predicate (str libros "escribe")]] (distinct (map (juxt :what :id) (:lost written)))))
+          (is (= [14 14] [(:expected declared) (:got declared)]))
+          (is (empty? (:lost declared)))
+          (is (= #{[(str libros "AutoraPremiada") "http://www.w3.org/2002/07/owl#intersectionOf" [(str libros "Autora") (str libros "Premiada")]]
+                   [(str libros "coautoraDe") "http://www.w3.org/2002/07/owl#propertyChainAxiom" [(str libros "escribe") (str libros "escritoPor")]]}
+                 (set (:expected lists)) (set (:got lists))))))
+      (testing "level 2: as written it does not come back; declared it does, and owlrl deduces the same from it"
+        (is (= "failed" (:result (row answer "OWL RL" 2))))
+        (is (= {"as written" false "predicates declared" true "same deductions" true "open world" true}
+               (held (row answer "OWL RL" 2))))
+        (let [[written _ same open] (:checks (row answer "OWL RL" 2))]
+          (is (= 2 (count (:only-source written))))
+          (is (every? #(str/includes? % (str "<" libros "escribe>")) (:only-source written)))
+          (testing "what the design expected owlrl to deduce, owlrl deduced in this run"
+            (is (= {:missing [] :not-wanted [] :same-deductions-as-the-axioms true} (:got same)))
+            (is (= 6 (count (:deduced (:expected same)))))
+            (is (str/starts-with? (:oracle same) "owlrl ")))
+          (testing "the open world: unknown, and stating it takes nothing back"
+            (is (= {:unknown true :taken-back [] :same-as-the-axioms-with-it-stated true} (:got open)))
+            (is (str/includes? (:question open) "Editora"))
+            (is (str/starts-with? (:oracle open) "owlrl ")))))
+      (testing "level 3 is not measured: reasoning is still sent to owlrl"
+        (is (= "untested" (:result (row answer "OWL RL" 3))))
+        (is (str/includes? (:delegated (row answer "OWL RL" 3)) "owlrl"))))
+    (testing "negative control of level 1: a fact whose predicate is of no vocabulary the case knows is left out even with the predicates of the case declared"
+      (let [axioms "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix ex: <http://example.org/libros/> .\nex:Autora rdfs:subClassOf ex:Persona .\nex:ana a ex:Autora ; <http://example.org/otro/admira> ex:berta .\n"
+            r (row (battery/run {:languages ["owl rl"] :cases {"owlrl" {:axioms axioms}}}) "OWL RL" 1)
+            declared (second (:checks r))]
+        (is (= "failed" (:result r)))
+        (is (false? (get (held r) "predicates declared")))
+        (is (= [3 2] [(:expected declared) (:got declared)]))
+        (is (= ["http://example.org/otro/admira"] (map :id (:lost declared))))))
+    (testing "negative control of level 2: a way back that loses the axiom that makes parteDe transitive is not the graph, and owlrl no longer deduces what followed from it"
+      (let [r (row (battery/run {:languages ["owl rl"]
+                                 :cases {"owlrl" {:spoil #(without-line % "owl/TransitiveProperty")}}})
+                   "OWL RL" 2)
+            same (nth (:checks r) 2)]
+        (is (= "failed" (:result r)))
+        (is (= {"as written" false "predicates declared" false "same deductions" false "open world" false} (held r)))
+        (is (= [(str "<" libros "cap1> <" libros "parteDe> <" libros "coleccion> .")] (:missing (:got same))))
+        (is (str/includes? (:found same) "no longer implies"))))
+    (testing "negative control of the lists: a way back that turns a property chain around keeps every member and means something else"
+      (let [turn #(str/replace % "[vocab.libros/escribe vocab.libros/escritoPor]" "[vocab.libros/escritoPor vocab.libros/escribe]")
+            answer (battery/run {:languages ["owl rl"] :cases {"owlrl" {:spoil turn}}})]
+        (is (false? (get (held (row answer "OWL RL" 1)) "lists")))
+        (is (true? (get (held (row answer "OWL RL" 1)) "predicates declared")) "nothing was left out: only the order changed")
+        (is (false? (get (held (row answer "OWL RL" 2)) "same deductions")))
+        (is (some #{(str "<" libros "ana> <" libros "coautoraDe> <" libros "berta> .")}
+                  (:missing (:got (nth (:checks (row answer "OWL RL" 2)) 2)))))))))
+
 (deftest sparql-and-datalog-are-asked-the-same
   (when (available?)
     (let [r (row (battery/run {:languages ["sparql"]}) "SPARQL" 3)
@@ -181,9 +301,9 @@
   (with-redefs [semantic/health (fn [_] (err/raise :semantic/unavailable "the semantic adapter has no interpreter" {}))]
     (let [answer (battery/run)
           ran (filter #(contains? % :checks) (:rows answer))]
-      (is (= 5 (count ran)))
+      (is (= 9 (count ran)))
       (is (every? #(= "cantTell" (:result %)) ran))
       (is (every? #(str/includes? (:why %) "the semantic adapter has no interpreter") ran))
       (is (zero? (get (:summary answer) "passed")))
-      (is (= 24 (get (:summary answer) "untested")))
+      (is (= 20 (get (:summary answer) "untested")))
       (is (str/includes? (battery/text answer) "reference implementations: NOT AVAILABLE")))))

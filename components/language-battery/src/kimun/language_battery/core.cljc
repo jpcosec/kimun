@@ -6,7 +6,9 @@
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.language-battery.outcome :as outcome]
+            [kimun.language-battery.owlrl :as owlrl]
             [kimun.language-battery.rdf :as rdf]
+            [kimun.language-battery.shacl :as shacl]
             [kimun.language-battery.skos :as skos]
             [kimun.language-battery.sparql :as sparql]
             [kimun.language-battery.translate :as translate]
@@ -17,7 +19,9 @@
    `(fn [engine-and-health opts])` → `{level [check …]}`."
   {"rdf" rdf/run
    "skos" skos/run
-   "sparql" sparql/run})
+   "sparql" sparql/run
+   "shacl" shacl/run
+   "owlrl" owlrl/run})
 
 (def ^:private results
   "The outcomes of EARL a row may have, in the order the summary counts them."
@@ -41,7 +45,7 @@
     (let [en (semantic/engine)]
       {:en en :health (semantic/health en)})
     (catch Exception e
-      {:unavailable (str "the reference implementations (rdflib, owlrl, pyoxigraph: the semantic adapter) did not start: "
+      {:unavailable (str "the reference implementations (rdflib, owlrl, pyshacl, pyoxigraph: the semantic adapter) did not start: "
                          (ex-message e))})))
 
 (defn- row

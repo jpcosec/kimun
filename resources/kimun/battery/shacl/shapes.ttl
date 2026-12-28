@@ -1,0 +1,12 @@
+# The minimal case of SHACL (docs/v2/drafts/bateria-lenguajes-formales.md §4.4): one node
+# shape for the class Persona that asks for exactly one nombre, a string.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <http://example.org/gente/> .
+
+ex:PersonaShape a sh:NodeShape ;
+  sh:targetClass ex:Persona ;
+  sh:property [ sh:path ex:nombre ;
+                sh:minCount 1 ;
+                sh:maxCount 1 ;
+                sh:datatype xsd:string ] .

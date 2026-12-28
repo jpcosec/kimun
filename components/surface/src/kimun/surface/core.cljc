@@ -247,7 +247,7 @@
     :notes ["read it with --format text: what is measured, the table, and every check of the rows that ran. json and edn bring the same as data (:rows, each with its :checks) and the text in :report. In the data :why of a failed row is one line (what each check found is cut at 120 characters; :checks has it whole), :needs names nodes of the plan of kimun and :missing-first says each of them in words"
             "levels: 1 represents (the case is written as statements of the graph) · 2 conserves (it comes back to the language unchanged) · 3 runs alike (kimun's own engine answers what the reference implementation answers)"
             "it brings its own cases and reads nothing of the project; it needs the reference implementations (rdflib, owlrl, pyoxigraph: `kimun eval '(semantic-health)'`), and without them the rows that run say cantTell"
-            "a failed row is an answer, not an error: the exit code is 0 whenever the battery ran. In this version RDF and SKOS run levels 1 and 2 and SPARQL level 3; the other rows are untested and say why"
+            "a failed row is an answer, not an error: the exit code is 0 whenever the battery ran. In this version RDF, SKOS, SHACL and OWL RL run levels 1 and 2 and SPARQL level 3; the other rows are untested and say why"
             "DELEGATED in a row: today kimun sends that language to its reference implementation and returns the answer ((sparql QUERY), (validate-shapes), (reason)); that is not running it and never counts as passed"
             "in eval: (language-battery) · (language-battery {:languages [\"SPARQL\"]})"]}
    {:group "types"

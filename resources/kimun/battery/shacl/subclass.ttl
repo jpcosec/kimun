@@ -1,0 +1,7 @@
+# The second step of the SHACL case: an instance of a subclass of Persona, with no nombre,
+# is judged too.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix ex: <http://example.org/gente/> .
+
+ex:Estudiante rdfs:subClassOf ex:Persona .
+ex:alumna a ex:Estudiante .

@@ -1,0 +1,9 @@
+# The data the shapes of the SHACL case judge: three people, one with one nombre, one with
+# none and one with two; and a thing that has no nombre and is not a Persona, which is the
+# control: it gives no result.
+@prefix ex: <http://example.org/gente/> .
+
+ex:una a ex:Persona ; ex:nombre "Ana" .
+ex:ninguna a ex:Persona .
+ex:dos a ex:Persona ; ex:nombre "Beto" , "Roberto" .
+ex:cosa ex:color "rojo" .

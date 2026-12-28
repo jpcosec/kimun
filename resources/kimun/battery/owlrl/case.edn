@@ -1,0 +1,17 @@
+;; How the OWL RL case is read, and what the design expects the reference implementation
+;; (owlrl) to deduce and not to deduce, as [subject predicate object] IRIs. The case never
+;; trusts this list: it asks owlrl in every run. The first four of `:deduced` are the ones
+;; of the design; the last two follow only from the axioms that use a list. `:open-world`
+;; is the question whose answer is unknown, not false.
+{:axioms "axioms.ttl"
+ :namespace "http://example.org/libros/"
+ :prefix "libros"
+ :vocabularies ["rdf" "rdfs" "owl"]
+ :deduced [["http://example.org/libros/ana" "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" "http://example.org/libros/Autora"]
+           ["http://example.org/libros/ana" "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" "http://example.org/libros/Persona"]
+           ["http://example.org/libros/libro" "http://example.org/libros/escritoPor" "http://example.org/libros/ana"]
+           ["http://example.org/libros/cap1" "http://example.org/libros/parteDe" "http://example.org/libros/coleccion"]
+           ["http://example.org/libros/ana" "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" "http://example.org/libros/AutoraPremiada"]
+           ["http://example.org/libros/ana" "http://example.org/libros/coautoraDe" "http://example.org/libros/berta"]]
+ :not-deduced [["http://example.org/libros/libro" "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" "http://example.org/libros/Persona"]]
+ :open-world ["http://example.org/libros/ana" "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" "http://example.org/libros/Editora"]}

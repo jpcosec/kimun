@@ -1,0 +1,22 @@
+# The minimal case of OWL RL (docs/v2/drafts/bateria-lenguajes-formales.md §4.5): the seven
+# statements of the design, and after them the two kinds of axiom that use a list, which
+# level 1 of the design asks for: a class that is an intersection and a chain of properties.
+# Editora is named and nothing is said of who is one: it is the control of the open world.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix ex: <http://example.org/libros/> .
+
+ex:Autora rdfs:subClassOf ex:Persona .
+ex:escribe rdfs:domain ex:Autora .
+ex:escribe owl:inverseOf ex:escritoPor .
+ex:parteDe a owl:TransitiveProperty .
+ex:ana ex:escribe ex:libro .
+ex:cap1 ex:parteDe ex:libro .
+ex:libro ex:parteDe ex:coleccion .
+
+ex:Editora a owl:Class .
+
+ex:AutoraPremiada owl:intersectionOf ( ex:Autora ex:Premiada ) .
+ex:ana a ex:Premiada .
+ex:coautoraDe owl:propertyChainAxiom ( ex:escribe ex:escritoPor ) .
+ex:berta ex:escribe ex:libro .
