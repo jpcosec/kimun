@@ -1,0 +1,9 @@
+{
+  "key": "task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "7df707ab5e0dcfea3a569f07315ad0982d2832bfb44ee376f30272dfe96cfa1b",
+  "output_sha256": "1b074cf21b57c4baa382af78f08f6f2f4b22cff6e0f80de1d2a8b4973c1f54f7",
+  "start": "2026-12-28T06:30:42+00:00",
+  "end": "2026-12-28T06:31:03+00:00"
+}

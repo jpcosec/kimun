@@ -1,0 +1,28 @@
+{
+  "key": "task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a",
+  "kind": "preflight",
+  "input_sha256": "7df707ab5e0dcfea3a569f07315ad0982d2832bfb44ee376f30272dfe96cfa1b",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-28T06:30:42+00:00",
+  "finished": "2026-12-28T06:31:03+00:00"
+}
