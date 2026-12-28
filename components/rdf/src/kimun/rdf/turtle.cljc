@@ -605,6 +605,18 @@
   (when (some? contexts)
     (into #{} (map #(when (some? %) (str %))) contexts)))
 
+(defn- once-per-value
+  "`f` computing each distinct argument once: a graph repeats its terms many times.
+   A computed nil or false counts as computed too."
+  [f]
+  (let [seen (java.util.HashMap.)]
+    (fn [x]
+      (if (.containsKey seen x)
+        (.get seen x)
+        (let [v (f x)]
+          (.put seen x v)
+          v)))))
+
 (defn- sorted-by-key
   "`xs` sorted by `(k x)`, computing every key once."
   [k xs]
@@ -640,7 +652,8 @@
                      (edit-policy-quads (str pname) d (graph-of (:context proj)))))
         all (into #{} (concat (mapcat :quads props) (apply concat rels) (apply concat types)
                               (apply concat policies)))
-        k (fn [[s p o g]] [(or g "") (nt-term s) (nt-term p) (nt-term o)])]
+        nt (once-per-value nt-term)
+        k (fn [[s p o g]] [(or g "") (nt s) (nt p) (nt o)])]
     {:quads (sorted-by-key k all)
      :lost (vec (sort-by (juxt (comp str :what) (comp str :id))
                          (distinct (concat (mapcat :lost props) (when rel-meta? (unruled db only))))))}))
@@ -653,19 +666,20 @@
   (sorted-by-key (fn [t] (mapv nt-term t)) (distinct (map #(subvec % 0 3) qs))))
 
 (defn- block
-  "The Turtle lines of `triples` (sorted `[s p o]`), indented by `indent`."
-  [ns-list indent triples]
+  "The Turtle lines of `triples` (sorted `[s p o]`), indented by `indent`;
+   `term` writes a term."
+  [term indent triples]
   (let [by-s (partition-by first triples)]
     (for [ts by-s
           :let [s (ffirst ts)
                 by-p (partition-by second ts)
                 lines (map-indexed
                        (fn [i pts]
-                         (str indent "    " (ttl-term ns-list (second (first pts))) " "
-                              (str/join " , " (map (comp #(ttl-term ns-list %) #(nth % 2)) pts))
+                         (str indent "    " (term (second (first pts))) " "
+                              (str/join " , " (map (comp term #(nth % 2)) pts))
                               (if (= i (dec (count by-p))) " ." " ;")))
                        by-p)]
-          line (cons (str indent (ttl-term ns-list s)) lines)]
+          line (cons (str indent (term s)) lines)]
       line)))
 
 (defn- export-namespaces
@@ -716,16 +730,17 @@
   "The `:lost` entry of a Turtle output that joined more than one graph."
   {:what :context-separation :id nil :reason "turtle no tiene grafos con nombre; usar TriG"})
 
-(defn compile-quads
-  "Formats prebuilt `[s p o g]` `qs` as deterministic `:turtle` (default) or
-   `:trig` text under `db`'s namespaces, returning `{:format :text :triples}`."
-  [db qs fmt]
+(defn- write-quads
+  "`compile-quads`, with `graph-triples` answering the sorted distinct `[s p o]` of
+   the quads of one graph for `:trig`."
+  [db qs fmt graph-triples]
   (let [ns-list (export-namespaces db qs)
+        term (once-per-value #(ttl-term ns-list %))
         head (concat (prefix-lines ns-list) [""])]
     (if (= :turtle fmt)
       (let [ts (triples-of qs)]
         {:format :turtle
-         :text (lines->text (concat head (block ns-list "" ts)))
+         :text (lines->text (concat head (block term "" ts)))
          :triples (count ts)})
       {:format :trig
        :text (lines->text
@@ -735,10 +750,16 @@
                                  (for [[g gqs] (graphs qs)]
                                    (if g
                                      (concat [(str "GRAPH " (nt-iri g) " {")]
-                                             (block ns-list "  " (triples-of gqs))
+                                             (block term "  " (graph-triples gqs))
                                              ["}"])
-                                     (block ns-list "" (triples-of gqs))))))))
+                                     (block term "" (graph-triples gqs))))))))
        :triples (count qs)})))
+
+(defn compile-quads
+  "Formats prebuilt `[s p o g]` `qs` as deterministic `:turtle` (default) or
+   `:trig` text under `db`'s namespaces, returning `{:format :text :triples}`."
+  [db qs fmt]
+  (write-quads db qs fmt triples-of))
 
 (defn compile-db
   "Compiles `db` to `{:format :text :triples n :rules rules :lost [...]}`. `opts`:
@@ -755,7 +776,8 @@
              (err/raise :export/bad-format (str "unknown RDF format " (pr-str fmt) "; :turtle or :trig")
                         {:format fmt}))
          {qs :quads lost :lost} (quads db opts)
-         out (compile-quads db qs fmt)
+         ;; `quads` gives each quad once and sorted: a graph's triples already are
+         out (write-quads db qs fmt (fn [gqs] (map #(subvec % 0 3) gqs)))
          several? (and (= :turtle fmt)
                        (< 1 (count (distinct (map #(nth % 3) qs)))))]
      (assoc out

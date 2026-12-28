@@ -1,5 +1,7 @@
 """Tests for the pyoxigraph SPARQL operation in kimun_semantic.ops."""
 
+import hashlib
+
 import pytest
 
 from kimun_semantic import ops
@@ -81,3 +83,18 @@ def test_store_sha256_cache():
     store1 = ops._SPARQL_CACHE["store"]
     ops.sparql_op({"data": data, "query": "SELECT ?s WHERE { ?s ?p ?o } LIMIT 1"})
     assert ops._SPARQL_CACHE["store"] is store1
+
+
+def test_sparql_by_sha256_uses_the_loaded_text_or_asks_for_it():
+    ask = "ASK { ?s ?p ?o }"
+    ops._SPARQL_CACHE.update(key=None, store=None)
+    by_sha = {"sha256": hashlib.sha256(TRIG.encode("utf-8")).hexdigest(), "format": "trig"}
+    with pytest.raises(ops.OpError) as exc:
+        ops.sparql_op({"data": by_sha, "query": ask})
+    assert exc.value.kind == "unknown-data"
+    ops.sparql_op({"data": {"text": TRIG, "format": "trig"}, "query": ask})
+    assert ops.sparql_op({"data": by_sha, "query": ask})["boolean"] is True
+    for other in [{"sha256": "0" * 64, "format": "trig"}, dict(by_sha, format="turtle")]:
+        with pytest.raises(ops.OpError) as exc:
+            ops.sparql_op({"data": other, "query": ask})
+        assert exc.value.kind == "unknown-data"

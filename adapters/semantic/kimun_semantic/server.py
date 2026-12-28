@@ -5,7 +5,8 @@ Answer   {"id": n, "ok": true, "result": {...}}
       or {"id": n, "ok": false, "error": {"type": s, "message": s, "line": n|null}}
 
 Error types: "parse-error" (the text does not read in its format), "bad-request"
-(the request is not what the op expects) and "unknown-op". Anything else that
+(the request is not what the op expects), "unknown-op" and "unknown-data"
+(sparql was asked by sha256 for a text it does not hold). Anything else that
 breaks inside an op is answered as "internal" so the process keeps serving.
 """
 

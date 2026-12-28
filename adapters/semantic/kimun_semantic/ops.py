@@ -257,12 +257,21 @@ def _ox_term(term):
     raise OpError("internal", f"unexpected pyoxigraph term {term!r}")
 
 
-def _sparql_store(text, fmt):
-    """Returns a cached pyoxigraph Store keyed by (sha256(text), fmt)."""
-    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
-    key = (digest, fmt)
-    if _SPARQL_CACHE["key"] == key and _SPARQL_CACHE["store"] is not None:
+def _sparql_store(data):
+    """The pyoxigraph Store of ``data``: ``{format, text}``, or ``{format, sha256}``
+    naming the text loaded last by the SHA-256 (hex) of its UTF-8. One Store is
+    kept; a ``sha256`` that is not its own raises unknown-data."""
+    fmt = _fmt(data)
+    if "text" in data:
+        text = _arg(data, "text")
+        key = (hashlib.sha256(text.encode("utf-8")).hexdigest(), fmt)
+    else:
+        text = None
+        key = (_arg(data, "sha256"), fmt)
+    if _SPARQL_CACHE["key"] == key:
         return _SPARQL_CACHE["store"]
+    if text is None:
+        raise OpError("unknown-data", "no store loaded for that sha256; send the text")
     store = ox.Store()
     try:
         store.load(input=text, format=_OX_FORMATS[fmt])
@@ -274,19 +283,17 @@ def _sparql_store(text, fmt):
 
 
 def sparql_op(args):
-    """Executes read-only SPARQL query over ``data`` ``{text, format}`` using pyoxigraph."""
+    """Executes read-only SPARQL query over ``data`` (``_sparql_store``) using pyoxigraph."""
     data = args.get("data")
     if not isinstance(data, dict):
-        raise OpError("bad-request", "argument 'data' must be an object {text, format}")
-    text = _arg(data, "text")
-    fmt = _fmt(data)
+        raise OpError("bad-request", "argument 'data' must be an object {format, text or sha256}")
     query = _arg(args, "query")
     if not query.strip():
         raise OpError("query-error", "SPARQL query must not be blank")
     verb = _sparql_verb(query)
     if verb in _UPDATE_VERBS:
         raise OpError("read-only", f"SPARQL update ({verb}) is forbidden in read-only mode")
-    store = _sparql_store(text, fmt)
+    store = _sparql_store(data)
     try:
         res = store.query(query, use_default_graph_as_union=True)
     except Exception as e:  # noqa: BLE001
