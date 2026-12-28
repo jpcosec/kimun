@@ -1,0 +1,24 @@
+{
+  "task_id": "task-disenar-el-contexto-como-propiedades-compartidas-la-metodologia-para-resolver-choques-y-el-reemplazo",
+  "role": "executor",
+  "agent": "deskops-e-220921d4fbfd",
+  "branch": "deskops/deskops-e-220921d4fbfd",
+  "worktree": ".worktrees/deskops-e-220921d4fbfd",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
