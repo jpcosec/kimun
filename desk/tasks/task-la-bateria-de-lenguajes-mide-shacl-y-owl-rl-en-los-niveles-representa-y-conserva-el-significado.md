@@ -1,19 +1,23 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T15:40:46Z'
+  at: '2026-12-28T16:37:01Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-la-bateria-de-lenguajes-mide-shacl-y-owl-rl-en-los-niveles-representa-y-conserva-el-significado
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - docs/v2/drafts/bateria-lenguajes-formales.md
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
 - runs/agente-nuevo/2026-12-28-quinta-corrida.md
+- components/language-battery/test/kimun/language_battery/battery_test.cljc
+- f085efd0
 depends_on: []
 pills: []
 files: []
@@ -21,7 +25,8 @@ pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
-atoms: []
+atoms:
+- atom-la-bateria-mide-shacl-y-owl-rl-en-dos-niveles-y-owl-rl-falla-por-los-predicados-sin-declarar
 ---
 
 # La batería de lenguajes mide SHACL y OWL RL en los niveles representa y conserva el significado
