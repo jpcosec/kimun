@@ -1,19 +1,25 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T18:43:35Z'
+  at: '2026-12-28T20:27:54Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - docs/v2/drafts/diseno-contexto-como-propiedades.md
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
 - docs/v2/06-superficies-y-cli.md
+- components/doctor/test/kimun/doctor/base_test.cljc
+- components/doctor/test/kimun/doctor/command_test.cljc
+- components/doctor/test/kimun/doctor/installation_test.cljc
+- ba40e4dd
 depends_on: []
 pills: []
 files: []
@@ -21,7 +27,8 @@ pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
-atoms: []
+atoms:
+- atom-kimun-doctor-es-de-la-instalacion-y-kimun-check-es-de-la-base-de-conocimiento
 ---
 
 # kimun doctor diagnostica la instalación, y kimun check sin nombre revisa la base de conocimiento
