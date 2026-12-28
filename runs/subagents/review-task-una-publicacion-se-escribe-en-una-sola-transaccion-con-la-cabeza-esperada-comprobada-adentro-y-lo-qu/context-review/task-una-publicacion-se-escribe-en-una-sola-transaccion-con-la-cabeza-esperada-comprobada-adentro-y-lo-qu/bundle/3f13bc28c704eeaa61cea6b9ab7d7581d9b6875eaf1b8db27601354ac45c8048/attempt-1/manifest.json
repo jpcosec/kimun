@@ -1,0 +1,33 @@
+{
+  "key": "task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu",
+  "kind": "bundle",
+  "input_sha256": "3f13bc28c704eeaa61cea6b9ab7d7581d9b6875eaf1b8db27601354ac45c8048",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu.md",
+      "sha256": "2979c72021e5195181cff95651ccf03a6c65955dabf59d0d6830fa50f8220cfb"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-28T05:53:24+00:00",
+  "finished": "2026-12-28T05:53:45+00:00"
+}
