@@ -26,4 +26,6 @@
 
 (defn standing "Delegates to `kimun.support.support/standing`; see the component interface." [& args] (apply impl/standing args))
 
+(defn without "Delegates to `kimun.support.support/without`; see the component interface." [& args] (apply impl/without args))
+
 (defn zone "Delegates to `kimun.support.support/zone`; see the component interface." [& args] (apply impl/zone args))

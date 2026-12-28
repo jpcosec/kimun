@@ -78,6 +78,18 @@
   [cwd ids]
   (impl/statement-history cwd ids))
 
+(defn propositions-at
+  "The propositions the project at `cwd` held at the publication `name` means, read from
+   the database it already has: `{:publication p :propositions [..]}`, nil without a readable database."
+  [cwd name]
+  (impl/propositions-at cwd name))
+
+(defn statement-ids
+  "The ids of the statements some publication of the project at `cwd` said that start with
+   `prefix`, those no longer said too; nil without a readable database."
+  [cwd prefix]
+  (impl/statement-ids cwd prefix))
+
 (defn eval-ro
   "Evaluates `forms` in a read-only in-memory session of the project at `root` with `sdk`; returns their values."
   [& args]

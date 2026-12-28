@@ -18,6 +18,7 @@
             [kimun.project-root.interface :as roots]
             [kimun.include.interface :as include]
             [kimun.graph-store.interface :as graph-store]
+            [kimun.proposition.interface :as props]
             [kimun.session.interface.session :as session]
             [kimun.watermark.interface :as watermark]))
 
@@ -364,6 +365,18 @@
                            (-> (:projection-report state)
                                (update :findings #(vec (concat (remove (comp reread :path) %) findings))))}}))))))
 
+(defn- reads-fn
+  "`(fn [by path])` for `db/retract-source-files`: whether the reader of `readers` that
+   signs what it emits with `by` (`declare/reading-by`) reads `path`, nil for a `by` no
+   reader of them signs with. Nil without readers: then nothing is known."
+  [readers]
+  (when (seq readers)
+    (let [by-name (group-by declare/reading-by readers)
+          reads (memoize (fn [by path]
+                           (when-let [rs (get by-name by)]
+                             (boolean (some #(seq (props/members (:pattern %) [path])) rs)))))]
+      reads)))
+
 (defn remember-readers!
   "Keeps in `readers-cache` the compiled readers of `rdata` (`reading-assert-ops`),
    none when it has none: a nil cache means they are not known, never that the
@@ -417,7 +430,6 @@
                                     (remove (set changed-vec) retract-set)))
         db0 (session/file-db session)
         retract-set (set retract-set)
-        db-retracted (db/retract-source-files db0 retract-set)
         cached-rs (when readers-cache @readers-cache)
         rdata (when (seq changed-vec)
                 (if (and cached-rs (<= (count changed-vec) 8))
@@ -426,6 +438,10 @@
                         res (reading-assert-ops root srcs changed-vec tol? (or cache-opts {}))]
                     (remember-readers! readers-cache res)
                     res)))
+        ;; a statement another file still says loses the places the readers of the
+        ;; retracted files wrote it at, when the readers are known
+        db-retracted (db/retract-source-files db0 retract-set
+                                              (reads-fn (or (:readers rdata) (:readers cached-rs))))
         delta-ops (vec (:ops rdata))
         db-read (if (seq delta-ops)
                   (db/transact db-retracted host/host delta-ops)
@@ -539,6 +555,23 @@
           {:warning w})
         (throw e)))))
 
+(defn- asked-of-database
+  "`(f store)` over the database the project at `cwd` already has, opened only to read:
+   no database is made and nothing is published. Nil when the project has none yet, and
+   when it cannot be read now (another process holds it, or it does not read back),
+   which a notice saying `what` was not read tells."
+  [cwd what f]
+  (let [root (project-root cwd)
+        config {:dir (database-dir root) :branch (branch root)}]
+    (when (graph-store/stored? config)
+      (try
+        (let [store (graph-store/open-store config)]
+          (try (f store)
+               (finally (graph-store/release-store! store))))
+        (catch Exception e
+          (envelope/notice! (str what " was not read: " (ex-message e)))
+          nil)))))
+
 (defn statement-history
   "Since when the project at `cwd` says each proposition of `ids`, read from the
    database it already has (`kimun.graph-store.interface/statement-history`): `{id
@@ -547,16 +580,23 @@
    Nil when the project has no database yet, and when it cannot be read now (another
    process holds it, or it does not read back), which a notice says."
   [cwd ids]
-  (let [root (project-root cwd)
-        config {:dir (database-dir root) :branch (branch root)}]
-    (when (graph-store/stored? config)
-      (try
-        (let [store (graph-store/open-store config)]
-          (try (graph-store/statement-history store (set ids))
-               (finally (graph-store/release-store! store))))
-        (catch Exception e
-          (envelope/notice! (str "since which publication each statement is said was not read: " (ex-message e)))
-          nil)))))
+  (asked-of-database cwd "since which publication each statement is said"
+                     #(graph-store/statement-history % (set ids))))
+
+(defn propositions-at
+  "The propositions the project at `cwd` held at the publication `name` means, read from
+   the database it already has (`kimun.graph-store.interface/propositions-at`):
+   `{:publication p :propositions [..]}`, nil as `statement-history`."
+  [cwd name]
+  (asked-of-database cwd "what the project said at that publication"
+                     #(graph-store/propositions-at % name)))
+
+(defn statement-ids
+  "The ids of the statements some publication of the project at `cwd` said that start
+   with `prefix` (`kimun.graph-store.interface/ids-starting`), nil as `statement-history`."
+  [cwd prefix]
+  (asked-of-database cwd "which statements the publications said"
+                     #(graph-store/ids-starting % prefix)))
 
 (defn- open-stored-session!
   "Opens a session over the open store `store`, comparing the current

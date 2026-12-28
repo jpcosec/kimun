@@ -352,6 +352,26 @@
     (assoc (publications/statements (db-of (value-at store pub)) opts)
            :publication (publications/told pub))))
 
+(defn propositions-at
+  "The propositions the database of `store` held at the publication `name` means, as the
+   kernel keeps them: `{:publication p :propositions [..]}`."
+  [store name]
+  (let [pub (found store name)]
+    {:publication (publications/told pub)
+     :propositions (vec (:propositions (db-of (value-at store pub))))}))
+
+(defn ids-starting
+  "The ids of the propositions some publication of `store` wrote something of that start
+   with `prefix`, sorted: the ones that are no longer said too."
+  [store prefix]
+  (settle! store)
+  (let [conn (connection store)
+        pubs (database/publications conn)]
+    (if (seq pubs)
+      (vec (sort (filter #(str/starts-with? (str %) (str prefix))
+                         (database/touched conn nil (:t (peek (vec pubs)))))))
+      [])))
+
 (defn changes-between
   "What changed between the publications of `store` that `from` and `to` mean:
    `{:from p :to p :files-changed [path] :declarations-changed b :appeared [..]

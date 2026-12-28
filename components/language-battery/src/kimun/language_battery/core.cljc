@@ -46,14 +46,14 @@
 
 (defn- row
   "The row of `level` of `language`. `ran` answers the checks of a case by its id, or
-   `{:unavailable message}`."
-  [language {:keys [level name]} ran]
+   `{:unavailable message}`; `missing` says each node of the plan in words."
+  [language {:keys [level name]} ran missing]
   (let [{:keys [runs result why needs delegated]} (get-in language [:levels level])
         base (cond-> {:language (:name language) :level level :level-name name :case-node (:case-node language)}
                delegated (assoc :delegated delegated))]
     (if-not runs
       (cond-> (assoc base :result result :why why)
-        (seq needs) (assoc :needs needs))
+        (seq needs) (assoc :needs needs :missing-first (mapv #(get missing % %) needs)))
       (let [answer (ran runs)]
         (if-let [message (:unavailable answer)]
           (assoc base :result "cantTell" :why message :checks [])
@@ -63,11 +63,12 @@
 (defn run
   "Runs the battery and returns `{:battery :design :plan :levels :oracles :rows :summary}`:
    one row per language and level, `{:language :level :level-name :result :why :case-node
-   :needs? :delegated? :checks?}`. `opts`: `:languages` names (any case) to keep only those,
+   :needs? :missing-first? :delegated? :checks?}`, `:missing-first` saying in words what each
+   node of `:needs` is. `opts`: `:languages` names (any case) to keep only those,
    and `:cases` `{\"rdf\" opts …}` passed to each case (the controls of the tests)."
   ([] (run {}))
   ([opts]
-   (let [{:keys [levels languages design plan]} (manifest)
+   (let [{:keys [levels languages design plan missing]} (manifest)
          wanted (set (map str/lower-case (:languages opts)))
          kept (if (seq wanted) (filter #(wanted (str/lower-case (:name %))) languages) languages)
          needed (set (for [l kept [_ v] (:levels l) :when (:runs v)] (namespace (:runs v))))
@@ -78,7 +79,7 @@
                                  (try ((cases k) engine (get-in opts [:cases k]))
                                       (catch Exception e
                                         {:unavailable (str "the case could not start: " (ex-message e))})))]))
-         rows (vec (for [l kept lv levels] (row l lv #(get answers (namespace %)))))]
+         rows (vec (for [l kept lv levels] (row l lv #(get answers (namespace %)) missing)))]
      {:battery "formal languages"
       :design design
       :plan plan

@@ -103,6 +103,13 @@
                 :declared-at (places-of p)
                 :id (:id p))))
 
+(defn told-statements
+  "The `propositions` as they are told, in their order; one that names another of them is
+   written out."
+  [propositions]
+  (let [by-id (into {} (map (juxt :id identity)) propositions)]
+    (mapv #(statement by-id %) propositions)))
+
 (defn- names-of
   "Every name proposition `p` is about: its relation, whole and after its context,
    its terms and the paths of its anchors, those of the propositions it names too."

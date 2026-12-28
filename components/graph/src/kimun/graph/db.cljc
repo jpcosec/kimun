@@ -735,36 +735,52 @@
 
 (defn- without-files
   "The `:observed` proposition `p` once the files of `drop-set` say nothing: nil
-   when no other file says it, else `p` as the remaining ones do."
-  [p drop-set]
+   when no other file says it, else `p` as the remaining ones do. A place it is said
+   at (`:at`, an entry of `:also-at`) goes with the files when it is in one of them,
+   or when `reads?` says its reader reads none of the files left: `(reads? by path)`
+   answers whether the reader that signs `by` reads `path`, nil when it does not
+   know that reader. Without `reads?` a place written by a reader stays."
+  [p drop-set reads?]
   (let [said (fn [path] (contains? drop-set path))
         sources (or (not-empty (:sources p)) [{:path (prop-source-file p)}])
-        left (into [] (remove (comp said :path)) sources)]
+        left (into [] (remove (comp said :path)) sources)
+        silent? (fn [{:keys [file by]}]
+                  (or (said file)
+                      (and reads? by
+                           (let [known (keep #(reads? by (:path %)) sources)]
+                             ;; a reader that is known, and reads none of the files left
+                             (and (seq known) (not-any? #(true? (reads? by (:path %))) left))))))]
     (cond
       (= (count left) (count sources)) p
       (empty? left) nil
-      :else (let [also (into [] (remove (comp said :file)) (:also-at p))
-                  moved? (said (get-in p [:at :file]))]
+      :else (let [also (into [] (remove silent?) (:also-at p))
+                  moved? (and (silent? (assoc (:at p) :by (:by p))) (seq also))
+                  head (first also)]
               (cond-> (assoc p :sources left :source (first left))
-                (seq (:also-at p)) (assoc :also-at (cond-> also (and moved? (seq also)) (subvec 1)))
-                (and moved? (seq also)) (assoc :at (dissoc (first also) :how :by :rev :replaces :reason)))))))
+                (seq (:also-at p)) (assoc :also-at (cond-> also moved? (subvec 1)))
+                moved? (assoc :at (dissoc head :how :by :rev :replaces :reason))
+                (and moved? (:by head)) (assoc :by (:by head)))))))
 
 (defn retract-source-files
   "Returns `db` with what the files of `paths` said taken out of its `:observed`
    propositions, dropping the ones no other file says, and `:prop-index` rebuilt
-   (leaving `:declared` propositions untouched)."
-  [db paths]
-  (let [drop-set (set paths)]
-    (if (empty? drop-set)
-      db
-      (let [kept (into []
-                       (keep (fn [p]
-                               (if (= :observed (:how p))
-                                 (without-files p drop-set)
-                                 p)))
-                       (:propositions db))
-            idx (into {} (map-indexed (fn [i p] [(:id p) i])) kept)]
-        (assoc db :propositions kept :prop-index idx)))))
+   (leaving `:declared` propositions untouched). With `reads?`, `(fn [by path])`
+   answering whether the reader that signs `by` reads `path` (nil: a reader it does
+   not know), a proposition another file still says also loses the places written
+   by a reader of the files that went (`without-files`)."
+  ([db paths] (retract-source-files db paths nil))
+  ([db paths reads?]
+   (let [drop-set (set paths)]
+     (if (empty? drop-set)
+       db
+       (let [kept (into []
+                        (keep (fn [p]
+                                (if (= :observed (:how p))
+                                  (without-files p drop-set reads?)
+                                  p)))
+                        (:propositions db))
+             idx (into {} (map-indexed (fn [i p] [(:id p) i])) kept)]
+         (assoc db :propositions kept :prop-index idx))))))
 
 (defn relations
   "Returns the registered relations map of `db`."

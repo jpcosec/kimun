@@ -1,7 +1,8 @@
 (ns kimun.graph-store.interface
   "The stored graph of a project: opened per database, written by a thread of its
    own, read as what it will hold once written."
-  (:require [kimun.graph-store.core :as impl]))
+  (:require [kimun.graph-store.core :as impl]
+            [kimun.graph-store.publications :as publications]))
 
 (defn open-store
   "The store of `{:dir :project :branch}` (`dir` a path or `:mem`), one per database
@@ -86,6 +87,24 @@
    every change."
   [store from to opts]
   (impl/changes-between store from to opts))
+
+(defn propositions-at
+  "The propositions the database held at the publication `name` means (as `said-at`
+   names it), as the kernel keeps them: `{:publication p :propositions [..]}`."
+  [store name]
+  (impl/propositions-at store name))
+
+(defn ids-starting
+  "The ids of the propositions some publication wrote something of that start with
+   `prefix`, sorted; the ones no longer said are among them."
+  [store prefix]
+  (impl/ids-starting store prefix))
+
+(defn told-statements
+  "The kernel `propositions` as they are told, in their order: `{:statement :context
+   :sources :declared-at :id}` each, one that names another of them written out. Pure."
+  [propositions]
+  (publications/told-statements propositions))
 
 (defn statement-history
   "Since when the project says each proposition of `ids`: `{id {:id :statement

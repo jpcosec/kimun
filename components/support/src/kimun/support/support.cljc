@@ -232,6 +232,30 @@
                          true (assoc :history (:history h))))
     :else {:ref node-ref :state :never-said}))
 
+;; IF A SOURCE WENT SILENT. A count over the supports kimun already knows: the ones a
+;; source gives are taken away and the certainty of each node it backs is measured again
+;; over the ones left. Nothing is read, written or judged: no rule runs, and nothing here
+;; says whether a statement is so.
+
+(defn without
+  "What would be left to each node a source backs if that source stopped saying it. `rows`
+   are support rows, each with the node it backs under `:of` and its `:status`; `silent?`
+   says which ones the source gives. One answer per node with a support of the source,
+   sorted by `:of`: `{:of :answer :state-now :state-without :silenced [row] :remaining
+   [row]}`. `:answer` is `:still-backed` when a support of another source is left and
+   `:without-backing` when none is; `:state-now` and `:state-without` are `state` over all
+   its supports and over the ones left (absent when none is left)."
+  [rows silent?]
+  (vec (for [[node rs] (sort-by key (group-by :of (filter :of rows)))
+             :let [gone (filterv silent? rs)
+                   left (filterv (complement silent?) rs)]
+             :when (seq gone)]
+         (cond-> (array-map :of node
+                            :answer (if (seq left) :still-backed :without-backing)
+                            :state-now (state (map :status rs)))
+           (seq left) (assoc :state-without (state (map :status left)))
+           true (assoc :silenced gone :remaining left)))))
+
 (defn anchor-relation?
   "True when proposition `p` has an `at:` endpoint."
   [p]

@@ -52,12 +52,16 @@
      :only-reference (:only-b r)
      :lost (:lost out)}))
 
+(def ^:private lines-counted
+  "How the lines of an anchor are counted in the document `export-rdf` writes."
+  "in the document, `line=S,E` of an oa:FragmentSelector is RFC 5147: positions between lines counted from 0, E where the next line begins, so line=6,7 is the seventh line alone. (backing) and `kimun declare about` count the lines themselves from 1 with the last one included: that same line is :lines [7 7]")
+
 (def ^:private catalog
   [{:name "export-rdf"
     :signature "(export-rdf) | (export-rdf {:format :turtle|:trig :contexts [ctx ...]})"
     :category "semantic"
     :read-only true
-    :doc "Compile the session to Turtle (default) or TriG with the public, deterministic rules of kimun.rdf.turtle/rules (same bytes for the same session): each proposition (R A B) a triple in the named graph urn:kimun:context:<context>; type-of rdf:type; relation rdf:Property with rdfs:comment; its provenance by reification in urn:kimun:context:kimun.provenance (kimun:how, prov:wasAttributedTo the author, prov:wasGeneratedBy a reading when :observed, prov:wasRevisionOf for :replaces); typed literals as XSD; each anchor (at path locator) of a part of a file an oa:SpecificResource with oa:hasSource its file and, when it resolves now, an oa:TextQuoteSelector (oa:exact, the full text of its lines) and an oa:FragmentSelector (rdf:value line=s,e, RFC 5147). :contexts keeps only those contexts. What has no rule is listed in :lost as {:what :id :reason}; Turtle joins the graphs and says so in :lost. Returns {:format :text :triples :lost}."
+    :doc "Compile the session to Turtle (default) or TriG with the public, deterministic rules of kimun.rdf.turtle/rules (same bytes for the same session): each proposition (R A B) a triple in the named graph urn:kimun:context:<context>; type-of rdf:type; relation rdf:Property with rdfs:comment; its provenance by reification in urn:kimun:context:kimun.provenance (kimun:how, prov:wasAttributedTo the author, prov:wasGeneratedBy a reading when :observed, prov:wasRevisionOf for :replaces); typed literals as XSD; each anchor (at path locator) of a part of a file an oa:SpecificResource with oa:hasSource its file and, when it resolves now, an oa:TextQuoteSelector (oa:exact, the full text of its lines) and an oa:FragmentSelector (rdf:value line=s,e, RFC 5147). :contexts keeps only those contexts. What has no rule is listed in :lost as {:what :id :reason}; Turtle joins the graphs and says so in :lost. Returns {:format :text :triples :lost :lines-counted}; :lines-counted says how line=s,e counts (positions from 0, e where the next line begins: line=6,7 is what backing calls :lines [7 7]). The document alone, to keep it in a file: `kimun graph export --rdf trig --context C --format text > FILE`."
     :example "(export-rdf {:format :trig})"}
    {:name "export-rdf-check"
     :signature "(export-rdf-check) | (export-rdf-check {:format :turtle|:trig :contexts [ctx ...]})"
@@ -83,9 +87,13 @@
          ([q opts] (sparql/query (current-db) q (or opts {}))))
 
        'export-rdf
-       (fn
-         ([] (let [d (current-db)] (select-keys (rdf/compile-db d (rdf-opts d read-now {})) [:format :text :triples :lost])))
-         ([opts] (let [d (current-db)] (select-keys (rdf/compile-db d (rdf-opts d read-now opts)) [:format :text :triples :lost]))))
+       (let [told (fn [opts]
+                    (let [d (current-db)]
+                      (assoc (select-keys (rdf/compile-db d (rdf-opts d read-now opts)) [:format :text :triples :lost])
+                             :lines-counted lines-counted)))]
+         (fn
+           ([] (told {}))
+           ([opts] (told opts))))
 
        'export-rdf-check
        (fn

@@ -155,6 +155,31 @@
       (is (= {:state :not-said :said-since (pub 2) :last-said (pub 2) :stopped-at :unpublished}
              (select-keys (support/unsaid "prop:s" "s" history) [:state :said-since :last-said :stopped-at]))))))
 
+(deftest what-would-be-left-if-a-source-went-silent
+  ;; a count over the supports: no rule runs and nothing says whether a statement is so
+  (let [rows [{:of "prop:saml" :file "README.md" :part [["QA"]] :status :resolved}
+              {:of "prop:saml" :file "config/qa.yaml" :part [] :status :resolved}
+              {:of "prop:solo" :file "README.md" :part [["Prod"]] :status :resolved}
+              {:of "prop:roto" :file "README.md" :part [["QA"]] :status :resolved}
+              {:of "prop:roto" :file "otro.md" :part [] :status :missing}
+              {:of "prop:ajeno" :file "config/qa.yaml" :part [] :status :resolved}
+              {:file "README.md" :part [] :status :resolved}]
+        readme #(= "README.md" (:file %))]
+    (testing "one answer per node the source backs, and none for the others"
+      (is (= [["prop:roto" :still-backed :moved :loose]
+              ["prop:saml" :still-backed :firm :firm]
+              ["prop:solo" :without-backing :firm nil]]
+             (map (juxt :of :answer :state-now :state-without) (support/without rows readme)))))
+    (testing "what the source gives and what is left, row by row"
+      (let [saml (second (support/without rows readme))]
+        (is (= ["README.md"] (map :file (:silenced saml))))
+        (is (= ["config/qa.yaml"] (map :file (:remaining saml))))))
+    (testing "a part of the file is a narrower source"
+      (is (= ["prop:roto" "prop:saml"]
+             (map :of (support/without rows #(and (readme %) (= [["QA"]] (:part %))))))))
+    (testing "a source that backs nothing answers nothing"
+      (is (= [] (support/without rows #(= "nada.md" (:file %))))))))
+
 (deftest supports-are-told-down-to-the-source
   (let [dir (project)]
     (try

@@ -258,3 +258,34 @@
                (err-type #(db/transact (db/empty-db) h [{:op :def-relation :relation "bad" :doc "Bad." :kind :other}]))))
         (is (= :db/relation-redefined
                (err-type #(db/transact d h [{:op :def-relation :relation "knows" :doc "Object rel." :kind :datatype :context "foaf"}]))))))))
+
+(deftest a-place-goes-with-the-file-its-reader-read
+  ;; two readers say the same proposition, each from its file; when one file says it no
+  ;; more, the place its reader wrote goes too (runs/agente-nuevo/2026-12-28-cuarta-corrida.md, 3)
+  (let [reads? (fn [by path] (get-in {"reading kimun/k.clj:10" {"README.md" true "config.yaml" false}
+                                      "reading kimun/k.clj:20" {"README.md" false "config.yaml" true}}
+                                     [by path]))
+        d (db/transact (db/empty-db) h
+                       [{:op :def-relation :relation "r" :doc "R"}
+                        {:op :assert :r "r" :a 'A :b 'B :at {:file "kimun/k.clj" :line 12}
+                         :how :observed :by "reading kimun/k.clj:10" :source {:path "README.md"}}
+                        {:op :assert :r "r" :a 'A :b 'B :at {:file "kimun/k.clj" :line 22}
+                         :how :observed :by "reading kimun/k.clj:20" :source {:path "config.yaml"}}])
+        p (first (:propositions d))
+        places (fn [q] (cons (:line (:at q)) (map :line (:also-at q))))]
+    (is (= [12 22] (places p)))
+    (is (= ["README.md" "config.yaml"] (map :path (:sources p))))
+    (testing "the second file goes: the place of its reader goes with it"
+      (let [q (first (:propositions (db/retract-source-files d ["config.yaml"] reads?)))]
+        (is (= [12] (places q)))
+        (is (= ["README.md"] (map :path (:sources q))))))
+    (testing "the first file goes: the proposition is said where the other reader says it, and by it"
+      (let [q (first (:propositions (db/retract-source-files d ["README.md"] reads?)))]
+        (is (= [22] (places q)))
+        (is (= "reading kimun/k.clj:20" (:by q)))
+        (is (= ["config.yaml"] (map :path (:sources q))))))
+    (testing "a reader nobody knows keeps its place, as without readers"
+      (is (= [12 22] (places (first (:propositions (db/retract-source-files d ["config.yaml"] (constantly nil)))))))
+      (is (= [12 22] (places (first (:propositions (db/retract-source-files d ["config.yaml"])))))))
+    (testing "both files go: nobody says it"
+      (is (empty? (:propositions (db/retract-source-files d ["config.yaml" "README.md"] reads?)))))))

@@ -136,8 +136,19 @@
       (doseq [said ["level 1 represents" "level 3 runs alike" "untested      no case runs in this version"
                     "DELEGATED means that today kimun sends the case to the reference implementation"
                     "language level          result        what happened, or what is missing"
-                    "Needs the plan node"]]
+                    "Missing first: "]]
         (is (str/includes? text said) said))
+      (testing "nothing is cut, and nothing sends the reader to a file or a plan he does not have"
+        ;; runs/agente-nuevo/2026-12-28-cuarta-corrida.md, 7
+        (is (not (str/includes? text "…")))
+        (is (not (re-find #"desk/|docs/|\.md\b|kimun\.[a-z-]+\.[a-z]|plan nodes?|\b[A-Z]\d\b(?!\])" text)))
+        (is (every? #(= (count (:needs %)) (count (:missing-first %))) rows))
+        (is (every? #(not (re-find #"^[A-Z]\d+$" %)) (mapcat :missing-first rows)) "each node of the plan is said in words")
+        (let [failed (first (filter #(= "failed" (:result %)) rows))]
+          (is failed)
+          (doseq [c (remove :ok (:checks failed))]
+            (is (str/includes? (str/replace text #"\s+" " ") (str/replace (str (:found c)) #"\s+" " "))
+                "what a failed check found is in the text, whole"))))
       (is (re-find #"(?m)^SHACL +3 runs alike +untested .*" text))
       (is (re-find #"(?m)^summary: \d+ passed · \d+ failed · \d+ cantTell · 1 inapplicable · 24 untested \(of 30 rows\)$" text)))
     (testing "the same from eval, and one language alone"
@@ -376,3 +387,199 @@
       (let [plan (get-in (run "eval" "(propagation-plan \"README.md\")") [:data :value])]
         (is (map? plan))
         (is (every? empty? (filter coll? (vals plan))))))))
+
+;; What kimun answers as text is read without a script, and a source that goes silent is
+;; a question it answers (runs/agente-nuevo/2026-12-28-cuarta-corrida.md).
+
+(defn- text-of
+  "What `--format text` prints for `argv`."
+  [& argv]
+  (let [{:keys [envelope fmt]} (run-in *p* (conj (vec argv) "--format" "text"))]
+    (is (= "text" fmt))
+    (is (true? (:ok envelope)) (pr-str (:error envelope)))
+    (out/emit envelope fmt)))
+
+(defn- oauth-id
+  "The id of «the API authenticates with OAuth in QA», which the third publication no longer says."
+  []
+  (:id (first (filter #(= "(despliegue/modo-de-autenticacion api-de-pagos OAuth)" (:statement %))
+                      (get-in (run "publications" "show" "2" "--context" "qa") [:data :statements])))))
+
+(deftest if-a-source-went-silent-what-would-still-be-backed
+  ;; question 11: «if the README stopped saying it, would it still hold?»
+  (let [id (fact-id)
+        before (git! *p* "status" "--short")
+        data (:data (run "declare" "without" "--path" "README.md"))
+        by-of (into {} (map (juxt :of identity)) (:facts data))
+        saml (by-of (str "prop:" id))]
+    (testing "the first screen and the help of the group name it, and say what it is not"
+      (is (re-find #"(?m)^  if a source went silent +`kimun declare without --path README.md`" surface/usage))
+      (doseq [text [surface/usage (surface/help ["declare"]) (surface/help ["declare" "without"])
+                    (get-in (run "help" "forms" "backing-without") [:data :usage])]]
+        (is (re-find #"count over the backings" text))
+        (is (re-find #"no rule" text))
+        (is (re-find #"tries no new statement|does not try a new statement" text)))
+      (is (str/includes? surface/usage "try a statement without writing it, inside a context")
+          "trying a statement without writing it is still not there"))
+    (testing "SAML in QA would still be backed by the configuration"
+      (is (= {:backed-by-it 2 :still-backed 2 :without-backing 0} (:summary data)))
+      (is (= :still-backed (:answer saml)))
+      (is (= "(despliegue/modo-de-autenticacion api-de-pagos SAML)" (:statement saml)))
+      (is (= "qa" (:context saml)))
+      (is (= [:firm :firm] ((juxt :state-now :state-without) saml)))
+      (is (= ["README.md"] (map :file (:silenced saml))))
+      (is (= [[7 7]] (map :lines (:silenced saml))))
+      (is (= ["config/qa.yaml"] (map :file (:remaining saml))))
+      (is (str/includes? (:text (first (:remaining saml))) "mode: saml"))
+      (is (= [2] (map (comp :n :since) (:remaining saml))) "and since which publication it says so"))
+    (testing "the other source, and one fact alone by its shortened id"
+      ;; a fact left without backing is the case of kimun.support.support-test: here every fact has two sources
+      (let [data (:data (run "declare" "without" "--path" "config/qa.yaml" "--proposition" (subs id 0 12)))]
+        (is (= [[(str "prop:" id) :still-backed]] (map (juxt :of :answer) (:facts data))))
+        (is (= ["README.md"] (map :file (:remaining (first (:facts data))))) "the README still says it")))
+    (testing "one part of the file, as an answer shows it"
+      (let [part (pr-str (:part (first (:silenced saml))))
+            data (:data (run "declare" "without" "--path" "README.md" "--part" part))]
+        (is (= [(str "prop:" id)] (map :of (:facts data))))
+        (is (= (:part (first (:silenced saml))) (get-in data [:source :part])))))
+    (testing "a file that backs nothing answers no fact, and says so"
+      (let [data (:data (run "declare" "without" "--path" "kimun/qa.clj"))]
+        (is (= [] (:facts data)))
+        (is (str/includes? (:report data) "no fact is backed by kimun/qa.clj"))))
+    (testing "the same from eval"
+      (let [value (get-in (run "eval" "(backing-without {:path \"README.md\"})") [:data :value])]
+        (is (= (map (juxt :of :answer) (:facts data)) (map (juxt :of :answer) (:facts value))))
+        (is (= (:summary data) (:summary value)))))
+    (testing "without a source it is a usage error"
+      (is (= 6 (envelope/exit-code (run "declare" "without"))))
+      (is (= 6 (envelope/exit-code (run "declare" "without" "--path" "README.md" "--part" "QA")))))
+    (testing "as text it says the answer in words, one block per fact"
+      (let [text (text-of "declare" "without" "--path" "README.md")]
+        (is (= text (:report data)))
+        (is (re-find #"(?m)^STILL BACKED +\(despliegue/modo-de-autenticacion api-de-pagos SAML\) \[qa\] [0-9a-f]{12}$" text))
+        (is (str/includes? text "it would still be backed by:\n    config/qa.yaml · whole file · lines 1-2"))
+        (is (str/includes? text "| La API usa SAML como modo de autenticación."))
+        (is (str/includes? text "it does\nnot say whether a statement is true or would be accepted"))))
+    (testing "and nothing of the project changed"
+      (is (= before (git! *p* "status" "--short"))))))
+
+(deftest the-answers-as-text-are-rows-not-maps
+  ;; the fourth run: «--format text are EDN maps in one line of thousands of characters»
+  (let [id (fact-id)
+        texts {"about --path" (text-of "declare" "about" "--path" "README.md")
+               "about NAME" (text-of "declare" "about" "api-de-pagos")
+               "about --proposition" (text-of "declare" "about" "--proposition" id)
+               "without" (text-of "declare" "without" "--path" "README.md")
+               "publications" (text-of "publications")
+               "show" (text-of "publications" "show" "2" "--context" "qa")
+               "diff" (text-of "publications" "diff" "1" "2")}]
+    (doseq [[what text] texts]
+      (testing what
+        (is (not (re-find #":since |:statement |:results |:backing |:publications |:proposition \"" text)) "no map of the data is printed")
+        (is (not (re-find #"[0-9a-f]{64}" (str/replace text (str "id          " id) ""))) "ids are shortened")
+        (is (every? #(< (count %) 260) (str/split-lines text)) "no line is the whole answer")))
+    (testing "one row per statement, with its context, the files it is read from and where it is declared"
+      (is (re-find #"(?m)^  [0-9a-f]{12}  qa +README.md, config/qa.yaml +kimun/qa.clj:18, kimun/qa.clj:25 +\(despliegue/modo-de-autenticacion api-de-pagos SAML\)$"
+                   (texts "about --path")))
+      (is (re-find #"(?m)^  [0-9a-f]{12}  qa +config/qa.yaml +kimun/qa.clj:25 +\(despliegue/modo-de-autenticacion api-de-pagos SAML\)$"
+                   (texts "show"))))
+    (testing "one row per backing: file, part, lines, how it stands, since when, and what it says"
+      (is (str/includes? (texts "about --proposition")
+                         "  README.md · API de pagos › QA › paragraph 1 · line 7 · found now, unchanged · said since publication 3 (commit "))
+      (is (str/includes? (texts "about --proposition") "      | La API usa SAML como modo de autenticación."))
+      (is (str/includes? (texts "about --proposition") "stands      firm: ")))
+    (testing "the publications and what changed between two"
+      (is (re-find #"(?m)^  2  \S+  [0-9a-f]{7}  [0-9a-f]{8}$" (texts "publications")))
+      (is (str/includes? (texts "diff") "files read whose content differs, which is what caused it: config/qa.yaml"))
+      (is (re-find #"(?m)^appeared \(2\) — said at 2, not at 1:$" (texts "diff")))
+      (is (re-find #"no longer read from config/qa.yaml" (texts "diff"))))
+    (testing "the text is the :report of the data, which keeps every key it had"
+      (let [data (:data (run "publications" "diff" "1" "2"))]
+        (is (= (texts "diff") (:report data)))
+        (is (every? #(contains? data %) [:root :from :to :files-changed :declarations-changed :summary :appeared :disappeared :changed])))
+      (let [data (:data (run "declare" "about" "--path" "README.md"))]
+        (is (= (texts "about --path") (:report data)))
+        (is (every? #(contains? data %) [:root :path :results :backing :files :summary]))))
+    (testing "the shortened id a text shows is one `about --proposition` takes"
+      (let [data (:data (run "declare" "about" "--proposition" (subs id 0 12)))]
+        (is (= id (:proposition data)))
+        (is (= 2 (count (:backing data)))))
+      (let [oauth (oauth-id)
+            data (:data (run "declare" "about" "--proposition" (subs oauth 0 12)))]
+        (is (= oauth (:proposition data)) "one no longer said too")
+        (is (= :not-said (get-in data [:certainty :state])))))))
+
+(deftest a-statement-no-longer-said-shows-what-backed-it-last
+  ;; the fourth run, 8: «a proposition no longer said gives backing: []»
+  (let [oauth (oauth-id)
+        data (:data (run "declare" "about" "--proposition" oauth))
+        then (:last-backing data)]
+    (is (= [] (:backing data)) "nothing backs it now")
+    (testing "at the second publication, the last one that said it, the README did"
+      (is (= 2 (get-in then [:publication :n])))
+      (is (= ["README.md"] (map :file (:backing then))))
+      (is (= [[["API de pagos" "QA"] {:type :paragraph :n 1}]] (map :part (:backing then))))
+      (is (= [[7 7]] (map :lines (:backing then))))
+      (is (= ["La API usa OAuth como modo de autenticación."] (map (comp str/trim :text) (:backing then)))
+          "the text of the file as it was then, not as it is now"))
+    (testing "at the first one, the configuration too"
+      (let [rows (get-in (run "eval" (str "(backing {:node \"prop:" oauth "\" :publication 1})")) [:data :value])]
+        (is (= #{"README.md" "config/qa.yaml"} (set (map :file rows))))
+        (is (some #(str/includes? (str (:text %)) "mode: oauth") rows))))
+    (testing "the same from eval"
+      (is (= (:backing then) (get-in (run "eval" (str "(backing {:node \"prop:" oauth "\" :publication 2})")) [:data :value]))))
+    (testing "and the text says it"
+      (let [text (text-of "declare" "about" "--proposition" oauth)]
+        (is (str/includes? text "stands      not said now: no source says it. That is not that it is false"))
+        (is (str/includes? text "what backed it at publication 2"))
+        (is (str/includes? text "  README.md · API de pagos › QA › paragraph 1 · line 7 · as the file was at publication 2"))
+        (is (str/includes? text "      | La API usa OAuth como modo de autenticación."))))
+    (testing "one that is said has no :last-backing"
+      (is (not (contains? (:data (run "declare" "about" "--proposition" (fact-id))) :last-backing))))))
+
+(deftest a-publication-does-not-list-a-reader-whose-source-was-lost
+  ;; the fourth run, 3: OAuth in QA at the second publication still listed the reader of config/qa.yaml
+  (let [oauth (first (filter #(= "(despliegue/modo-de-autenticacion api-de-pagos OAuth)" (:statement %))
+                             (get-in (run "publications" "show" "2" "--context" "qa") [:data :statements])))
+        changed (first (get-in (run "publications" "diff" "1" "2") [:data :changed]))]
+    (is (= ["README.md"] (:sources oauth)))
+    (is (= 1 (count (:declared-at oauth))) "only the reader of the README says it then")
+    (is (= (:id oauth) (:id changed)))
+    (is (= ["config/qa.yaml"] (:sources-lost changed)))
+    (is (= 1 (count (:declared-at-lost changed))) "and the diff says which place it lost")
+    (is (not= (:declared-at oauth) (:declared-at-lost changed)))))
+
+(deftest the-rdf-export-is-kept-in-a-file-with-one-command
+  ;; the fourth run, 6: «getting the TriG into a file takes a script»
+  (testing "as text the answer is the document alone"
+    (let [text (text-of "graph" "export" "--rdf" "trig" "--context" "qa")]
+      (is (str/starts-with? text "@prefix "))
+      (is (str/includes? text "GRAPH <urn:kimun:context:qa>"))
+      (is (not (str/includes? text "urn:kimun:context:produccion")))
+      (is (re-find #"<urn:kimun:term:api-de-pagos>\s+<urn:kimun:term:despliegue%2Fmodo-de-autenticacion> <urn:kimun:term:SAML>" text)
+          (subs text 0 (min 400 (count text))))
+      (is (= (count (str/split-lines text))
+             (count (str/split-lines (get-in (run "eval" "(export-rdf {:format :trig :contexts [\"qa\"]})") [:data :value :text]))))
+          "the document of (export-rdf), statement by statement")))
+  (testing "-o writes it inside the project"
+    (let [e (run "graph" "export" "--rdf" "turtle" "-o" "fuera.ttl")]
+      (is (true? (:ok e)) (pr-str (:error e)))
+      (is (= "fuera.ttl" (get-in e [:data :path])))
+      (is (str/starts-with? (slurp (str (fs/path *p* "fuera.ttl"))) "@prefix "))
+      (fs/delete (fs/path *p* "fuera.ttl"))))
+  (testing "another syntax is a usage error"
+    (is (= 6 (envelope/exit-code (run "graph" "export" "--rdf" "n3")))))
+  (testing "the first screen names it where one looks for an export"
+    (is (re-find #"(?m)^  export to a standard format +`kimun graph export --rdf trig --context C --format text`" surface/usage))))
+
+(deftest every-answer-with-lines-says-how-it-counts-them
+  ;; the fourth run, 4: the export says line=6,7 for what `declare about` calls :lines [7 7]
+  (let [id (fact-id)
+        export (get-in (run "eval" "(export-rdf {:format :trig :contexts [\"qa\"]})") [:data :value])]
+    (is (str/includes? (:text export) "line=6,7"))
+    (is (re-find #"from 0.*line=6,7.*\[7 7\]" (:lines-counted export)))
+    (doseq [data [(:data (run "declare" "about" "--proposition" id)) (:data (run "declare" "about" "--path" "README.md"))
+                  (:data (run "declare" "without" "--path" "README.md"))]]
+      (is (re-find #"from 1.*last one is included" (:lines-counted data))))
+    (is (re-find #"from 0" (get-in (run "declare" "anchors") [:data :lines-counted])))
+    (is (str/includes? (text-of "declare" "about" "--proposition" id) "lines counted from 1, the last one included"))))

@@ -45,7 +45,7 @@
         b (value dir "(export-rdf {:format :trig})")
         ttl (value dir "(export-rdf)")
         one (value dir "(export-rdf {:format \"trig\" :contexts [\"people\"]})")]
-    (is (= #{:format :text :triples :lost} (set (keys a))))
+    (is (= #{:format :text :triples :lost :lines-counted} (set (keys a))))
     (is (= (:text a) (:text b)))
     (is (= :trig (keyword (name (:format a)))))
     (is (str/includes? (:text a) "@prefix ex: <http://example.org/ns#> ."))

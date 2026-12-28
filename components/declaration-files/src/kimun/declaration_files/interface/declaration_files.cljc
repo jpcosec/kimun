@@ -1,6 +1,11 @@
 (ns kimun.declaration-files.interface.declaration-files
   "Public interface: delegates to the implementation of this component."
-  (:require [kimun.declaration-files.core :as impl]))
+  (:require [kimun.declaration-files.backing :as backing]
+            [kimun.declaration-files.core :as impl]))
+
+(defn about-backed "Delegates to `kimun.declaration-files.backing/about`; see the component interface." [& args] (apply backing/about args))
+
+(defn without "Delegates to `kimun.declaration-files.backing/without`; see the component interface." [& args] (apply backing/without args))
 
 (defn about "Delegates to `kimun.declaration-files.core/about`; see the component interface." [& args] (apply impl/about args))
 

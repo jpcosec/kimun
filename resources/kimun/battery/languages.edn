@@ -5,9 +5,27 @@
 ;; nodes of the plan (desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md) that
 ;; must exist first, and `:delegated` what kimun does today by sending the case to the
 ;; reference implementation, which does not count as running it.
+;; `:missing` says each node of `:needs` in words: whoever runs `kimun languages` has
+;; neither the plan nor this repository, so a `:why` names no file, no namespace and no
+;; node of them.
 ;; No result of a case is written here: a case answers only by running.
 {:plan "desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md"
  :design "docs/v2/drafts/bateria-lenguajes-formales.md"
+ :missing
+ {"B1" "each publication says who made it, why and with which batch (PROV), and that can be queried"
+  "C1" "a change is checked over the hypothetical state of the graph before it is published"
+  "D1" "a relation and a context are things of the graph one can state facts about"
+  "D4" "the hierarchy of contexts and its transport rules are data, and no inference crosses contexts without a rule that allows it"
+  "D5" "the alignments between terms (skos:exactMatch, bridges) are queried in the engine"
+  "E2" "the hierarchy and the rules of a vocabulary are rules of the engine (Datalog), kept as data"
+  "E3" "the part of SHACL and of OWL RL that compiles to Datalog, measured against pyshacl and owlrl"
+  "E4" "the queries of SPARQL translated to the engine, with SPARQL left as the language of exchange"
+  "E5" "a state machine (SCXML) runs over the database: its state is data and a transition is a transaction that says its cause"
+  "E6" "rules and operations written as statements of the graph (code as data)"
+  "G4" "a deduction keeps its premises and the rule used, and a fact may have several justifications"
+  "L3" "the cases of SHACL and of OWL RL of this battery, against pyshacl and owlrl"
+  "L5" "the case of SCXML of this battery: an example machine that must give the same trace"
+  "L8" "the case of SHRDLU of this battery: context, planning and action"}
  :levels
  [{:level 1 :name "represents"
    :question "is the whole case written as statements of the graph, nothing left out and nothing kept as opaque text?"}
@@ -31,7 +49,7 @@
    :levels {1 {:runs :skos/represents}
             2 {:runs :skos/conserves}
             3 {:result "untested"
-               :why "no case runs: what SKOS deduces (broaderTransitive, the inverse narrower, the symmetry of exactMatch) needs the rules of a vocabulary kept as data and applied by the engine. Today that closure is code written by hand (kimun.typing.members), and the integrity condition S27 (related is disjoint from broaderTransitive) is checked nowhere"
+               :why "no case runs: what SKOS deduces (broaderTransitive, the inverse narrower, the symmetry of exactMatch) needs the rules of a vocabulary kept as data and applied by the engine. Today that closure is code written by hand inside kimun, and the integrity condition of SKOS (related is disjoint from broaderTransitive) is checked nowhere"
                :needs ["E2" "D5"]}}}
   {:name "SPARQL"
    :tests "the algebra of queries: join, optional, alternative, filter, property paths, aggregates, negation and the graph as a variable"
@@ -50,7 +68,7 @@
    :oracle "pyshacl"
    :case-node "L3"
    :levels {1 {:result "untested"
-               :why "no case of this battery runs: kimun already writes shapes as statements (vocabulary vocab.sh) but the minimal case of the design is not written"
+               :why "no case of this battery runs: kimun already writes shapes as statements (vocabulary vocab.sh) but the case that would measure it is not written"
                :needs ["L3"]}
             2 {:result "untested"
                :why "no case runs: the round trip of the shapes graph and of the validation report is not written"
@@ -64,7 +82,7 @@
    :oracle "owlrl"
    :case-node "L3"
    :levels {1 {:result "untested"
-               :why "no case of this battery runs: kimun compiles the OWL vocabulary, but the minimal case of the design (axioms, also those that use lists) is not written"
+               :why "no case of this battery runs: kimun compiles the OWL vocabulary, but the case that would measure it (axioms, also those that use lists) is not written"
                :needs ["L3"]}
             2 {:result "untested"
                :why "no case runs: the round trip of the axioms and the open-world control are not written"
@@ -133,7 +151,7 @@
                :why "no case runs: the world, the actions with their preconditions and effects, and the state of the dialogue are not written as statements"
                :needs ["E5" "G4"]}
             2 {:result "untested"
-               :why "no case runs: there is no format to come back to; the design proposes inapplicable until a logical export exists, which is not decided"
+               :why "no case runs: there is no format to come back to; this level may be declared inapplicable until a logical export exists, which is not decided"
                :needs ["L8"]}
             3 {:result "untested"
                :why "no case runs: kimun has no dialogue and no planning: no search over chained hypothetical states, no action kept as a transaction with its cause, no answer «ambiguous, with candidates»"

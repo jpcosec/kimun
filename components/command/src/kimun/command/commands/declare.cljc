@@ -5,8 +5,8 @@
   (:require [clojure.string :as str]
             [kimun.command.args :as args]
             [kimun.envelope.interface :as env]
+            [kimun.out.interface.report :as report]
             [kimun.project-session.interface :as project-session]
-            [kimun.support.interface.support :as support]
             [kimun.declaration-files.interface.declaration-files :as ops]))
 
 (def spec
@@ -14,13 +14,14 @@
    `--to`, `--path`, `--by`, `--entry`, `--exact`, `--proposition`,
    `--declared-only`, `--check`, and `--require`."
   {:to {:ref "FILE" :desc "declare add/remove: declaration file under the project to append to or remove a form from"}
-   :path {:ref "PATH" :desc "declare about: project file path relative to working directory"}
+   :path {:ref "PATH" :desc "declare about: project file path relative to working directory; declare without: the file that goes silent, relative to the project root"}
+   :part {:ref "EDN" :desc "declare without: only one part of the file, written as an answer shows it under :part, e.g. '[[\"Title\" \"Section\"] {:type :paragraph, :n 1}]'"}
    :context {:ref "NAME" :desc "declare add: create the file given by --to with (ns NAME) when it does not exist; check: the context whose shapes judge the facts; publications show/diff: only the statements of this context"}
    :require {:ref "NS" :desc "declare add: a context the new file requires, vocab.X under the alias X (with --context; repeatable)" :coerce [:string]}
    :by {:ref "NAME" :desc "declare add: the author the form is signed with (default: $KIMUN_AUTHOR, else git config user.name, else kimun-<entry>)"}
    :entry {:ref "NAME" :desc "declare add: the entry writing (cli, mcp…); names the last-resort author kimun-NAME (default cli)"}
    :exact {:desc "declare about: only the term itself, not the more specific ones (UI.view.dashboard under UI.view)" :coerce :boolean}
-   :proposition {:ref "ID" :desc "declare about: inspect a proposition by canonical ID and propositions referencing it"}
+   :proposition {:ref "ID" :desc "declare about: inspect a proposition by its ID (whole, or its first 6 characters or more) and the propositions referencing it; declare without: only that one"}
    :declared-only {:desc "declare read: do not run the readers of (reading …); only what the declarations say" :coerce :boolean}
    :check {:desc "declare generate: do not write; say which generated files differ from what their recipe gives today (exit 3 if any)" :coerce :boolean}})
 
@@ -55,9 +56,9 @@
               body))))
 
 (defn anchors-of
-  "`declare anchors`: see `kimun.declaration-files.core/anchors`."
+  "`declare anchors`: see `kimun.declaration-files.core/anchors`; `:lines-counted` says how its `:lines` count."
   [files opts ctx]
-  (answer "declare anchors" (ops/anchors files opts ctx)))
+  (answer "declare anchors" (assoc-in (ops/anchors files opts ctx) [:data :lines-counted] report/anchor-lines-counted)))
 
 (defn add-form
   "`declare add`: see `kimun.declaration-files.core/add-form!`."
@@ -75,39 +76,15 @@
   (answer "declare terms" (ops/terms files opts ctx)))
 
 (defn about-of
-  "`declare about`: see `kimun.declaration-files.core/about`. Of the whole project,
-   `--proposition ID` also answers `:certainty`, the SDK `(certainty \"prop:ID\")` (how it
-   stands and since which publication it is said, or where it stopped), and `:backing`,
-   `(backing {:node \"prop:ID\"})`: each support with its file, part, lines, text and the
-   publication since which it is said; `--path PATH` answers `:backing` with the ones in
-   that file. The forms run in a read-only session in memory and the publications are
-   read from the database the project already has (`project-session/statement-history`):
-   this command writes nothing, so without a database there is no `:since`."
-  [argv opts {:keys [cwd] :as ctx}]
-  (let [{:keys [data] :as said} (ops/about argv opts ctx)
-        whole? (empty? (:files data))
-        id (:proposition data)
-        said (cond
-               (and whole? id)
-               (let [node (str "prop:" id)
-                     [c ss] (project-session/eval-ro (:sdk opts) cwd (list 'certainty node) (list 'backing {:node node}))
-                     h (project-session/statement-history cwd (cons id (map :proposition ss)))
-                     c (cond
-                         (nil? h) c
-                         (= :not-said (:state c)) (support/unsaid (:ref c) id h)
-                         c (support/dated-certainty c id (into {} (map (juxt :ref :proposition)) ss) h))]
-                 (update said :data #(cond-> (assoc % :backing (support/dated-supports ss (or h {})))
-                                       c (assoc :certainty c))))
+  "`declare about`: see `kimun.declaration-files.backing/about`, which adds to the answer of
+   `kimun.declaration-files.core/about` what backs it, how it stands and its text (`:report`)."
+  [argv opts ctx]
+  (answer "declare about" (ops/about-backed argv opts ctx)))
 
-               (and whole? (:path data))
-               (let [[ss] (project-session/eval-ro (:sdk opts) cwd (list 'backing {:path (:path data)}))
-                     h (project-session/statement-history cwd (map :proposition ss))]
-                 (update said :data assoc :backing (support/dated-supports ss (or h {}))))
-
-               :else said)]
-    (when (and (:path data) (empty? (:results data)))
-      (env/notice! (str "nothing in the declarations of " (:root data) " names or reaches " (:path data))))
-    (answer "declare about" said)))
+(defn without-of
+  "`declare without --path PATH [--part EDN] [--proposition ID]`: see `kimun.declaration-files.backing/without`."
+  [argv opts ctx]
+  (answer "declare without" (ops/without argv opts ctx)))
 
 (defn members-of
   "`declare members`: see `kimun.declaration-files.core/members`."
@@ -137,7 +114,7 @@
 (def commands
   "Subcommand name → command fn `(fn [args opts ctx] envelope)`."
   {"read" read-files "anchors" anchors-of "add" add-form "remove" remove-form
-   "terms" terms-of "about" about-of "members" members-of "generate" generate-of "preview" preview-of})
+   "terms" terms-of "about" about-of "without" without-of "members" members-of "generate" generate-of "preview" preview-of})
 
 (defn dispatch
   "Runs subcommand `sub` of the `declare` group. `args` are the tokens after
@@ -145,4 +122,4 @@
   [sub args opts ctx]
   (if-let [f (get commands sub)]
     (f (vec args) opts ctx)
-    (args/usage! "declare" sub (str "unknown `declare` command: " (or sub "(none)") "; known: read, anchors, add, remove, terms, about, members, generate, preview") {})))
+    (args/usage! "declare" sub (str "unknown `declare` command: " (or sub "(none)") "; known: read, anchors, add, remove, terms, about, without, members, generate, preview") {})))

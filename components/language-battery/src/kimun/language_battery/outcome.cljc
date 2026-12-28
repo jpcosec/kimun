@@ -26,15 +26,15 @@
     (merge {:id id :says says} answer)))
 
 (defn- short
-  "`text` in one line of at most `n` characters."
+  "`text` in one line, of at most `n` characters when `n` is given."
   [text n]
   (let [line (str/replace (str text) #"\s+" " ")]
-    (if (< n (count line)) (str (subs line 0 (- n 1)) "…") line)))
+    (if (and n (< n (count line))) (str (subs line 0 (- n 1)) "…") line)))
 
-(defn of-checks
-  "`{:result :why}` of a level from its `checks`: «failed» when one did not hold, else
-   «cantTell» when one could not be made (or there is none), else «passed»."
-  [checks]
+(defn- answer
+  "`{:result :why}` of a level from its `checks`, what each one found cut at `found` and
+   `unmade` characters (nil: whole)."
+  [checks found-limit unmade-limit]
   (let [failed (filter #(false? (:ok %)) checks)
         unmade (filter #(nil? (:ok %)) checks)
         n (count checks)]
@@ -43,14 +43,26 @@
       {:result "failed"
        :why (str (count failed) " of " n " checks did not hold"
                  (when (seq unmade) (str ", " (count unmade) " could not be made"))
-                 ": " (str/join " · " (map #(str "[" (:id %) "] " (short (:found %) 120)) failed)))}
+                 ": " (str/join " · " (map #(str "[" (:id %) "] " (short (:found %) found-limit)) failed)))}
 
       (or (seq unmade) (zero? n))
       {:result "cantTell"
        :why (if (zero? n)
               "the case made no check"
-              (str (count unmade) " of " n " checks could not be made: " (short (:could-not-run (first unmade)) 220)))}
+              (str (count unmade) " of " n " checks could not be made: " (short (:could-not-run (first unmade)) unmade-limit)))}
 
       :else
       {:result "passed"
        :why (str "all " n " checks held in this run, against " (str/join ", " (distinct (map :oracle checks))))})))
+
+(defn of-checks
+  "`{:result :why}` of a level from its `checks`: «failed» when one did not hold, else
+   «cantTell» when one could not be made (or there is none), else «passed». `:why` is one
+   line for a table of data: what each failed check found is cut at 120 characters."
+  [checks]
+  (answer checks 120 220))
+
+(defn whole-why
+  "The `:why` of `of-checks` with nothing cut: what a text that is read says."
+  [checks]
+  (:why (answer checks nil nil)))

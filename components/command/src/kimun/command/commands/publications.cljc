@@ -7,6 +7,7 @@
   (:require [clojure.string :as str]
             [kimun.command.args :as cli-args]
             [kimun.envelope.interface :as env]
+            [kimun.out.interface.report :as report]
             [kimun.project-session.interface :as project-session]
             [kimun.session.interface.session :as session]))
 
@@ -41,14 +42,14 @@
 
 (defn list-cmd
   "`publications [list]`: every publication of the project, oldest first, `{:n :at
-   :commit :batch}` each."
+   :commit :batch}` each, and `:report`, the answer as text (`kimun.out.report`)."
   [args opts {:keys [cwd]}]
   (when (seq args)
     (usage! "list" "takes no arguments" {:args (vec args)}))
   (let [{:keys [root value warnings]} (asked opts cwd '(publications))]
     (env/ok "publications list"
             {:warnings warnings
-             :data {:root root :count (count value) :publications value}})))
+             :data (report/reported report/publications-list [:root root :count (count value) :publications value])})))
 
 (defn show-cmd
   "`publications show PUB [--context C] [--about NAME]`: the statements of the project
@@ -62,16 +63,16 @@
         {:keys [publication statements contexts]} value]
     (env/ok "publications show"
             {:warnings warnings
-             :data (apply array-map
-                          (concat [:root root
-                                   :publication publication]
-                                  (if (seq filters)
-                                    [:filter filters]
-                                    [:showing (str "only the statements read from project files; "
-                                                   "--context C shows every statement of a context and --about NAME the ones naming a term, a relation or a file")])
-                                  [:count (count statements)
-                                   :statements statements
-                                   :contexts contexts]))})))
+             :data (report/reported report/publication-show
+                             (concat [:root root
+                                      :publication publication]
+                                     (if (seq filters)
+                                       [:filter filters]
+                                       [:showing (str "only the statements read from project files; "
+                                                      "--context C shows every statement of a context and --about NAME the ones naming a term, a relation or a file")])
+                                     [:count (count statements)
+                                      :statements statements
+                                      :contexts contexts]))})))
 
 (defn diff-cmd
   "`publications diff FROM TO [--context C] [--about NAME]`: the statements that
@@ -86,19 +87,19 @@
     (env/ok "publications diff"
             {:warnings warnings
              ;; in the order it is read: between which two, why, how much, what
-             :data (apply array-map
-                          (concat [:root root
-                                   :from (:from value)
-                                   :to (:to value)]
-                                  (when (seq filters) [:filter filters])
-                                  [:files-changed (:files-changed value)
-                                   :declarations-changed (:declarations-changed value)
-                                   :summary (array-map :appeared (count (:appeared value))
-                                                       :disappeared (count (:disappeared value))
-                                                       :changed (count (:changed value)))
-                                   :appeared (:appeared value)
-                                   :disappeared (:disappeared value)
-                                   :changed (:changed value)]))})))
+             :data (report/reported report/publication-diff
+                             (concat [:root root
+                                      :from (:from value)
+                                      :to (:to value)]
+                                     (when (seq filters) [:filter filters])
+                                     [:files-changed (:files-changed value)
+                                      :declarations-changed (:declarations-changed value)
+                                      :summary (array-map :appeared (count (:appeared value))
+                                                          :disappeared (count (:disappeared value))
+                                                          :changed (count (:changed value)))
+                                      :appeared (:appeared value)
+                                      :disappeared (:disappeared value)
+                                      :changed (:changed value)]))})))
 
 (def spec
   "Options of the `publications` group."

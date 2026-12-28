@@ -9,7 +9,6 @@
             [kimun.host.interface :as host]
             [kimun.kernel.interface.ref :as ref]
             [kimun.languages.interface.languages :as languages]
-            [kimun.rdf.interface.turtle :as rdf]
             [kimun.session.interface.session :as session]
             [kimun.source-reading.interface.project :as project]
             [kimun.support.interface.support :as support]
@@ -27,47 +26,6 @@
       (update :nodes (fn [nodes]
                        (mapv (fn [n] (cond-> n (get cert (:id n)) (assoc :certainty (get cert (:id n)))))
                              nodes)))))
-
-(def ^:private text-limit
-  "The characters of the text of a support an answer carries."
-  2000)
-
-(defn- found-now?
-  "True when the anchor row `row` places its part in the file as it is now."
-  [row]
-  (not= :missing (support/anchor-status (:status row))))
-
-(defn- support-rows
-  "The anchor `rows` Sostén measures (`project/support-input`) as supports told down to
-   the source: `{:of :file :part :lines :text :status :ref :proposition :declared-at}`
-   each, in their order. The text and the lines of a part are the ones the RDF export
-   gives (`kimun.rdf.turtle/resolved-anchors`), the lines counted from 1 with the last
-   one included; a whole file is all its lines."
-  [rows read-now]
-  (let [texts (into {} (for [path (distinct (keep (comp :path :anchor) (filter found-now? rows)))
-                             :let [t (read-now path)]
-                             :when t]
-                         [path t]))
-        ;; the export places what resolves now; a row found now and changed against the
-        ;; commit is placed too
-        placed (rdf/resolved-anchors (map #(cond-> % (found-now? %) (assoc :status :resolved)) rows) texts)
-        cut (fn [m text]
-              (let [text (str/trim-newline text)]
-                (if (< text-limit (count text))
-                  (assoc m :text (subs text 0 text-limit) :text-cut true)
-                  (assoc m :text text))))]
-    (vec (for [{r :ref :keys [anchor kind other-ref proposition declared-at status pending] :as row} rows
-               :when other-ref
-               :let [whole (when (and (= :file kind) (found-now? row)) (get texts (:path anchor)))
-                     {:keys [lines exact]} (get placed r)]]
-           (cond-> (array-map :of other-ref :file (:path anchor) :part (vec (:locator anchor)))
-             lines (assoc :lines [(inc (first lines)) (max (inc (first lines)) (second lines))])
-             exact (cut exact)
-             (seq whole) (-> (assoc :lines [1 (count (str/split-lines whole))]) (cut whole))
-             true (assoc :status (support/anchor-status status))
-             pending (assoc :pending true)
-             true (assoc :ref r :proposition proposition)
-             declared-at (assoc :declared-at declared-at))))))
 
 (defn- said-since
   "`{proposition-id history}` (`kimun.graph-store.interface/statement-history`) of
@@ -122,11 +80,17 @@
     :doc "How firmly each node stands on its anchors, calculated now and never stored (principle 7). The supports of a node are the at: anchors joined to it by a proposition in either direction, each :missing when it is not found now, else :changed or :resolved against the stored fingerprint: the commit of stores seen (.kimun/seen.edn), else HEAD (no comparison outside a git repository). A re-anchored support found now but different from that commit is :pending (mark it seen with stores seen, or commit). Without arguments {ref -> :firm|:moved|:loose} for every node with supports (:firm all resolved, :moved some resolved and some not, :loose none resolved); a node without supports is absent. With ref {:ref :state :supports [{:ref :status :pending?}]} plus :pending true when it is not firm only because of pending supports, or nil when it has no supports. A statement (prop:ID) also has :statement, :said-since and, in each support, :since: the publication since which the project says it without interruption, {:n :at :commit :batch}. They need the database of the project: a session in memory (--memory) has none of them. A prop:ID the project does not say now is never nil: {:ref :state :not-said :statement :said-since :last-said :stopped-at :history} when a publication said it, :stopped-at the first publication that no longer did and :history one entry per publication where it began, stopped or changed the files it is read from ({:publication :said :sources}); {:ref :state :never-said} when no publication of the database said it (they start when the database was made); {:ref :state :not-said :history :unavailable} in memory. Not said means that no source says it now, not that it is false. The file, part, lines and text of each support: (backing {:node ref})."
     :example "(certainty \"Decision\")"}
    {:name "backing"
-    :signature "(backing) | (backing {:node ref}) | (backing {:path p})"
+    :signature "(backing) | (backing {:node ref}) | (backing {:path p}) | (backing {:node ref :publication pub})"
     :category "support"
     :read-only true
-    :doc "What backs each node, down to the source: one row per at: anchor joined to a node by a standing proposition, [{:of :file :part :lines :text :status :since :ref :proposition :declared-at}]. :of is the node backed (a term, or prop:ID for a statement), :file and :part the file and the part of it ([] is the whole file), :lines its first and last line counted from 1 and :text what those lines say now (both absent when the part is not found now; a :text longer than 2000 characters is cut and says :text-cut true), :status as in certainty (:resolved, :changed, :missing), :since the publication since which the project says it without interruption ({:n :at :commit :batch}: the first time kimun read it so, and the commit git was at; absent in a session without database, --memory), :proposition the id of the statement that joins them and :declared-at where a declaration says it. :node keeps the supports of one node, :path those in one file. Why a statement holds in one answer: (backing {:node \"prop:ID\"})."
+    :doc "What backs each node, down to the source: one row per at: anchor joined to a node by a standing proposition, [{:of :file :part :lines :text :status :since :ref :proposition :declared-at}]. :of is the node backed (a term, or prop:ID for a statement), :file and :part the file and the part of it ([] is the whole file), :lines its first and last line counted from 1 and :text what those lines say now (both absent when the part is not found now; a :text longer than 2000 characters is cut and says :text-cut true), :status as in certainty (:resolved, :changed, :missing), :since the publication since which the project says it without interruption ({:n :at :commit :batch}: the first time kimun read it so, and the commit git was at; absent in a session without database, --memory), :proposition the id of the statement that joins them and :declared-at where a declaration says it. :node keeps the supports of one node, :path those in one file. Why a statement holds in one answer: (backing {:node \"prop:ID\"}). With :publication (its number, its batch or the start of its commit, as in publication) the answer is what backed the node THEN, for a statement the project no longer says: the rows are those of the propositions that publication held, and :lines and :text are read from each file as it was at the commit of that publication, never from the files as they are now (without a commit a row has only :file and :part, :status :missing); those rows have no :since, and it needs the database of the project. What would be left if a source stopped saying it: (backing-without {:path p})."
     :example "(backing {:path \"README.md\"})"}
+   {:name "backing-without"
+    :signature "(backing-without {:path p}) | (backing-without {:path p :part locator}) | (backing-without {:path p :node ref})"
+    :category "support"
+    :read-only true
+    :doc "If a source stopped saying it: which of the nodes it backs would be left without backing and which would still be backed, and by which other source. :path is the file that goes silent and :part one part of it (the :part a row of backing shows; without it, the whole file with every part); :node keeps one node (prop:ID for a statement). It is a count over the backings kimun already knows, the rows of (backing): the ones of that source are taken away and the certainty of each node is measured again over the ones left. Nothing is read again, nothing is written, no rule (shape) runs and nothing here says whether a statement is true or would be accepted: it does not try a new statement. Returns {:source {:path :part?} :facts [{:of :statement :context :answer :state-now :state-without :silenced [row] :remaining [row]}] :summary {:backed-by-it n :still-backed n :without-backing n} :counted text}: :answer is :still-backed when a support from another source is left (:remaining, each row as in backing: its file, part, lines, text, status) and :without-backing when none is; :state-now and :state-without are the certainty with every support and with the ones left (:firm, :moved, :loose; absent when none is left); :silenced are the supports that source gives now. A node the source does not back is not in :facts; a source that backs nothing answers :facts []."
+    :example "(backing-without {:path \"README.md\"})"}
    {:name "consequences"
     :signature "(consequences) | (consequences ref)"
     :category "support"
@@ -180,19 +144,65 @@
                    (certainty-of ps rows node (session/box-store session-box)))))
 
        'backing
-       (let [told (fn [{:keys [node path]}]
-                    (let [[_ rows] (support-input)
-                          of (when (some? node) (ref/render (ref/parse (str node))))
-                          norm (when (and (string? path) (not (str/blank? path))) (authoring/normalize-rel-path path))
-                          rows (cond->> (filter :other-ref rows)
-                                 of (filter #(= of (:other-ref %)))
-                                 norm (filter #(= norm (authoring/normalize-rel-path (get-in % [:anchor :path])))))]
-                      (support/dated-supports
-                       (support-rows rows read-now)
-                       (said-since (session/box-store session-box) (set (map :proposition rows))))))]
+       (let [dated (fn [told ids]
+                     (support/dated-supports told (said-since (session/box-store session-box) (set ids))))
+             then (fn [node pub]
+                    (let [store (or (session/box-store session-box)
+                                    (err/raise :publication/no-database
+                                               (str "what backed a node at a publication is read from the database of the project, and this session keeps none: "
+                                                    "it runs in memory (`--memory`, `--no-reading`, or another process holds the database)")
+                                               {}))
+                          {:keys [publication propositions]} (graph-store/propositions-at store pub)]
+                      (project/backing-at root propositions node (:commit publication))))
+             told (fn [{:keys [node path publication]}]
+                    (if (some? publication)
+                      (then (or node (err/raise :support/bad-node "(backing {:publication pub}) needs the node it is asked of: {:node \"prop:ID\" :publication pub}" {}))
+                            publication)
+                      (let [[_ rows] (support-input)
+                            of (when (some? node) (ref/render (ref/parse (str node))))
+                            norm (when (and (string? path) (not (str/blank? path))) (authoring/normalize-rel-path path))
+                            rows (cond->> (filter :other-ref rows)
+                                   of (filter #(= of (:other-ref %)))
+                                   norm (filter #(= norm (authoring/normalize-rel-path (get-in % [:anchor :path])))))]
+                        (dated (project/told-supports rows read-now) (map :proposition rows)))))]
          (fn
            ([] (told {}))
            ([opts] (told (or opts {})))))
+
+       'backing-without
+       (fn [opts]
+         (let [{:keys [path part node]} (when (map? opts) opts)
+               _ (when-not (and (string? path) (not (str/blank? path)))
+                   (err/raise :support/no-source
+                              "(backing-without {:path p}) needs the file that goes silent: {:path \"README.md\"}, with :part to name one part of it"
+                              {:given opts}))
+               norm (authoring/normalize-rel-path path)
+               part (when (some? part) (vec part))
+               [ps rows] (support-input)
+               told (project/told-supports (filter :other-ref rows) read-now)
+               of (when (some? node) (ref/render (ref/parse (str node))))
+               silent? (fn [row] (and (= norm (authoring/normalize-rel-path (:file row)))
+                                      (or (nil? part) (= part (:part row)))))
+               history (said-since (session/box-store session-box) (set (map :proposition told)))
+               told (support/dated-supports told history)
+               facts (cond->> (support/without told silent?)
+                       of (filter #(= of (:of %))))
+               said (into {} (map (juxt :id identity)) (graph-store/told-statements ps))
+               facts (mapv (fn [{node :of :as fact}]
+                             (let [st (some->> (proposition-id node) (get said))]
+                               ;; in the order it is read
+                               (merge (array-map :of node)
+                                      (when st (select-keys st [:statement :context]))
+                                      (dissoc fact :of))))
+                           facts)]
+           (array-map
+            :source (cond-> {:path norm} part (assoc :part part))
+            :summary (array-map :backed-by-it (count facts)
+                                :still-backed (count (filter #(= :still-backed (:answer %)) facts))
+                                :without-backing (count (filter #(= :without-backing (:answer %)) facts)))
+            :facts facts
+            :counted (str "a count over the backings kimun knows now: the supports of this source are left out and what is left is counted. "
+                          "Nothing was read again or written, no rule ran, and it does not say whether a statement is true or would be accepted"))))
 
        'consequences
        (fn

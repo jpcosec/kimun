@@ -2,7 +2,8 @@
   "The answer of the battery as a text someone who does not know kimun can read: what is
    measured, the table (language, level, result, what happened or what is missing), and
    under it every check of the rows that ran."
-  (:require [clojure.string :as str]))
+  (:require [clojure.string :as str]
+            [kimun.language-battery.outcome :as outcome]))
 
 (defn- pad
   "`s` followed by spaces up to `n` characters."
@@ -21,10 +22,15 @@
       (if (seq line) (conj lines line) lines))))
 
 (defn- what
-  "What the last column says of `row`: what happened, what is delegated and what is missing."
-  [{:keys [why needs delegated]}]
-  (str why
-       (when (seq needs) (str ". Needs the plan node" (when (< 1 (count needs)) "s") " " (str/join ", " needs)))
+  "What the last column says of `row`: what happened, whole (what a check found is not
+   cut), what must exist first, in words, and what is delegated."
+  [{:keys [why checks missing-first delegated]}]
+  (str (if (seq checks) (outcome/whole-why checks) why)
+       (when (seq missing-first)
+         (str ". Missing first: "
+              (if (= 1 (count missing-first))
+                (first missing-first)
+                (str/join "; " (map-indexed (fn [i m] (str "(" (inc i) ") " m)) missing-first)))))
        (when delegated (str ". DELEGATED today: " delegated))))
 
 (defn- table
@@ -59,7 +65,7 @@
 
 (defn text
   "The text of `answer` (of `kimun.language-battery.core/run`)."
-  [{:keys [levels oracles rows summary design plan]}]
+  [{:keys [levels oracles rows summary]}]
   (str/join
    "\n"
    (concat
@@ -76,7 +82,7 @@
      "  failed        a check did not hold; the row says which and the difference"
      "  cantTell      the case could not run here (a reference implementation or the engine is missing)"
      "  inapplicable  the level does not apply to the language"
-     "  untested      no case runs in this version: the row says why and which node of the plan must exist first"
+     "  untested      no case runs in this version: the row says why and what must exist first"
      "DELEGATED means that today kimun sends the case to the reference implementation and returns its answer."
      "That is not running it: it never counts as passed, and the row says so."
      ""
@@ -93,7 +99,6 @@
       (cons "" (cons "the checks of the rows that ran (ok: it held · FAILED: it did not · NOT RUN: it could not be made):"
                      (checks rows))))
     [""
-     (str "The reason of an untested row is the one of the design (" design "), which read the code and did not run it.")
-     (str "Plan nodes (L2, E3, …) are those of " plan " in the repository of kimun.")
+     "The reason of an untested row was written by reading the code of kimun, not by running a case: nothing measured it."
      "The same as data, with both answers of every check: `kimun languages --format json` · in eval: (language-battery)"
      "One language: `kimun languages SPARQL`"])))

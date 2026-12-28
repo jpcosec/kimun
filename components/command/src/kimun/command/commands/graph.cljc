@@ -158,29 +158,52 @@
         rel (relation! "roots" opts [] "the relation whose tops are asked for")]
     (env/ok "graph roots" {:data (traversal/roots (:sdk opts) cwd rel)})))
 
+(defn- rdf-export
+  "`graph export --rdf trig|turtle [--context C] [-o FILE]`: the project as an RDF document,
+   the SDK `(export-rdf {:format :contexts})`. Without `-o` the answer is the document, a
+   string that `--format text` prints alone; with it, where it was written under the root."
+  [opts cwd]
+  (let [syntax (str/lower-case (str/trim (str (:rdf opts))))
+        _ (when-not (#{"trig" "turtle"} syntax)
+            (cli-args/usage! "graph" "export" (str "`graph export --rdf` takes trig or turtle, got " (pr-str (:rdf opts))) {:rdf (:rdf opts)}))
+        contexts (some->> (:context opts) str (#(str/split % #",")) (map str/trim) (remove str/blank?) vec)
+        [value] (project-session/eval-ro (:sdk opts) cwd (list 'export-rdf (cond-> {:format (keyword syntax)} (seq contexts) (assoc :contexts contexts))))
+        out-file (or (:output opts) (:out opts))]
+    (cond
+      (nil? out-file) (env/ok "graph export" {:data (:text value)})
+      (str/blank? (str out-file)) (cli-args/usage! "graph" "export" "`graph export -o FILE` needs a path, not an empty one" {})
+      :else (env/ok "graph export"
+                    {:data (cond-> (array-map :path (project-files/write-project-file! cwd (str/trim out-file) (:text value))
+                                              :format (:format value))
+                             (seq contexts) (assoc :contexts contexts)
+                             true (assoc :triples (:triples value) :lost (count (:lost value)) :lines-counted (:lines-counted value)))}))))
+
 (defn export-cmd
   "`graph export [-o FILE] [--relation R]`: the whole graph as the portable node-link map
    (`{\"directed\" \"multigraph\" \"graph\" \"nodes\" \"links\"}`), the shape a graph UI
-   consumes; `-o FILE` writes it under the project root instead of answering with it."
+   consumes; `-o FILE` writes it under the project root instead of answering with it.
+   `--rdf trig|turtle [--context C]` exports it as an RDF document instead (`rdf-export`)."
   [args opts {:keys [cwd]}]
   (no-args! "export" args)
-  (let [o (checked (dissoc (opts-> opts) :kind :limit) opts cwd [])
-        [nl] (project-session/eval-ro (:sdk opts) cwd (if (seq o) (list 'graph-node-link o) '(graph-node-link)))
-        out-file (or (:output opts) (:out opts))
-        _ (when (and (some? out-file) (str/blank? (str out-file)))
-            (cli-args/usage! "graph" "export" "`graph export -o FILE` needs a path, not an empty one" {}))]
-    (if (some? out-file)
-      ;; the written file stays inside the project, as every file this CLI writes: `..`, an
-      ;; absolute path or `.git`/`.kimun` are `path/forbidden`, not a place to write (2026-12-14).
-      (let [rel (project-files/write-project-file! cwd (str/trim out-file) (json/generate-string nl))]
+  (if (contains? opts :rdf)
+    (rdf-export opts cwd)
+    (let [o (checked (dissoc (opts-> opts) :kind :limit) opts cwd [])
+          [nl] (project-session/eval-ro (:sdk opts) cwd (if (seq o) (list 'graph-node-link o) '(graph-node-link)))
+          out-file (or (:output opts) (:out opts))
+          _ (when (and (some? out-file) (str/blank? (str out-file)))
+              (cli-args/usage! "graph" "export" "`graph export -o FILE` needs a path, not an empty one" {}))]
+      (if (some? out-file)
+        ;; the written file stays inside the project, as every file this CLI writes: `..`, an
+        ;; absolute path or `.git`/`.kimun` are `path/forbidden`, not a place to write (2026-12-14).
+        (let [rel (project-files/write-project-file! cwd (str/trim out-file) (json/generate-string nl))]
+          (env/ok "graph export"
+                  {:data {:path rel
+                          :nodes (count (get nl "nodes"))
+                          :links (count (get nl "links"))}}))
         (env/ok "graph export"
-                {:data {:path rel
-                        :nodes (count (get nl "nodes"))
-                        :links (count (get nl "links"))}}))
-      (env/ok "graph export"
-              {:data {:nodes (get nl "nodes")
-                      :links (get nl "links")
-                      :graph (dissoc nl "nodes" "links")}}))))
+                {:data {:nodes (get nl "nodes")
+                        :links (get nl "links")
+                        :graph (dissoc nl "nodes" "links")}})))))
 
 (defn find-cmd
   "`graph find TEXT [--kind K] [--limit N]`: the nodes whose ID or label holds TEXT, case
@@ -252,7 +275,8 @@
   "Option of the `graph` command group that no other group owns; `--kind` and
    `--limit` are the shared options of `kimun.surface.specs`."
   {:relation {:ref "R" :desc "Only this relation, as its context writes it (graph data, graph cycles)"}
-   :directed  {:desc "Follow the graph directed (graph path)" :coerce :boolean}})
+   :directed  {:desc "Follow the graph directed (graph path)" :coerce :boolean}
+   :rdf       {:ref "SYNTAX" :desc "graph export: the project as an RDF document, trig or turtle, instead of the node-link map (--context C keeps those contexts)"}})
 
 (def commands
   "Subcommand name -> command fn `(fn [args opts ctx] envelope)`."

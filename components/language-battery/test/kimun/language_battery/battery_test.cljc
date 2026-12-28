@@ -69,7 +69,9 @@
             (is (= "inapplicable" (:result r)))
             (do (is (= "untested" (:result r)) (pr-str r))
                 (is (seq (:needs r)) (pr-str r))
-                (is (every? #(re-matches #"[A-Z]\d+" %) (:needs r)))))))
+                (is (every? #(re-matches #"[A-Z]\d+" %) (:needs r)))
+                (is (= (count (:needs r)) (count (:missing-first r))) (pr-str r))
+                (is (every? #(str/includes? % " ") (:missing-first r)) "each node is said in words")))))
       (testing "what kimun does by sending the case to the oracle is said, and is never passed"
         (is (= #{["SPARQL" 3] ["SHACL" 3] ["OWL RL" 3]}
                (set (map (juxt :language :level) (filter :delegated rows)))))
@@ -85,7 +87,7 @@
       (testing "the text reads alone"
         (let [text (battery/text answer)]
           (doseq [said ["level 1 represents" "level 2 conserves" "level 3 runs alike" "passed " "untested "
-                        "DELEGATED today: " "Needs the plan node" "reference implementations in this run: rdflib "
+                        "DELEGATED today: " "Missing first: " "reference implementations in this run: rdflib "
                         "summary: " "RDF · level 1 represents · failed" "SKOS · level 2 conserves · passed"]]
             (is (str/includes? text said) said))
           (doseq [language (battery/language-names)]
