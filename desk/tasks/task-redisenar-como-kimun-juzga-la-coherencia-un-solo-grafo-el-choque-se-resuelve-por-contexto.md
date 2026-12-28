@@ -1,21 +1,25 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T17:30:03Z'
+  at: '2026-12-28T17:56:35Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-redisenar-como-kimun-juzga-la-coherencia-un-solo-grafo-el-choque-se-resuelve-por-contexto
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
 - docs/v2/drafts/diseno-reglas-por-contexto.md
 - docs/v2/00-nucleo.md
 - docs/v2/14-juego-del-lenguaje.md
 - runs/research/2026-12-28-crab-datomic/conversacion-chatgpt.md
+- docs/v2/drafts/diseno-coherencia-por-contexto.md
+- 4ad7ab2e
 depends_on: []
 pills: []
 files: []
