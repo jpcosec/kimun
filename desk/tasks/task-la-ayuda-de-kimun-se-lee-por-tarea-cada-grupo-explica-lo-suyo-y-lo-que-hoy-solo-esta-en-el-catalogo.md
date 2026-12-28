@@ -1,20 +1,24 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T08:03:26Z'
+  at: '2026-12-28T09:03:45Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-la-ayuda-de-kimun-se-lee-por-tarea-cada-grupo-explica-lo-suyo-y-lo-que-hoy-solo-esta-en-el-catalogo
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - runs/agente-nuevo/2026-12-28-linea-base.md
 - runs/agente-nuevo/2026-12-28-segunda-corrida.md
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
 - docs/v2/06-superficies-y-cli.md
+- bases/cli/test/kimun/cli/help_test.cljc
+- eb409a8b
 depends_on: []
 pills: []
 files: []
@@ -22,7 +26,8 @@ pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
-atoms: []
+atoms:
+- atom-la-ayuda-de-kimun-se-ordena-por-lo-que-se-quiere-hacer-y-dice-lo-que-todavia-no-se-puede
 ---
 
 # La ayuda de kimun se lee por tarea: cada grupo explica lo suyo y lo que hoy solo está en el catálogo de eval se encuentra desde --help
