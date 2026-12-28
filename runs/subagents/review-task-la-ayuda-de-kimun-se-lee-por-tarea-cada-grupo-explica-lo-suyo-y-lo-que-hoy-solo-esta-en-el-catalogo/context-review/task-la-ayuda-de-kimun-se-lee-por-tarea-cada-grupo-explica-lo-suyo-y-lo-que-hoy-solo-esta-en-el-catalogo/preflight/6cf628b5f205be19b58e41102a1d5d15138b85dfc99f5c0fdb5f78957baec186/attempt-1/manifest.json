@@ -1,0 +1,28 @@
+{
+  "key": "task-la-ayuda-de-kimun-se-lee-por-tarea-cada-grupo-explica-lo-suyo-y-lo-que-hoy-solo-esta-en-el-catalogo",
+  "kind": "preflight",
+  "input_sha256": "6cf628b5f205be19b58e41102a1d5d15138b85dfc99f5c0fdb5f78957baec186",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-28T08:03:31+00:00",
+  "finished": "2026-12-28T08:03:51+00:00"
+}

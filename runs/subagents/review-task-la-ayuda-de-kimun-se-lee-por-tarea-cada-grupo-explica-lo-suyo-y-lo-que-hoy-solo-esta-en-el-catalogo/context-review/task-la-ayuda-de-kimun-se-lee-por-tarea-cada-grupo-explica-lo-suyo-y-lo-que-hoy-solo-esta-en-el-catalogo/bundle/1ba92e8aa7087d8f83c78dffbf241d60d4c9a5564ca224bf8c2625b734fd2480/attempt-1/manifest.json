@@ -1,0 +1,33 @@
+{
+  "key": "task-la-ayuda-de-kimun-se-lee-por-tarea-cada-grupo-explica-lo-suyo-y-lo-que-hoy-solo-esta-en-el-catalogo",
+  "kind": "bundle",
+  "input_sha256": "1ba92e8aa7087d8f83c78dffbf241d60d4c9a5564ca224bf8c2625b734fd2480",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-la-ayuda-de-kimun-se-lee-por-tarea-cada-grupo-explica-lo-suyo-y-lo-que-hoy-solo-esta-en-el-catalogo.md",
+      "sha256": "69293f876bee56593b9779d1d81ae5f7b7398a39b99d756aa134181a2397ae64"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-28T08:04:19+00:00",
+  "finished": "2026-12-28T08:04:39+00:00"
+}

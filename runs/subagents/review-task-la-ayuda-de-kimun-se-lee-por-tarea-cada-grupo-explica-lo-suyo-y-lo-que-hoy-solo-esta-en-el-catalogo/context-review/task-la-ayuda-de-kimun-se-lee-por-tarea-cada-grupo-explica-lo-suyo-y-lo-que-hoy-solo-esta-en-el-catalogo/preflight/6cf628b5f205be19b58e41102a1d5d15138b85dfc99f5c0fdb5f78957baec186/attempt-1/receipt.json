@@ -1,0 +1,9 @@
+{
+  "key": "task-la-ayuda-de-kimun-se-lee-por-tarea-cada-grupo-explica-lo-suyo-y-lo-que-hoy-solo-esta-en-el-catalogo",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "6cf628b5f205be19b58e41102a1d5d15138b85dfc99f5c0fdb5f78957baec186",
+  "output_sha256": "e8d01fea641cac79c65ec06101c278c0b9850d66f901a2529260a2d53aac5751",
+  "start": "2026-12-28T08:03:31+00:00",
+  "end": "2026-12-28T08:03:51+00:00"
+}
