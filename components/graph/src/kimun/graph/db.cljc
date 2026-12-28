@@ -15,7 +15,8 @@
    its first `:how`/`:by` and adds `(assoc at :how how :by by)` to `:also-at`.
    Relations, types, type bindings, views, projections, plugins, commands and hooks carry
    `:how` and `:by` next to their `:at` too."
-  (:require [clojure.string :as str]
+  (:require [clojure.edn :as edn]
+            [clojure.string :as str]
             [kimun.kernel.interface.canon :as canon]
             [kimun.kernel.interface.err :as err]
             [kimun.graph.hierarchy :as hierarchy]
@@ -34,6 +35,56 @@
    :projections   {}
    :plugins       {}
    :commands      {}})
+
+;; ---------------------------------------------------------------------------
+;; What can be stored: a db is kept as EDN text, so every value in it has to be
+;; read back as itself.
+
+(defn- reads-back?
+  "True when `x`, printed, is read back as one value equal to it."
+  [x]
+  (= [x] (err/rescue-any (constantly nil) (edn/read-string (str "[" (pr-str x) "]")))))
+
+(def ^:private plain-name
+  "A name that is read back as written wherever it appears in a keyword."
+  #"[A-Za-z*+!_?<>=.$&-][A-Za-z0-9*+!_?<>=.$&'#-]*")
+
+(defn- plain-keyword?
+  "True for the usual keywords, which need not be printed and read to know."
+  [k]
+  (and (keyword? k)
+       (some? (re-matches plain-name (name k)))
+       (or (nil? (namespace k)) (some? (re-matches plain-name (namespace k))))))
+
+(defn- unstorable
+  "The first value inside `x` that would not be read back, or nil (`nil` and `false`
+   always are)."
+  [x]
+  (cond
+    (or (nil? x) (string? x) (boolean? x) (int? x) (float? x)) nil
+    (plain-keyword? x) nil
+    (record? x) (when-not (reads-back? x) x)
+    (map? x) (reduce-kv (fn [_ k v] (when-some [bad (or (unstorable k) (unstorable v))] (reduced bad))) nil x)
+    (coll? x) (reduce (fn [_ v] (when-some [bad (unstorable v)] (reduced bad))) nil x)
+    :else (when-not (reads-back? x) x)))
+
+(defn check-storable!
+  "Raises `:declare/unstorable-value` when something inside `x`, declared at `at`
+   (`{:file :line}` or nil), cannot be kept in the database and read back as it is: a
+   keyword or symbol with a space or another delimiter, a regex, a function or any other
+   object without an EDN form."
+  [{:keys [file line]} x]
+  (when-some [bad (unstorable x)]
+    (err/raise :declare/unstorable-value
+               (str (when file (str file ":" line ": "))
+                    "the value " (pr-str bad) " cannot be stored: written as EDN it is not read back as itself")
+               {:file file :line line :value (pr-str bad)})))
+
+(defn- stored-part
+  "`op` without the functions it carries that the db does not keep."
+  [op]
+  (cond-> (dissoc op :handler)
+    (map? (:spec op)) (update :spec dissoc :handler :run)))
 
 (defn- name-str
   "Extracts a non-blank string name from string, symbol, or keyword `x`; raises
@@ -648,6 +699,7 @@
     (err/raise :db/invalid-op
                (str "transaction op must be a map, got " (pr-str op))
                {:op op}))
+  (check-storable! (:at op) (stored-part op))
   (case (:op op)
     :def-relation        (apply-def-relation db op)
     :assert              (apply-assert db host op)

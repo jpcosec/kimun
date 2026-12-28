@@ -38,6 +38,7 @@
    :cli/unexpected 70
    :database/closed 70             ; a closed connection was used again
    :database/conflict 4            ; the store was published by someone else
+   :declare/unstorable-value 3     ; a declared value that could not be read back from the store
    :database/locked 4              ; another process holds the store
    :database/needs-jvm 7           ; Babashka cannot run the database
    :database/needs-whole 5         ; the database cannot write this publication over the last one

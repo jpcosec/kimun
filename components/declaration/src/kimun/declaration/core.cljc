@@ -1548,6 +1548,8 @@
       (run-limited file timeout-ms f))
     (let [ps (:props @sink)]
       (check-locators! ps)
+      ;; here, so that it is a finding of the document being read and not of the project
+      (doseq [p ps] (kdb/check-storable! (:at p) p))
       (mapv #(vary-meta % dissoc ::proposition) ps)))))
 
 (defn reading-by

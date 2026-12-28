@@ -14,10 +14,15 @@
 (defn- load-state
   "What is published in the database of `conn`, with the publication it was read
    at: the database as its head says, never one half written. Nothing, when no
-   publication was written to its end."
+   publication was written to its end. When what is stored cannot be read back,
+   `{:unreadable why}` in place of the value."
   [conn]
   (if-let [{:keys [t]} (database/head conn)]
-    (assoc (stored/read-state (database/entities (database/db conn t) stored/attributes)) :t t)
+    (let [entities (database/entities (database/db conn t) stored/attributes)]
+      (assoc (try (stored/read-state entities)
+                  (catch Exception e
+                    {:unreadable (str (ex-message e))}))
+             :t t))
     (assoc stored/empty-state :t nil)))
 
 (defn- db-of
@@ -101,6 +106,15 @@
                                                           :project (:project config)
                                                           :branch (:branch config)})))))))
 
+(defn- rebuild!
+  "Sets aside the database of `store`, which cannot be read (`why`), and starts an empty
+   one: what it held is derived from the files again, and its activities from their log.
+   Returns what the new one holds."
+  [{:keys [conn] :as store} why]
+  (database/set-aside! (connection store) why)
+  (clojure.core/reset! conn nil)
+  (load-state (connection store)))
+
 (defn- current
   "What the database of `store` holds now; only its writer and its opening call it."
   [{:keys [written] :as store}]
@@ -108,7 +122,8 @@
         s @written]
     (if (and s (= (:t (database/head conn)) (:t s)))
       s
-      (clojure.core/reset! written (load-state conn)))))
+      (clojure.core/reset! written (let [state (load-state conn)]
+                                     (if-let [why (:unreadable state)] (rebuild! store why) state))))))
 
 (defn- publish!
   "Writes on the database of `store` what the entries `batch` leave: one publication

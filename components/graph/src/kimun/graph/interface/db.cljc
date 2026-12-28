@@ -10,6 +10,8 @@
 
 (defn check-projection-spec "Delegates to `kimun.graph.db/check-projection-spec`; see the component interface." [& args] (apply impl/check-projection-spec args))
 
+(defn check-storable! "Delegates to `kimun.graph.db/check-storable!`; see the component interface." [& args] (apply impl/check-storable! args))
+
 (defn check-view-spec "Delegates to `kimun.graph.db/check-view-spec`; see the component interface." [& args] (apply impl/check-view-spec args))
 
 (defn commands "Delegates to `kimun.graph.db/commands`; see the component interface." [& args] (apply impl/commands args))

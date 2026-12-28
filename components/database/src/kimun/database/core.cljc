@@ -192,6 +192,17 @@
         (.lock ch)
         (f)))))
 
+(defn- move-aside!
+  "Moves the database of `k` to `<dir>.unreadable-<ms>`, or nil when it cannot."
+  [[storage system db] why]
+  (let [dir (java.io.File. (str storage "/" system "/" db))
+        aside (str dir ".unreadable-" (System/currentTimeMillis))]
+    (when (.renameTo dir (java.io.File. aside))
+      (binding [*out* *err*]
+        (println (str "kimun: the database at " dir " could not be read (" why
+                      "); moved to " aside " and rebuilt")))
+      aside)))
+
 (defn- open-or-set-aside!
   "Connects to the store of `k`. The database is derived from the project files: one
    that cannot be opened is moved to `<dir>.unreadable-<ms>`, said on stderr, and
@@ -209,15 +220,10 @@
         (= :mem storage) (throw e)
 
         :else
-        (let [dir (java.io.File. (str storage "/" system "/" db))
-              aside (str dir ".unreadable-" (System/currentTimeMillis))]
-          (try (release! client k) (catch Exception _ nil))
-          (when-not (.renameTo dir (java.io.File. aside))
-            (throw e))
-          (binding [*out* *err*]
-            (println (str "kimun: the database at " dir " could not be opened (" (ex-message e)
-                          "); moved to " aside " and rebuilt")))
-          (connect! client db own))))))
+        (do (try (release! client k) (catch Exception _ nil))
+            (when-not (move-aside! k (ex-message e))
+              (throw e))
+            (connect! client db own))))))
 
 (defn exists?
   "True when there is a store on disk for `project` and `branch` under `storage-dir`,
@@ -260,6 +266,20 @@
             (swap! stores update-in [key :refs] dec)
             (do (swap! stores dissoc key)
                 (release! client key)))))))
+  nil)
+
+(defn set-aside!
+  "Closes `conn`, for all who hold its database, and moves what is on disk to
+   `<dir>.unreadable-<ms>`, saying `why` on stderr: the next `open` starts an empty one."
+  [{[storage :as k] :key closed :closed} why]
+  (when (compare-and-set! closed false true)
+    (shielded
+     #(locking open-monitor
+        (when-let [{:keys [client]} (get @stores k)]
+          (swap! stores dissoc k)
+          (release! client k)
+          (when-not (or (= :mem storage) (move-aside! k why))
+            (err/raise :store/corrupt (str "the database cannot be read (" why ") nor moved aside") {}))))))
   nil)
 
 (defn- live

@@ -26,6 +26,11 @@
   [conn]
   (impl/close! conn))
 
+(defn set-aside!
+  "Closes `conn` and moves its database to `<dir>.unreadable-<ms>`, saying `why` on stderr."
+  [conn why]
+  (impl/set-aside! conn why))
+
 (defn transact!
   "Writes `tx` in one transaction: for a database of its own `:schema`."
   [conn tx]

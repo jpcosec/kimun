@@ -564,3 +564,17 @@
         (reread dir (fn [store]
                       (is (nil? (graph-store/store-error store)))
                       (is (= (crab-db) (graph-store/latest-db store)))))))))
+
+(deftest a-database-that-cannot-be-read-is-set-aside-and-made-again
+  (with-dir
+    (fn [dir]
+      ;; what an earlier version let in: written as EDN it is not read back
+      (let [damaged (assoc-in (graph 'one) [:types "T"] {:name "T" :spec {:extra [(keyword "a}b")]}})]
+        (reread dir #(graph-store/enqueue! % damaged {:full-sync? true :watermark {:files {} :head "h"}}))
+        (reread dir (fn [store]
+                      (is (nil? (graph-store/latest-db store)) "nothing is read from it")
+                      (is (nil? (graph-store/latest-watermark store)))
+                      (graph-store/enqueue! store (graph 'two) {:full-sync? true})))
+        (reread dir #(is (= (graph 'two) (graph-store/latest-db %))))
+        (is (= 1 (count (filter (fn [p] (re-find #"\.unreadable-\d+$" (str p)))
+                                (fs/list-dir (fs/path dir "kimun"))))))))))
