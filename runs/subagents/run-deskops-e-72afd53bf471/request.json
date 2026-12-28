@@ -1,0 +1,29 @@
+{
+  "task_id": "task-medir-miladb-con-las-proposiciones-reales-contra-database-sobre-datomic-local",
+  "role": "executor",
+  "agent": "deskops-e-72afd53bf471",
+  "branch": "deskops/deskops-e-72afd53bf471",
+  "worktree": ".worktrees/deskops-e-72afd53bf471",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "test",
+      "-f",
+      "docs/v2/drafts/evaluacion-miladb.md"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}

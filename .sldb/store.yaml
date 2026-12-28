@@ -271,6 +271,10 @@ include:
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-un-valor-que-no-se-puede-volver-a-leer-se-rechaza-al-declararlo-y-no-deja-el-proyecto-sin-abrir.md
+- model: RunDoc
+  paths:
+  - path: runs/subagents/run-deskops-e-72afd53bf471/run.md
+    name: run-deskops-e-72afd53bf471
 graph_backend: networkx
 policy: {}
 project_graph:
