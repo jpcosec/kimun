@@ -1,19 +1,24 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T21:42:01Z'
+  at: '2026-12-28T23:44:19Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-la-vigencia-cuenta-lo-deprecado-vencido-o-sobreescrito-deja-de-juzgar-y-de-ser-juzgado-y-se-puede-pr
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - docs/v2/drafts/diseno-contexto-como-propiedades.md
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
 - docs/v2/06-superficies-y-cli.md
+- bases/cli/test/kimun/cli/validity_test.cljc
+- components/proposition/test/kimun/proposition/validity_test.cljc
+- dee1cad8
 depends_on: []
 pills: []
 files: []
@@ -21,7 +26,8 @@ pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
-atoms: []
+atoms:
+- atom-lo-no-vigente-deja-de-juzgar-y-de-contar-y-kimun-dice-cual-y-por-que
 ---
 
 # La vigencia cuenta: lo deprecado, vencido o sobreescrito deja de juzgar y de ser juzgado, y se puede preguntar cómo estaba en una fecha
