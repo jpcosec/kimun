@@ -1,20 +1,25 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T04:57:20Z'
+  at: '2026-12-28T05:45:59Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - docs/v2/drafts/diseno-grafo-publicado-crab.md
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
 - runs/research/2026-12-28-crab-datomic/medir.clj
 - docs/v2/drafts/diseno-database-datomic.md
+- components/graph-store/test/kimun/graph_store/core_test.cljc
+- components/database/test/kimun/database/core_test.cljc
+- aade9059
 depends_on: []
 pills: []
 files: []
@@ -22,7 +27,8 @@ pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
-atoms: []
+atoms:
+- atom-la-base-publicada-no-guarda-formas-que-no-sabe-representar
 closeout_evidence:
 - tests
 - commit
