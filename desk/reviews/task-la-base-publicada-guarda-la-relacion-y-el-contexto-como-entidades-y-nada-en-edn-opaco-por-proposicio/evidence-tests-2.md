@@ -1,19 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T04:55:49Z'
+  at: '2026-12-28T05:46:13Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-disenar-y-medir-como-la-base-publicada-pasa-a-ser-el-grafo-lectura-tiempo-especulacion-y-esquema-cra-evidence-commit-1
+id: review-task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio-evidence-tests-2
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: commit
+fact: tests
 # kind evidence only: what the producer verified, one item per line
-value: 279ef327
+value: 'components/graph-store/test/kimun/graph_store/core_test.cljc
+
+  components/database/test/kimun/database/core_test.cljc'
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskDocsDoc/task-disenar-y-medir-como-la-base-publicada-pasa-a-ser-el-grafo-lectura-tiempo-especulacion-y-esquema-cra@sha256:8b71084c2ed5a172549e8f9f8cadb87a09768ffad0d0cfa7dc23769f6f800569
+subject: doc:st/TaskCodeDoc/task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio@sha256:bb576aa7a51f8d95c4353b743bd8667dd20c21cf6048baf05d99e7c125a6d796
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -29,21 +31,21 @@ output_sha256: ''
 verdict: accepted
 reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-28T04:55:38+00:00'
+created_at: '2026-12-28T05:46:04+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T04:55:38+00:00'
+disposed_at: '2026-12-28T05:46:04+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence commit of task-disenar-y-medir-como-la-base-publicada-pasa-a-ser-el-grafo-lectura-tiempo-especulacion-y-esquema-cra
+# Closeout evidence tests of task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked commit: 279ef327
+closeout verify checked tests: components/graph-store/test/kimun/graph_store/core_test.cljc, components/database/test/kimun/database/core_test.cljc
 
 ## Disposition
 

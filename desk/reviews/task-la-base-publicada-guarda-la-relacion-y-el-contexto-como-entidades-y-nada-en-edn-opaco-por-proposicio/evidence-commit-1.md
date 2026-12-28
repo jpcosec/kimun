@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T04:39:03Z'
+  at: '2026-12-28T05:44:45Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-disenar-la-bateria-de-lenguajes-formales-que-prueba-lo-que-crab-puede-expresar-y-ejecutar-evidence-commit-1
+id: review-task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio-evidence-commit-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
 fact: commit
 # kind evidence only: what the producer verified, one item per line
-value: ''
+value: aade9059
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskDocsDoc/task-disenar-la-bateria-de-lenguajes-formales-que-prueba-lo-que-crab-puede-expresar-y-ejecutar@sha256:80d08f9e85e9a9af55222a4c0847dcf1f05b82f48a5c46f0b4937b3adf596449
+subject: doc:st/TaskCodeDoc/task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio@sha256:bb576aa7a51f8d95c4353b743bd8667dd20c21cf6048baf05d99e7c125a6d796
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -26,27 +26,27 @@ input_sha256: ''
 contract_sha256: ''
 output_sha256: ''
 # pending | accepted | rejected | incomplete
-verdict: rejected
-reason: not found
+verdict: accepted
+reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-28T04:38:54+00:00'
+created_at: '2026-12-28T05:44:45+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T04:38:54+00:00'
+disposed_at: '2026-12-28T05:44:45+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence commit of task-disenar-la-bateria-de-lenguajes-formales-que-prueba-lo-que-crab-puede-expresar-y-ejecutar
+# Closeout evidence commit of task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked commit: (nothing found)
+closeout verify checked commit: aade9059
 
 ## Disposition
 
 _Record the verdict rationale and who disposed of the review._
 
-Verdict rejected: not found
+Verdict accepted: verified

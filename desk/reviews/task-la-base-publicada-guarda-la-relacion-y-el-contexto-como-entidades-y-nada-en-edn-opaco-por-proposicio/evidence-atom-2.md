@@ -1,21 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T04:09:30Z'
+  at: '2026-12-28T05:46:14Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-medir-miladb-con-las-proposiciones-reales-contra-database-sobre-datomic-local-evidence-document-1
+id: review-task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio-evidence-atom-2
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: document
+fact: atom
 # kind evidence only: what the producer verified, one item per line
-value: 'runs/research/2026-12-28-miladb/PRELIMINAR.md
-
-  docs/v2/drafts/diseno-database-datomic.md'
+value: atom-la-base-publicada-no-guarda-formas-que-no-sabe-representar
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskDocsDoc/task-medir-miladb-con-las-proposiciones-reales-contra-database-sobre-datomic-local@sha256:2b461c2e1aba79a096705a0d01d549c3ba690d3dcdeb31fe5091b0b2ece6635b
+subject: doc:st/TaskCodeDoc/task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio@sha256:bb576aa7a51f8d95c4353b743bd8667dd20c21cf6048baf05d99e7c125a6d796
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -31,21 +29,21 @@ output_sha256: ''
 verdict: accepted
 reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-28T04:09:29+00:00'
+created_at: '2026-12-28T05:46:14+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T04:09:29+00:00'
+disposed_at: '2026-12-28T05:46:14+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence document of task-medir-miladb-con-las-proposiciones-reales-contra-database-sobre-datomic-local
+# Closeout evidence atom of task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked document: runs/research/2026-12-28-miladb/PRELIMINAR.md, docs/v2/drafts/diseno-database-datomic.md
+closeout verify checked atom: atom-la-base-publicada-no-guarda-formas-que-no-sabe-representar
 
 ## Disposition
 
