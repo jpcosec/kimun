@@ -1,0 +1,12 @@
+----- Error --------------------------------------------------------------------
+Type:     java.lang.Exception
+Message:  Unable to resolve classname: java.lang.foreign.MemorySegment
+Location: /tmp/claude-1000/miladb-src/repo/src/bbolt/internal/jvm/bytes.clj:19:3
+
+----- Context ------------------------------------------------------------------
+15: 
+16: (ns bbolt.internal.jvm.bytes
+17:   (:refer-clojure :exclude [bytes?])
+18:   (:require [bbolt.errors :as errors])
+19:   (:import [java.lang.foreign MemorySegment ValueLayout]
+      ^--- Unable to resolve classname: java.lang.foreign.MemorySegment

@@ -1,0 +1,2 @@
+:abrio 0
+:escribe 1

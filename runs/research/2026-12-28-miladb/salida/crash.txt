@@ -1,0 +1,7 @@
+kill -9 1655801
+última confirmada: confirmada 448
+-rw-rw-r-- 1 jp jp 31000576 Dec 28 01:02 TMP/db/crash.mdb
+require miladb.api 2344.0 ms
+connect tras kill -9 #<miladb.Connection {:path TMP/db/crash.mdb, :open? true, :tx-report-queue? false, :opened-at-ms 1798430554569, :tx-report :after-sync, :basis-t 451, :next-t 452}> 65.5 ms
+entidades 90000 = transacciones completas 450.0
+escribe después -> :ok (27.7 ms)

@@ -1,0 +1,7 @@
+require miladb.api 2476.2 ms
+holder: conectado, basis-t 18
+require miladb.api 2128.0 ms
+intruder: a los 8 s -> :sigue-esperando
+holder: escribe mientras el otro espera -> :ok (38.1 ms)
+holder: cerrado
+intruder: a los 40 s -> [:abrio 19] (17695.6 ms)

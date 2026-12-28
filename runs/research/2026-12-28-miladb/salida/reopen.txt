@@ -1,0 +1,8 @@
+require miladb.api 2442.0 ms
+connect 169.0 ms
+primera consulta (declared): filas -> 1015 (147.0 ms)
+as-of tras reabrir: props -> 12094 (76.4 ms)
+esperado 12094
+props ahora -> 11835 (32.8 ms)
+wall 3.40s maxrss 277624kB
+108M	TMP/db/kimun.mdb

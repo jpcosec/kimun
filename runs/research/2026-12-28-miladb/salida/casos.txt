@@ -1,0 +1,71 @@
+== 1. agregado agrupado
+[:find ?r (count ?p)] con 3 valores de ?r (esperado 3 filas de 100) -> #{["r0" 300]}
+[:find (count ?p) .] -> 300
+[:find ?r (sum ?n) :with ?p] -> #{["r0" 44850 :with #uuid "01a2bacb-c8f1-7001-ba26-beaaee48980a"]}
+(count-distinct ?r) -> #{(count-distinct ?r)}
+agrupar fuera: (frequencies (map first rows)) -> {"r2" 100, "r0" 100, "r1" 100}
+== 2. regla recursiva
+cadena de 50 con ciclo, alcanzables desde 0 -> 50
+cadena de 200 sin ciclo, alcanzables desde 0 -> 199
+cadena de 300 sin ciclo, alcanzables desde 0 -> ERROR java.lang.StackOverflowError: 
+cadena de 500 sin ciclo, alcanzables desde 0 -> ERROR java.lang.StackOverflowError: 
+  lo mismo en un hilo con pila de 1 GB -> 499
+cadena de 1000 sin ciclo, alcanzables desde 0 -> ERROR java.lang.StackOverflowError: 
+  lo mismo en un hilo con pila de 1 GB -> 999
+cadena de 3000 con ciclo, alcanzables desde 0 -> ERROR java.lang.StackOverflowError: 
+== 3. identidad, refs y tempids en una transacción
+mapa nuevo con atributo de identidad -> :ok
+upsert: otro mapa con la misma identidad -> ERROR clojure.lang.ExceptionInfo: unique constraint violation for :e/id: a
+lo mismo con :db/id lookup ref -> "3"
+lookup ref a una entidad creada en la misma tx -> ERROR clojure.lang.ExceptionInfo: Lookup ref did not match any entity: [:e/id "x1"]
+  tras ese error, ¿quedó algo de la tx? (atomicidad) -> []
+tempid string compartido en la misma tx -> "d"
+[:db/add "tempid" attr v] -> :ok
+atributos en la transacción con {:db/id "datomic.tx" :pub/head …}: tempids que devuelve -> ("miladb.tx" "datomic.tx")
+lo mismo con el tempid propio "miladb.tx": :pub/head de la entidad :tx-eid del informe -> "def"
+de un datom a su transacción, como en Datomic ([?e a v ?tx] [?tx :pub/head ?h]) -> ERROR clojure.lang.ExceptionInfo: expected entity UUID/bytes, got class java.lang.Long
+de un datom a su transacción por :miladb/tx-id -> #{"def"}
+última cabeza publicada: (max ?t) y luego su :pub/head -> [9 "def"]
+informe de transact: llaves -> (:db-after :db-before :tempids :tx-data :tx-eid :tx-id)
+:db/cas -> ERROR clojure.lang.ExceptionInfo: invalid tx item [:db/cas [:e/id "a"] :e/doc "3" "4"]
+[:db/retract e a] sin valor (así retracta kimun.database.core) -> ERROR clojure.lang.ExceptionInfo: :db/retract expects [op e a v], got [:db/retract [:e/id "a"] :e/doc]
+[:db/retractAttribute e a] -> nil
+cardinalidad many con vector -> ["x" "y"]
+atributo sin esquema en una tx -> ERROR clojure.lang.ExceptionInfo: unknown attribute :no/existe
+atributo sin esquema en una consulta -> #{}
+tupla (:db/tupleAttrs) -> ERROR clojure.lang.ExceptionInfo: unsupported value type :db.type/tuple
+== 4. consultas que usa kimun.database.core
+:find escalar -> "a"
+:find colección -> ("a" "b" "c" "d" "e" "f" "g" "g2" "h")
+(pull ?e [...]) en :find con [?id ...] de entrada -> #{#:e{:id "e", :ref #:e{:id "d"}} #:e{:id "c", :ref #:e{:id "b"}}}
+pull suelto -> #:e{:id "c", :ref #:e{:id "b"}}
+pull de lo que no existe -> nil
+datoms :aevt de un atributo: [e v] del primero -> [miladb.datom.Datom "#miladb/datom [#uuid \"01a2bacb-d21e-7001-bae0-e2e44966493a\" :e/id \"a\" 2 true]"]
+clojure.string/starts-with? -> ["a"]
+llama cualquier var cargada que la consulta nombre (clojure.java.io/file) -> "x"
+or / not-join -> 2
+tipo del id de entidad y de basis-t -> [java.util.UUID java.lang.Long]
+== 5. with, as-of, history
+with no escribe: [especulativo real] -> [#uuid "01a2bacb-d2bb-7001-97ae-bd86bf42a798" nil]
+with sobre un with -> 2
+tras retractEntity: ahora / valor viejo / as-of t0 / history -> [0 1 1 1]
+history con added? (5ª posición) -> #{true false}
+== 6. tamaños
+string de 4097 caracteres ASCII -> :ok
+string de 16384 caracteres ASCII -> :ok
+string de 16385 caracteres ASCII -> ERROR clojure.lang.ExceptionInfo: inline value exceeds 16384 bytes
+string de 100000 caracteres ASCII -> ERROR clojure.lang.ExceptionInfo: inline value exceeds 16384 bytes
+string de 8192 caracteres «ñ» (16384 bytes UTF-8) -> :ok
+string de 8193 caracteres «ñ» -> ERROR clojure.lang.ExceptionInfo: inline value exceeds 16384 bytes
+:db.type/bytes fuera de línea, 1 MB -> 1000000
+== 7. conexiones e interrupción
+segundo connect al mismo archivo, mismo proceso (5 s) -> :se-queda-esperando
+Thread.interrupt durante un transact de 10.000 entidades: ¿terminó el hilo? -> true
+  leer después, misma conexión -> 0
+  escribir después, misma conexión -> ERROR java.nio.channels.ClosedChannelException: 
+  cerrar y reabrir el archivo: entidades -> SIN RESPUESTA en 60 s
+== 8. transacciones grandes (dos datoms por entidad), una base nueva cada vez
+una transacción de 5000 entidades -> "141 ms"
+una transacción de 20000 entidades -> "821 ms"
+una transacción de 50000 entidades -> "3471 ms"
+wall 75.48s maxrss 2327072kB

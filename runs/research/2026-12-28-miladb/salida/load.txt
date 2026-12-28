@@ -1,0 +1,38 @@
+require miladb.api 2545.2 ms
+create-database -> true (94.3 ms)
+connect 20.6 ms
+schema -> 73 (114.5 ms)
+stubs -> 18818 (856.3 ms)
+entities+props tal como salen de db->tx-data (mapas con :entity/id ya existente) -> {:error "clojure.lang.ExceptionInfo: unique constraint violation for :entity/id: anchor:adapters/embeddings/kimun_embeddings.py"} (2.3 ms)
+entities+props con :db/id [:entity/id …] -> 19376 (3883.9 ms)
+anchorings -> 12067 (1621.3 ms)
+datoms (con historia) -> 309336 (413.4 ms)
+datoms vigentes (:eavt) -> 309336 (514.3 ms)
+archivo MB tras la carga 102.08203125
+consulta: MilaDB 1ª / 2ª ms · filas MilaDB · filas graph-query · iguales
+count-by-rel 36.9 / 30.0 ms · 1 · 122 · false
+join-anchor 221.4 / 168.4 ms · 5208 · 5208 · true
+two-hop 228.0 / 166.6 ms · 1026 · 1026 · true
+declared 38.9 / 40.2 ms · 1015 · 1015 · true
+not-clause 62.4 / 61.0 ms · {:error clojure.lang.ExceptionInfo: var not bound in clause (not [?p :prop/a ?e])} · 22 · false
+not-clause con (not-join [?e] [?p :prop/a ?e]), iguales -> true (94.4 ms)
+not-clause con (not [_ :prop/a ?e]), iguales -> true (88.0 ms)
+count-by-rel agrupando fuera de la consulta, iguales -> true (37.4 ms)
+regla recursiva -> 144 (25457.4 ms)
+regla recursiva: filas graph-query 144 iguales true
+pull -> #:prop{:id "ba5ca7c3e95600ca048a48747cf1bb466b1a72a5d82bf533d446ba8bf5de2696", :r "vocab.rdfs/isDefinedBy", :a #:entity{:id "term:vocab.scxml/scxml", :kind :term}, :b #:entity{:id "term:https://www.w3.org/TR/2015/REC-scxml-20150901/"}} (1.9 ms)
+archivo a retractar prototypes/kimun-web/bridge/server.py props 259 anchorings 259 t0 15 props antes 12094
+with de lo mismo: [props especulativo, props real] -> [11835 12094] (423.8 ms)
+retract file, una tx: props después -> 11835 (441.9 ms)
+valor anterior de la base, intacto -> 12094 (22.5 ms)
+as-of t0: props -> 12094 (31.4 ms)
+count-by-rel agrupado fuera, as-of t0: relaciones -> 122 (37.2 ms)
+history: retracciones de :prop/id -> 259 (36.5 ms)
+history: valores de :prop/id -> 12094 (29.4 ms)
+:db/cas con valor viejo -> {:error "clojure.lang.ExceptionInfo: invalid tx item [:db/cas [:entity/id \"cas\"] :pub/head \"otro\" \"b\"]"} (15.1 ms)
+string de 100000 caracteres -> {:error "clojure.lang.ExceptionInfo: inline value exceeds 16384 bytes"} (3.4 ms)
+string de 16384 bytes -> :aceptado (5.8 ms)
+string de 16385 bytes -> {:error "clojure.lang.ExceptionInfo: inline value exceeds 16384 bytes"} (2.1 ms)
+release -> nil (0.9 ms)
+archivo MB al cerrar 107.40234375
+wall 64.88s maxrss 1163940kB

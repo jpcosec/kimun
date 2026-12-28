@@ -1,0 +1,19 @@
+;; Las consultas de la medida, escritas una vez: el mismo texto corre en graph-query
+;; (extract.clj) y en MilaDB (proof.clj). Solo devuelven strings, para comparar filas.
+{:count-by-rel {:kimun [:find ?r (count ?p) :where [?p :prop/r ?r]]}
+ :join-anchor  {:kimun [:find ?id ?path
+                        :where [?p :prop/a ?a] [?a :anchor/path ?path] [?p :prop/id ?id]]}
+ :two-hop      {:kimun [:find ?x ?z
+                        :where [?p :prop/r "kimun.architecture/requires-ns"] [?p :prop/a-id ?x]
+                        [?p :prop/b ?m] [?q :prop/a ?m]
+                        [?q :prop/r "kimun.architecture/in-brick"] [?q :prop/b-id ?z]]}
+ :declared     {:kimun [:find ?id :where [?p :proposition/how :declared] [?p :prop/id ?id]]}
+ :not-clause   {:kimun [:find ?id
+                        :where [?e :entity/kind :anchor] [?e :entity/id ?id]
+                        (not [?p :prop/a ?e])]}
+ :recursive    {:kimun [:find ?y :in $ % ?s :where (reach ?s ?y)]
+                :inputs [[[(reach ?x ?y) [?p :prop/r "kimun.architecture/requires-ns"]
+                           [?p :prop/a-id ?x] [?p :prop/b-id ?y]]
+                          [(reach ?x ?y) [?p :prop/r "kimun.architecture/requires-ns"]
+                           [?p :prop/a-id ?x] [?p :prop/b-id ?z] (reach ?z ?y)]]
+                         "term:kimun.project-session.core"]}}
