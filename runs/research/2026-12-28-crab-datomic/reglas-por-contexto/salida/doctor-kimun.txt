@@ -1,0 +1,8 @@
+# bin/kimun doctor --format json sobre este repo (commit 3c9043b1, 2026-12-28), con XDG_CACHE_HOME temporal. Código de salida 3.
+summary: {"repairable": 0, "expected": 2, "error": 2, "total": 4, "groups": {"repairable": 0, "expected": 2, "error": 2, "total": 4}}
+verdict: error
+
+{"severity": "error", "category": "shapes", "code": "shapes/Violation", "doc": "at:components/datom-mapping/src/kimun/datom_mapping/datalog.cljc#[{:ns \"kimun.datom-mapping.datalog\"}]", "detail": "a node, field kimun:text: expected Value does not match pattern '^\\(ns kimun\\.(base|ports|graph|query|trees|anchoring|projection|support|action|specir-core)\\.' (shape PureNamespace.shape): 1 case, e.g. at:components/datom-mapping/src/kimun/datom_mapping/datalog.cljc#[{:ns \"kimun.datom-mapping.datalog\"}]"}
+{"severity": "error", "category": "models", "code": "types/invalid", "doc": "kimun/architecture.clj", "detail": "type `PureNamespace` validation failed on `components/datom-mapping/src/kimun/datom_mapping/datalog.cljc`: content does not match :pattern \"^\\\\(ns kimun\\\\.(base|ports|graph|query|trees|anchoring|projection|support|action|specir-core)\\\\.\""}
+{"severity": "expected", "category": "models", "code": "types/undeclared", "doc": "desk/reviews/**/*.md", "detail": "class `desk/Review` is used by `isa` but no def-type declares it, so no type rules are checked on its nodes: 1 case, e.g. desk/reviews/**/*.md"}
+{"severity": "expected", "category": "models", "code": "types/undeclared", "doc": "desk/tasks/task-*.md", "detail": "class `desk/Task` is used by `isa` but no def-type declares it, so no type rules are checked on its nodes: 1 case, e.g. desk/tasks/task-*.md"}

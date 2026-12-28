@@ -1,0 +1,56 @@
+proyecto: DIR/proyecto
+proposiciones: 3397 | contextos con hechos: 12 | vocabularios: 8 | contextos con formas: [qa]
+hoy, una sola corrida (lo que corre validate-shapes): 1 resultados; suma de las corridas por contexto de la forma con todos los datos: 1 | mismos resultados: true
+
+requires de cada contexto con formas:
+  qa directos: [despliegue vocab.sh] | cierre: 9 contextos
+
+| contexto de la forma | variante | contextos visibles | líneas de datos | focos | resultados | desaparecen | aparecen |
+|---|---|---|---|---|---|---|---|
+| qa | hoy | 12 | 3197 | 1 | 1 | 0 | 0 |
+| qa | a | 1 | 17 | 0 | 0 | 1 | 0 |
+| qa | a+vocab | 9 | 3190 | 0 | 0 | 1 | 0 |
+| qa | b-directo | 3 | 1127 | 1 | 0 | 1 | 0 |
+| qa | b | 10 | 3192 | 1 | 0 | 1 | 0 |
+| qa | b+jer | 11 | 3193 | 1 | 0 | 1 | 0 |
+
+| variante | resultados (suma) | desaparecen | aparecen |
+|---|---|---|---|
+| hoy | 1 | 0 | 0 |
+| a | 0 | 1 | 0 |
+| a+vocab | 0 | 1 | 0 |
+| b-directo | 0 | 1 | 0 |
+| b | 0 | 1 | 0 |
+| b+jer | 0 | 1 | 0 |
+
+hechos que las formas de cada contexto necesitan, por el contexto donde viven
+| contexto de la forma | clases objetivo | pertenencias a esas clases (contexto: cuántas) | subClassOf hacia esas clases (contexto: cuántas) |
+|---|---|---|---|
+| qa | 1 | despliegue: 1 | ninguna |
+
+subClassOf por contexto: {"kimun.hierarchy" 21, "vocab.dcterms" 9, "vocab.foaf" 10, "vocab.owl" 25, "vocab.rdf" 12, "vocab.rdfs" 5, "vocab.sh" 55, "vocab.skos" 1}
+
+b2: una corrida por contexto evaluado D (formas y hechos de D y de lo que D requiere)
+| D | contextos visibles | contextos con formas visibles | resultados |
+|---|---|---|---|
+| qa | 10 | qa | 0 |
+b2, resultados distintos: 0 | desaparecen respecto de hoy: 1 | aparecen: 0 | contextos con hechos que no evalúan ninguna forma: 11 | 1 validaciones en 115 ms (los datos de cada cierre ya compilados)
+
+valor operacional de los hechos de despliegue/modo-de-autenticacion bajo cada contexto con formas
+| hecho (contexto, B) | bajo el contexto | variante | visible | valor | formas |
+|---|---|---|---|---|---|
+| produccion, OAuth | qa | hoy | sí | :false | ["qa/ModoUnico"] |
+| produccion, OAuth | qa | a | no | (el hecho no está entre los datos) | [] |
+| produccion, OAuth | qa | a+vocab | no | (el hecho no está entre los datos) | [] |
+| produccion, OAuth | qa | b-directo | no | (el hecho no está entre los datos) | ["qa/ModoUnico"] |
+| produccion, OAuth | qa | b | no | (el hecho no está entre los datos) | ["qa/ModoUnico"] |
+| produccion, OAuth | qa | b+jer | no | (el hecho no está entre los datos) | ["qa/ModoUnico"] |
+| qa, SAML | qa | hoy | sí | :false | ["qa/ModoUnico"] |
+| qa, SAML | qa | a | sí | :unknown | [] |
+| qa, SAML | qa | a+vocab | sí | :unknown | [] |
+| qa, SAML | qa | b-directo | sí | :true | ["qa/ModoUnico"] |
+| qa, SAML | qa | b | sí | :true | ["qa/ModoUnico"] |
+| qa, SAML | qa | b+jer | sí | :true | ["qa/ModoUnico"] |
+
+c-datos: los datos de hoy ( 3197 líneas) más la reificación ( 30587 líneas); todas las formas: 1 resultados | iguales a hoy: true | una validación: hoy 111 ms, con la reificación 1138 ms
+c-formas c-modo-unico.ttl: 0 resultados []

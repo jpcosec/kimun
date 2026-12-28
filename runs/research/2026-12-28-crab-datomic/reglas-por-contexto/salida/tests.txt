@@ -1,0 +1,180 @@
+# Tests que usan formas, con validate-shapes redefinida por variante (tests-con-parche.clj).
+# hoy = sin redefinir. Rutas relativas a la raíz del repo. 2026-12-28, commit 3c9043b1.
+
+## En Babashka: los 18 namespaces de tests-ns.txt (una corrida por variante)
+# En Babashka varios de estos tests fallan también sin redefinir (piden la JVM: base de datos y Datalog);
+# por eso se compara contra «hoy» y los cinco namespaces afectados se corren además en la JVM, abajo.
+
+### variante hoy
+NS kimun.shacl.core-test {:test 6, :pass 40, :fail 0, :error 0}
+NS kimun.shacl.operational-value-test {:test 2, :pass 10, :fail 0, :error 0}
+NS kimun.doctor.doctor-test {:test 17, :pass 76, :fail 0, :error 0}
+NS kimun.detector.detector-rules-test {:test 5, :pass 46, :fail 0, :error 0}
+NS kimun.cli.repl-plugins-test {:test 6, :pass 53, :fail 2, :error 0}
+NS kimun.typed-document.core-test {:test 11, :pass 49, :fail 0, :error 2}
+NS kimun.command.commands.evaluate-test {:test 4, :pass 30, :fail 4, :error 0}
+NS kimun.http.models-fields-test {:test 6, :pass 35, :fail 0, :error 0}
+NS kimun.scxml.machine-test {:test 8, :pass 97, :fail 6, :error 0}
+NS kimun.action.policy-scope-test {:test 3, :pass 18, :fail 0, :error 0}
+NS kimun.project-session.applied-test {:test 7, :pass 85, :fail 0, :error 0}
+NS kimun.document-fields.overview-test {:test 3, :pass 17, :fail 0, :error 0}
+NS kimun.cli.fields-test {:test 7, :pass 130, :fail 0, :error 0}
+NS kimun.http.save-test {:test 8, :pass 88, :fail 0, :error 0}
+NS kimun.http.serve-safe-test {:test 14, :pass 134, :fail 0, :error 0}
+NS kimun.http.core-test {:test 19, :pass 96, :fail 0, :error 0}
+NS kimun.sldb-packages-test {:test 12, :pass 39, :fail 0, :error 1}
+NS kimun.ontology-bridge.bridge-test {:test 2, :pass 13, :fail 0, :error 0}
+LLAMADAS a validate-shapes {:total 0, :por-contexto 0, :varios-contextos 0}
+TOTAL {:test 140, :pass 1056, :fail 12, :error 3}
+
+### variante a
+NS kimun.shacl.core-test {:test 6, :pass 40, :fail 0, :error 0}
+NS kimun.shacl.operational-value-test {:test 2, :pass 10, :fail 0, :error 0}
+NS kimun.doctor.doctor-test {:test 17, :pass 76, :fail 0, :error 0}
+NS kimun.detector.detector-rules-test {:test 5, :pass 46, :fail 0, :error 0}
+NS kimun.cli.repl-plugins-test {:test 6, :pass 53, :fail 2, :error 0}
+NS kimun.typed-document.core-test {:test 11, :pass 49, :fail 0, :error 2}
+NS kimun.command.commands.evaluate-test {:test 4, :pass 29, :fail 5, :error 0}
+NS kimun.http.models-fields-test {:test 6, :pass 35, :fail 0, :error 0}
+NS kimun.scxml.machine-test {:test 8, :pass 97, :fail 6, :error 0}
+NS kimun.action.policy-scope-test {:test 3, :pass 18, :fail 0, :error 0}
+NS kimun.project-session.applied-test {:test 7, :pass 85, :fail 0, :error 0}
+NS kimun.document-fields.overview-test {:test 3, :pass 17, :fail 0, :error 0}
+NS kimun.cli.fields-test {:test 7, :pass 130, :fail 0, :error 0}
+NS kimun.http.save-test {:test 8, :pass 88, :fail 0, :error 0}
+NS kimun.http.serve-safe-test {:test 14, :pass 134, :fail 0, :error 0}
+NS kimun.http.core-test {:test 19, :pass 96, :fail 0, :error 0}
+NS kimun.sldb-packages-test {:test 12, :pass 35, :fail 4, :error 1}
+NS kimun.ontology-bridge.bridge-test {:test 2, :pass 13, :fail 0, :error 0}
+LLAMADAS a validate-shapes {:total 45, :por-contexto 41, :varios-contextos 45}
+TOTAL {:test 140, :pass 1051, :fail 17, :error 3}
+
+### variante b
+NS b kimun.shacl.core-test {:test 6, :pass 40, :fail 0, :error 0}
+NS b kimun.shacl.operational-value-test {:test 2, :pass 10, :fail 0, :error 0}
+NS b kimun.doctor.doctor-test {:test 17, :pass 76, :fail 0, :error 0}
+NS b kimun.detector.detector-rules-test {:test 5, :pass 46, :fail 0, :error 0}
+NS b kimun.cli.repl-plugins-test {:test 6, :pass 53, :fail 2, :error 0}
+NS b kimun.typed-document.core-test {:test 11, :pass 49, :fail 0, :error 2}
+NS b kimun.command.commands.evaluate-test {:test 4, :pass 30, :fail 4, :error 0}
+NS b kimun.http.models-fields-test {:test 6, :pass 35, :fail 0, :error 0}
+NS b kimun.scxml.machine-test {:test 8, :pass 97, :fail 6, :error 0}
+NS b kimun.action.policy-scope-test {:test 3, :pass 18, :fail 0, :error 0}
+NS b kimun.project-session.applied-test {:test 7, :pass 85, :fail 0, :error 0}
+NS b kimun.document-fields.overview-test {:test 3, :pass 17, :fail 0, :error 0}
+NS b kimun.cli.fields-test {:test 7, :pass 130, :fail 0, :error 0}
+NS b kimun.http.save-test {:test 8, :pass 88, :fail 0, :error 0}
+NS b kimun.http.serve-safe-test {:test 14, :pass 134, :fail 0, :error 0}
+NS b kimun.http.core-test {:test 19, :pass 96, :fail 0, :error 0}
+NS b kimun.sldb-packages-test {:test 12, :pass 35, :fail 4, :error 1}
+NS b kimun.ontology-bridge.bridge-test {:test 2, :pass 13, :fail 0, :error 0}
+LLAMADAS b a validate-shapes {:total 45, :por-contexto 41, :varios-contextos 45}
+TOTAL b {:test 140, :pass 1052, :fail 16, :error 3}
+
+### variante b2
+NS b2 kimun.shacl.core-test {:test 6, :pass 40, :fail 0, :error 0}
+NS b2 kimun.shacl.operational-value-test {:test 2, :pass 10, :fail 0, :error 0}
+NS b2 kimun.doctor.doctor-test {:test 17, :pass 76, :fail 0, :error 0}
+NS b2 kimun.detector.detector-rules-test {:test 5, :pass 46, :fail 0, :error 0}
+NS b2 kimun.cli.repl-plugins-test {:test 6, :pass 53, :fail 2, :error 0}
+NS b2 kimun.typed-document.core-test {:test 11, :pass 49, :fail 0, :error 2}
+NS b2 kimun.command.commands.evaluate-test {:test 4, :pass 30, :fail 4, :error 0}
+NS b2 kimun.http.models-fields-test {:test 6, :pass 35, :fail 0, :error 0}
+NS b2 kimun.scxml.machine-test {:test 8, :pass 97, :fail 6, :error 0}
+NS b2 kimun.action.policy-scope-test {:test 3, :pass 18, :fail 0, :error 0}
+NS b2 kimun.project-session.applied-test {:test 7, :pass 85, :fail 0, :error 0}
+NS b2 kimun.document-fields.overview-test {:test 3, :pass 17, :fail 0, :error 0}
+NS b2 kimun.cli.fields-test {:test 7, :pass 130, :fail 0, :error 0}
+NS b2 kimun.http.save-test {:test 8, :pass 88, :fail 0, :error 0}
+NS b2 kimun.http.serve-safe-test {:test 14, :pass 134, :fail 0, :error 0}
+NS b2 kimun.http.core-test {:test 19, :pass 96, :fail 0, :error 0}
+NS b2 kimun.sldb-packages-test {:test 12, :pass 39, :fail 0, :error 1}
+NS b2 kimun.ontology-bridge.bridge-test {:test 2, :pass 13, :fail 0, :error 0}
+LLAMADAS b2 a validate-shapes {:total 45, :por-contexto 41, :varios-contextos 45}
+TOTAL b2 {:test 140, :pass 1056, :fail 12, :error 3}
+
+### fallas de a que no están en hoy (diff de las líneas FAIL/ERROR, con su cuenta)
+4a5
+>       1 FAIL in (check-judges-the-facts-against-the-shapes-of-another-context) (components/command/test/kimun/command/commands/evaluate_test.cljc:59)
+6a8
+>       4 FAIL in (sldb-address-dialect-is-declared-by-sldb-and-checked-by-shacl shacl-keeps-the-addresses-consistent) (kimun/packages/sldb/addresses/test/sldb/addresses_test.cljc:75)
+
+### fallas de b que no están en hoy (diff de las líneas FAIL/ERROR, con su cuenta)
+6a7
+>       4 FAIL in (sldb-address-dialect-is-declared-by-sldb-and-checked-by-shacl shacl-keeps-the-addresses-consistent) (kimun/packages/sldb/addresses/test/sldb/addresses_test.cljc:75)
+
+### fallas de b2 que no están en hoy (diff de las líneas FAIL/ERROR, con su cuenta)
+
+## En la JVM: los cinco namespaces que Babashka no corre enteros (un proceso, las cuatro variantes)
+# clojure -J-Xmx1500m -M:dev:test tests-con-parche.clj hoy,a,b,b2 kimun.cli.repl-plugins-test kimun.typed-document.core-test kimun.command.commands.evaluate-test kimun.scxml.machine-test kimun.sldb-packages-test
+variante: hoy
+NS hoy kimun.cli.repl-plugins-test {:test 6, :pass 55, :fail 0, :error 0}
+NS hoy kimun.typed-document.core-test {:test 11, :pass 89, :fail 0, :error 0}
+NS hoy kimun.command.commands.evaluate-test {:test 4, :pass 34, :fail 0, :error 0}
+NS hoy kimun.scxml.machine-test {:test 8, :pass 103, :fail 0, :error 0}
+NS hoy kimun.sldb-packages-test {:test 12, :pass 53, :fail 0, :error 0}
+LLAMADAS hoy a validate-shapes {:total 0, :por-contexto 0, :varios-contextos 0}
+TOTAL hoy {:test 41, :pass 334, :fail 0, :error 0}
+variante: a
+FAIL in (check-judges-the-facts-against-the-shapes-of-another-context) (evaluate_test.cljc:78)
+expected: (= "false" (age-value "--context" "formas"))
+  actual: (not (= "false" "true"))
+FAIL in (sldb-synthetic-corpus-ingestion-shacl-and-roundtrip) (sldb_packages_test.cljc:146)
+expected: (false? (:conforms rep))
+  actual: (not (false? true))
+FAIL in (sldb-synthetic-corpus-ingestion-shacl-and-roundtrip) (sldb_packages_test.cljc:147)
+expected: (= 2 (count (:violations rep)))
+  actual: (not (= 2 0))
+FAIL in (sldb-address-dialect-is-declared-by-sldb-and-checked-by-shacl shacl-keeps-the-addresses-consistent) (addresses_test.cljc:87)
+expected: (false? (:conforms res))
+  actual: (not (false? true))
+FAIL in (sldb-address-dialect-is-declared-by-sldb-and-checked-by-shacl shacl-keeps-the-addresses-consistent) (addresses_test.cljc:88)
+expected: (contains? found ["st/@status" "PatternConstraintComponent"])
+  actual: (not (contains? #{} ["st/@status" "PatternConstraintComponent"]))
+FAIL in (sldb-address-dialect-is-declared-by-sldb-and-checked-by-shacl shacl-keeps-the-addresses-consistent) (addresses_test.cljc:89)
+expected: (contains? found ["st/@status" "MinCountConstraintComponent"])
+  actual: (not (contains? #{} ["st/@status" "MinCountConstraintComponent"]))
+FAIL in (sldb-address-dialect-is-declared-by-sldb-and-checked-by-shacl shacl-keeps-the-addresses-consistent) (addresses_test.cljc:90)
+expected: (contains? found ["se/UI..view" "PatternConstraintComponent"])
+  actual: (not (contains? #{} ["se/UI..view" "PatternConstraintComponent"]))
+NS a kimun.cli.repl-plugins-test {:test 6, :pass 55, :fail 0, :error 0}
+NS a kimun.typed-document.core-test {:test 11, :pass 89, :fail 0, :error 0}
+NS a kimun.command.commands.evaluate-test {:test 4, :pass 33, :fail 1, :error 0}
+NS a kimun.scxml.machine-test {:test 8, :pass 103, :fail 0, :error 0}
+NS a kimun.sldb-packages-test {:test 12, :pass 47, :fail 6, :error 0}
+LLAMADAS a a validate-shapes {:total 19, :por-contexto 15, :varios-contextos 19}
+TOTAL a {:test 41, :pass 327, :fail 7, :error 0}
+variante: b
+FAIL in (sldb-synthetic-corpus-ingestion-shacl-and-roundtrip) (sldb_packages_test.cljc:146)
+expected: (false? (:conforms rep))
+  actual: (not (false? true))
+FAIL in (sldb-synthetic-corpus-ingestion-shacl-and-roundtrip) (sldb_packages_test.cljc:147)
+expected: (= 2 (count (:violations rep)))
+  actual: (not (= 2 0))
+FAIL in (sldb-address-dialect-is-declared-by-sldb-and-checked-by-shacl shacl-keeps-the-addresses-consistent) (addresses_test.cljc:87)
+expected: (false? (:conforms res))
+  actual: (not (false? true))
+FAIL in (sldb-address-dialect-is-declared-by-sldb-and-checked-by-shacl shacl-keeps-the-addresses-consistent) (addresses_test.cljc:88)
+expected: (contains? found ["st/@status" "PatternConstraintComponent"])
+  actual: (not (contains? #{} ["st/@status" "PatternConstraintComponent"]))
+FAIL in (sldb-address-dialect-is-declared-by-sldb-and-checked-by-shacl shacl-keeps-the-addresses-consistent) (addresses_test.cljc:89)
+expected: (contains? found ["st/@status" "MinCountConstraintComponent"])
+  actual: (not (contains? #{} ["st/@status" "MinCountConstraintComponent"]))
+FAIL in (sldb-address-dialect-is-declared-by-sldb-and-checked-by-shacl shacl-keeps-the-addresses-consistent) (addresses_test.cljc:90)
+expected: (contains? found ["se/UI..view" "PatternConstraintComponent"])
+  actual: (not (contains? #{} ["se/UI..view" "PatternConstraintComponent"]))
+NS b kimun.cli.repl-plugins-test {:test 6, :pass 55, :fail 0, :error 0}
+NS b kimun.typed-document.core-test {:test 11, :pass 89, :fail 0, :error 0}
+NS b kimun.command.commands.evaluate-test {:test 4, :pass 34, :fail 0, :error 0}
+NS b kimun.scxml.machine-test {:test 8, :pass 103, :fail 0, :error 0}
+NS b kimun.sldb-packages-test {:test 12, :pass 47, :fail 6, :error 0}
+LLAMADAS b a validate-shapes {:total 19, :por-contexto 15, :varios-contextos 19}
+TOTAL b {:test 41, :pass 328, :fail 6, :error 0}
+variante: b2
+NS b2 kimun.cli.repl-plugins-test {:test 6, :pass 55, :fail 0, :error 0}
+NS b2 kimun.typed-document.core-test {:test 11, :pass 89, :fail 0, :error 0}
+NS b2 kimun.command.commands.evaluate-test {:test 4, :pass 34, :fail 0, :error 0}
+NS b2 kimun.scxml.machine-test {:test 8, :pass 103, :fail 0, :error 0}
+NS b2 kimun.sldb-packages-test {:test 12, :pass 53, :fail 0, :error 0}
+LLAMADAS b2 a validate-shapes {:total 19, :por-contexto 15, :varios-contextos 19}
+TOTAL b2 {:test 41, :pass 334, :fail 0, :error 0}

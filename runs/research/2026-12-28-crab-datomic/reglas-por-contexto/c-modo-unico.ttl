@@ -1,0 +1,23 @@
+# Opción c: la regla de modo único de QA escrita para que ella misma filtre por contexto.
+# Los datos son los de todos los contextos más la reificación que kimun ya exporta
+# (rdf:Statement con kimun:context). sh:maxCount no sirve: cuenta triples, y un triple no
+# lleva contexto; la regla pasa a ser una restricción SPARQL (SHACL-SPARQL) que nombra su contexto.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+<urn:kimun:term:qa%2FModoUnico>
+    a sh:NodeShape ;
+    sh:targetClass <urn:kimun:term:despliegue%2FServicio> ;
+    sh:sparql [
+        sh:message "más de un modo de autenticación en el contexto qa" ;
+        sh:select """
+            SELECT DISTINCT $this WHERE {
+              ?s1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> $this ;
+                  <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:kimun:term:despliegue%2Fmodo-de-autenticacion> ;
+                  <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> ?m1 ;
+                  <urn:kimun:vocab:context> <urn:kimun:context:qa> .
+              ?s2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> $this ;
+                  <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:kimun:term:despliegue%2Fmodo-de-autenticacion> ;
+                  <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> ?m2 ;
+                  <urn:kimun:vocab:context> <urn:kimun:context:qa> .
+              FILTER (?m1 != ?m2)
+            }""" ] .

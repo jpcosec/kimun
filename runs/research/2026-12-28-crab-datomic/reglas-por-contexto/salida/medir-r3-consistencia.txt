@@ -1,0 +1,48 @@
+proyecto: DIR/proyecto-consistencia
+proposiciones: 3402 | contextos con hechos: 13 | vocabularios: 8 | contextos con formas: [consistencia qa]
+hoy, una sola corrida (lo que corre validate-shapes): 2 resultados; suma de las corridas por contexto de la forma con todos los datos: 2 | mismos resultados: true
+
+requires de cada contexto con formas:
+  consistencia directos: [despliegue produccion qa vocab.sh] | cierre: 11 contextos
+  qa directos: [despliegue vocab.sh] | cierre: 9 contextos
+
+| contexto de la forma | variante | contextos visibles | líneas de datos | focos | resultados | desaparecen | aparecen |
+|---|---|---|---|---|---|---|---|
+| consistencia | hoy | 13 | 3202 | 1 | 1 | 0 | 0 |
+| consistencia | a | 1 | 11 | 0 | 0 | 1 | 0 |
+| consistencia | a+vocab | 9 | 3184 | 0 | 0 | 1 | 0 |
+| consistencia | b-directo | 5 | 1136 | 1 | 1 | 0 | 0 |
+| consistencia | b | 12 | 3201 | 1 | 1 | 0 | 0 |
+| consistencia | b+jer | 13 | 3202 | 1 | 1 | 0 | 0 |
+| qa | hoy | 13 | 3202 | 1 | 1 | 0 | 0 |
+| qa | a | 1 | 17 | 0 | 0 | 1 | 0 |
+| qa | a+vocab | 9 | 3190 | 0 | 0 | 1 | 0 |
+| qa | b-directo | 3 | 1127 | 1 | 0 | 1 | 0 |
+| qa | b | 10 | 3192 | 1 | 0 | 1 | 0 |
+| qa | b+jer | 11 | 3193 | 1 | 0 | 1 | 0 |
+
+| variante | resultados (suma) | desaparecen | aparecen |
+|---|---|---|---|
+| hoy | 2 | 0 | 0 |
+| a | 0 | 2 | 0 |
+| a+vocab | 0 | 2 | 0 |
+| b-directo | 1 | 1 | 0 |
+| b | 1 | 1 | 0 |
+| b+jer | 1 | 1 | 0 |
+
+hechos que las formas de cada contexto necesitan, por el contexto donde viven
+| contexto de la forma | clases objetivo | pertenencias a esas clases (contexto: cuántas) | subClassOf hacia esas clases (contexto: cuántas) |
+|---|---|---|---|
+| consistencia | 1 | despliegue: 1 | ninguna |
+| qa | 1 | despliegue: 1 | ninguna |
+
+subClassOf por contexto: {"kimun.hierarchy" 21, "vocab.dcterms" 9, "vocab.foaf" 10, "vocab.owl" 25, "vocab.rdf" 12, "vocab.rdfs" 5, "vocab.sh" 55, "vocab.skos" 1}
+
+b2: una corrida por contexto evaluado D (formas y hechos de D y de lo que D requiere)
+| D | contextos visibles | contextos con formas visibles | resultados |
+|---|---|---|---|
+| consistencia | 12 | consistencia qa | 2 |
+| qa | 10 | qa | 0 |
+b2, resultados distintos: 2 | desaparecen respecto de hoy: 0 | aparecen: 0 | contextos con hechos que no evalúan ninguna forma: 11 | 2 validaciones en 230 ms (los datos de cada cierre ya compilados)
+
+c-datos: los datos de hoy ( 3202 líneas) más la reificación ( 30628 líneas); todas las formas: 2 resultados | iguales a hoy: true | una validación: hoy 109 ms, con la reificación 1177 ms

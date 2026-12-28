@@ -1,0 +1,31 @@
+# revisión: r2 r2: la configuración de QA pasa a SAML; el README sigue diciendo OAuth
+
+$ kimun eval (validate-shapes) --format text
+backend: database
+root: DIR/proyecto
+summary: {:relations 332, :propositions 3398, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:engine "pyshacl 0.40.2", :conforms false, :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]}
+[código 0]
+
+$ kimun eval (mapv (juxt :context (comp :term :b)) (q {:r "despliegue/modo-de-autenticacion"})) --format text
+backend: database
+root: DIR/proyecto
+summary: {:relations 332, :propositions 3398, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: [["produccion" "OAuth"] ["qa" "OAuth"] ["qa" "SAML"]]
+[código 0]
+
+$ kimun check api-de-pagos --context qa --format text
+anchors: []
+facts: [{:id "0f96c9843ab8d36475191a6f1a70e272b0fd3cf1f7676b1af6b60ec8816d5bca", :r "vocab.rdf/type", :b {:term "despliegue/Servicio"}, :value :unknown, :shapes [], :results []} {:id "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd", :r "despliegue/modo-de-autenticacion", :b {:term "OAuth"}, :value :false, :shapes ["qa/ModoUnico"], :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]} {:id "b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add", :r "despliegue/modo-de-autenticacion", :b {:term "OAuth"}, :value :false, :shapes ["qa/ModoUnico"], :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]} {:id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :r "despliegue/modo-de-autenticacion", :b {:term "SAML"}, :value :false, :shapes ["qa/ModoUnico"], :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]}]
+term: api-de-pagos
+[código 0]
+
+$ kimun doctor --format text
+✗ doctor/failed: doctor found 1 error(s) from 1 cause(s) and 0 repairable issue(s)
+  by-severity: {:repairable [], :expected [{:severity :expected, :category :include, :code "include/absent", :doc nil, :detail "no kimun.include.edn at project root"}], :error [{:severity :error, :category :shapes, :code "shapes/Violation", :doc "api-de-pagos", :detail "class despliegue/Servicio, field despliegue/modo-de-autenticacion: expected sh:maxCount 1 (shape qa/ModoUnico): 1 case, e.g. api-de-pagos", :count 1, :examples ["api-de-pagos"]}]}
+  findings: [{:severity :error, :category :shapes, :code "shapes/Violation", :doc "api-de-pagos", :detail "class despliegue/Servicio, field despliegue/modo-de-autenticacion: expected sh:maxCount 1 (shape qa/ModoUnico): 1 case, e.g. api-de-pagos", :count 1, :examples ["api-de-pagos"]} {:severity :expected, :category :include, :code "include/absent", :doc nil, :detail "no kimun.include.edn at project root"}]
+  ok?: false
+  root: DIR/proyecto
+  summary: {:repairable 0, :expected 1, :error 1, :total 2, :groups {:repairable 0, :expected 1, :error 1, :total 2}}
+  verdict: error
+[código 3]

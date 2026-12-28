@@ -1,0 +1,94 @@
+proyecto: REPO
+proposiciones: 12361 | contextos con hechos: 20 | vocabularios: 10 | contextos con formas: [desk kimun.architecture sldb.addresses sldb.onto wiki.core wiki.docs work.flow]
+hoy, una sola corrida (lo que corre validate-shapes): 1 resultados; suma de las corridas por contexto de la forma con todos los datos: 1 | mismos resultados: true
+
+requires de cada contexto con formas:
+  desk directos: [vocab.dcterms vocab.prov vocab.rdf vocab.rdfs vocab.sh vocab.skos] | cierre: 9 contextos
+  kimun.architecture directos: [] | cierre: 0 contextos
+  sldb.addresses directos: [vocab.rdf vocab.rdfs vocab.sh] | cierre: 8 contextos
+  sldb.onto directos: [vocab.dcterms vocab.prov vocab.rdf vocab.rdfs vocab.sh vocab.skos] | cierre: 9 contextos
+  wiki.core directos: [vocab.dcterms vocab.prov vocab.rdf vocab.rdfs vocab.sh vocab.skos] | cierre: 9 contextos
+  wiki.docs directos: [vocab.dcterms vocab.prov vocab.sh wiki.core] | cierre: 10 contextos
+  work.flow directos: [vocab.dcterms vocab.prov vocab.rdf vocab.rdfs vocab.scxml vocab.sh vocab.skos] | cierre: 10 contextos
+
+| contexto de la forma | variante | contextos visibles | líneas de datos | focos | resultados | desaparecen | aparecen |
+|---|---|---|---|---|---|---|---|
+| desk | hoy | 20 | 11958 | 16 | 0 | 0 | 0 |
+| desk | a | 1 | 532 | 16 | 0 | 0 | 0 |
+| desk | a+vocab | 11 | 4725 | 16 | 0 | 0 | 0 |
+| desk | b-directo | 7 | 3719 | 16 | 0 | 0 | 0 |
+| desk | b | 10 | 4720 | 16 | 0 | 0 | 0 |
+| desk | b+jer | 11 | 4725 | 16 | 0 | 0 | 0 |
+| kimun.architecture | hoy | 20 | 11958 | 5 | 1 | 0 | 0 |
+| kimun.architecture | a | 1 | 772 | 5 | 1 | 0 | 0 |
+| kimun.architecture | a+vocab | 11 | 4967 | 5 | 1 | 0 | 0 |
+| kimun.architecture | b-directo | 1 | 772 | 5 | 1 | 0 | 0 |
+| kimun.architecture | b | 1 | 772 | 5 | 1 | 0 | 0 |
+| kimun.architecture | b+jer | 2 | 803 | 5 | 1 | 0 | 0 |
+| sldb.addresses | hoy | 20 | 11958 | 0 | 0 | 0 | 0 |
+| sldb.addresses | a | 1 | 89 | 0 | 0 | 0 | 0 |
+| sldb.addresses | a+vocab | 11 | 4284 | 0 | 0 | 0 | 0 |
+| sldb.addresses | b-directo | 4 | 1412 | 0 | 0 | 0 | 0 |
+| sldb.addresses | b | 9 | 3262 | 0 | 0 | 0 | 0 |
+| sldb.addresses | b+jer | 10 | 3267 | 0 | 0 | 0 | 0 |
+| sldb.onto | hoy | 20 | 11958 | 0 | 0 | 0 | 0 |
+| sldb.onto | a | 1 | 124 | 0 | 0 | 0 | 0 |
+| sldb.onto | a+vocab | 11 | 4317 | 0 | 0 | 0 | 0 |
+| sldb.onto | b-directo | 7 | 3311 | 0 | 0 | 0 | 0 |
+| sldb.onto | b | 10 | 4312 | 0 | 0 | 0 | 0 |
+| sldb.onto | b+jer | 11 | 4317 | 0 | 0 | 0 | 0 |
+| wiki.core | hoy | 20 | 11958 | 0 | 0 | 0 | 0 |
+| wiki.core | a | 1 | 396 | 0 | 0 | 0 | 0 |
+| wiki.core | a+vocab | 11 | 4589 | 0 | 0 | 0 | 0 |
+| wiki.core | b-directo | 7 | 3583 | 0 | 0 | 0 | 0 |
+| wiki.core | b | 10 | 4584 | 0 | 0 | 0 | 0 |
+| wiki.core | b+jer | 11 | 4589 | 0 | 0 | 0 | 0 |
+| wiki.docs | hoy | 20 | 11958 | 0 | 0 | 0 | 0 |
+| wiki.docs | a | 1 | 116 | 0 | 0 | 0 | 0 |
+| wiki.docs | a+vocab | 11 | 4310 | 0 | 0 | 0 | 0 |
+| wiki.docs | b-directo | 5 | 3281 | 0 | 0 | 0 | 0 |
+| wiki.docs | b | 11 | 4692 | 0 | 0 | 0 | 0 |
+| wiki.docs | b+jer | 12 | 4697 | 0 | 0 | 0 | 0 |
+| work.flow | hoy | 20 | 11958 | 0 | 0 | 0 | 0 |
+| work.flow | a | 1 | 221 | 0 | 0 | 0 | 0 |
+| work.flow | a+vocab | 11 | 4413 | 0 | 0 | 0 | 0 |
+| work.flow | b-directo | 8 | 3412 | 0 | 0 | 0 | 0 |
+| work.flow | b | 11 | 4413 | 0 | 0 | 0 | 0 |
+| work.flow | b+jer | 12 | 4417 | 0 | 0 | 0 | 0 |
+
+| variante | resultados (suma) | desaparecen | aparecen |
+|---|---|---|---|
+| hoy | 1 | 0 | 0 |
+| a | 1 | 0 | 0 |
+| a+vocab | 1 | 0 | 0 |
+| b-directo | 1 | 0 | 0 |
+| b | 1 | 0 | 0 |
+| b+jer | 1 | 0 | 0 |
+
+
+hechos que las formas de cada contexto necesitan, por el contexto donde viven
+| contexto de la forma | clases objetivo | pertenencias a esas clases (contexto: cuántas) | subClassOf hacia esas clases (contexto: cuántas) |
+|---|---|---|---|
+| desk | 2 | desk: 16 | desk: 7 |
+| kimun.architecture | 2 | kimun.architecture: 10 | ninguna |
+| sldb.addresses | 6 | ninguna | ninguna |
+| sldb.onto | 3 | ninguna | sldb.onto: 1 |
+| wiki.core | 7 | ninguna | wiki.core: 4 |
+| wiki.docs | 0 | ninguna | ninguna |
+| work.flow | 2 | ninguna | ninguna |
+
+subClassOf por contexto: {"desk" 7, "kimun.hierarchy" 27, "sldb.addresses" 7, "sldb.onto" 1, "vocab.dcterms" 9, "vocab.foaf" 10, "vocab.owl" 25, "vocab.prov" 29, "vocab.rdf" 12, "vocab.rdfs" 5, "vocab.sh" 55, "vocab.skos" 1, "wiki.core" 9, "work.flow" 2}
+
+b2: una corrida por contexto evaluado D (formas y hechos de D y de lo que D requiere)
+| D | contextos visibles | contextos con formas visibles | resultados |
+|---|---|---|---|
+| desk | 10 | desk | 0 |
+| kimun.architecture | 1 | kimun.architecture | 1 |
+| sldb.addresses | 9 | sldb.addresses | 0 |
+| sldb.onto | 10 | sldb.onto | 0 |
+| wiki.core | 10 | wiki.core | 0 |
+| wiki.docs | 11 | wiki.core wiki.docs | 0 |
+| work.flow | 11 | work.flow | 0 |
+b2, resultados distintos: 1 | desaparecen respecto de hoy: 0 | aparecen: 0 | contextos con hechos que no evalúan ninguna forma: 13 | 7 validaciones en 1217 ms (los datos de cada cierre ya compilados)
+
+c-datos: los datos de hoy ( 11958 líneas) más la reificación ( 111523 líneas); todas las formas: 1 resultados | iguales a hoy: true | una validación: hoy 503 ms, con la reificación 4719 ms

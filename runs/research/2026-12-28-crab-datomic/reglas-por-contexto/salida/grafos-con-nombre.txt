@@ -1,0 +1,4 @@
+dataset tal cual: False 1
+dataset default_union: False 1
+union (lo que hace el adaptador): False 1
+0.40.2 7.6.0
