@@ -81,6 +81,13 @@ se puede volver a leer se rechaza» tocan `project-session` y `datom-mapping`.
 | G5 | Corridas de verificador con su alcance y su resultado (EARL); pasar una forma certifica esa forma, no el hecho | G2, D7 | decisión |
 | G6 | Contradicción: una regla que hace incompatibles dos afirmaciones en un contexto | G4 | decisión |
 
+JP (2026-12-28): la decisión J1 del spec G1 («verdad = anclado o derivado») **no se cierra**. En
+wittgenstein (`wiki/representacion-semantica.md`, versión final del 2026-12-22, y artículos 03, 12 y
+23) el valor de verdad es verdadero, falso o desconocido, relativo al contexto, las reglas y la
+evidencia; anclado y derivado son cómo se respalda ese valor, no el valor. Ningún nodo de las fases
+A a E puede fijar en el esquema una de las dos lecturas: guarda anchorings, composiciones y
+corridas, y deja el valor de verdad como algo que se calcula encima.
+
 ### E. Un motor, varios lenguajes
 
 | # | Nodo | Depende de | Estado |
