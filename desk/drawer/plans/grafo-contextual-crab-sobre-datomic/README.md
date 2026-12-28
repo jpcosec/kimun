@@ -65,6 +65,7 @@ se puede volver a leer se rechaza» tocan `project-session` y `datom-mapping`.
 | D2 | La firma de una relación (tipos de sus argumentos, contextos donde vale) es dato del esquema | D1 | diseño |
 | D3 | RAB separado de CRAB, como pide la propuesta | D1 | decisión: hoy el id es `digest {:r :a :b :context}`; separar cambia todos los ids |
 | D4 | La jerarquía de contextos y sus reglas de transporte son datos; ninguna inferencia cruza contextos sin una regla que lo autorice | D1 | diseño |
+| D9 | Una regla de un contexto se evalúa sobre los hechos de ese contexto: hoy el contexto solo elige qué reglas corren y los hechos son los de todos los contextos juntos, así que la regla de modo único de QA sale rota por lo que dice Producción (`docs/v2/tests/agente-nuevo/resultado-base.md`, pregunta 8) | D1, D4 | diseño |
 | D5 | Las alineaciones entre términos (`skos:exactMatch`, puentes) se consultan en el motor | D1 | diseño |
 | D6 | `:why`, `:fingerprint`, las fuentes y las actividades salen del EDN opaco y se consultan | A0 | diseño |
 | D7 | Fuente, revisión y ocurrencia como entidades; el anchoring apunta a una ocurrencia (Web Annotation) | D6 | diseño |
@@ -146,6 +147,7 @@ o la superficie no la explica), y se arregla ahí, no en el encargo del agente.
 | Z2 | Corte de especulación: el agente comprueba un cambio sin escribirlo y dice qué regla lo rechaza | C1, Z0 | diseño |
 | Z3 | Corte de respaldo: el agente responde «por qué sostiene kimun este hecho» hasta la fuente | G4, G5, Z0 | decisión (capa G) |
 | Z4 | Corte de lenguajes: el agente corre la batería y lee qué pasa y qué falta | L2, Z0 | diseño |
+| Z5 | Lo que kimun dice de sí mismo alcanza: validar, certeza, exportar y `what-if` se descubren desde `--help`, no solo desde un catálogo dentro de `eval` (`resultado-base.md`, «descubribilidad») | Z0 | diseño |
 
 Cada corte de código cierra con su Z: una corrida del agente nuevo guardada en `runs/`, con las
 preguntas, lo que respondió y lo que usó.
