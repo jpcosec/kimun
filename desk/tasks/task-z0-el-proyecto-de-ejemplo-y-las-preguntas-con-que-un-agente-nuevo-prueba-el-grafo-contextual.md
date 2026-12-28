@@ -1,19 +1,23 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T05:11:02Z'
+  at: '2026-12-28T05:47:29Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
 - kimun-spec-grafo-contextual.md
 - docs/v2/drafts/diseno-grafo-publicado-crab.md
+- docs/v2/tests/agente-nuevo/preguntas.md
+- 1890625f
 depends_on: []
 pills: []
 files: []
