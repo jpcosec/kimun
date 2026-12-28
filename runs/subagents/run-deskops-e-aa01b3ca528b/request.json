@@ -1,0 +1,38 @@
+{
+  "task_id": "task-kimun-contesta-que-dejaria-de-tener-respaldo-si-una-fuente-callara-y-sus-respuestas-en-texto-se-leen",
+  "role": "executor",
+  "agent": "deskops-e-aa01b3ca528b",
+  "branch": "deskops/deskops-e-aa01b3ca528b",
+  "worktree": ".worktrees/deskops-e-aa01b3ca528b",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "scripts/test_jvm.sh",
+      "kimun.cli",
+      "kimun.command",
+      "kimun.surface",
+      "kimun.sdk",
+      "kimun.session",
+      "kimun.support",
+      "kimun.graph-store",
+      "kimun.language-battery",
+      "kimun.out",
+      "kimun.errors",
+      "kimun.service"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
