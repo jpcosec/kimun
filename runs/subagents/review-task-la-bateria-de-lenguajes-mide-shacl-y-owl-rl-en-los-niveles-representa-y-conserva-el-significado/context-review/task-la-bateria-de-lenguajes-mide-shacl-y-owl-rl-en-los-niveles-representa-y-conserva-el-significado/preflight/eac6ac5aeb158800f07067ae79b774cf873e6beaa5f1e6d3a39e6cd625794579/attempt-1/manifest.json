@@ -1,0 +1,28 @@
+{
+  "key": "task-la-bateria-de-lenguajes-mide-shacl-y-owl-rl-en-los-niveles-representa-y-conserva-el-significado",
+  "kind": "preflight",
+  "input_sha256": "eac6ac5aeb158800f07067ae79b774cf873e6beaa5f1e6d3a39e6cd625794579",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-28T15:40:59+00:00",
+  "finished": "2026-12-28T15:41:17+00:00"
+}

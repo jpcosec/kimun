@@ -1,0 +1,33 @@
+{
+  "key": "task-la-bateria-de-lenguajes-mide-shacl-y-owl-rl-en-los-niveles-representa-y-conserva-el-significado",
+  "kind": "bundle",
+  "input_sha256": "2d698e8567969e64b3615ca62cfa11140bbf4c0931fe76b8b3d8501d7bf6bf26",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-la-bateria-de-lenguajes-mide-shacl-y-owl-rl-en-los-niveles-representa-y-conserva-el-significado.md",
+      "sha256": "030a82a4885211ecc0d8476325e8dd7c6ccc0da9de20af73cf1991536bdfd20d"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-28T15:41:44+00:00",
+  "finished": "2026-12-28T15:42:01+00:00"
+}
