@@ -1,0 +1,29 @@
+{
+  "task_id": "task-disenar-como-una-regla-de-un-contexto-se-evalua-sobre-los-hechos-de-ese-contexto",
+  "role": "executor",
+  "agent": "deskops-e-57a1a8d4ccbc",
+  "branch": "deskops/deskops-e-57a1a8d4ccbc",
+  "worktree": ".worktrees/deskops-e-57a1a8d4ccbc",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "test",
+      "-f",
+      "docs/v2/drafts/diseno-reglas-por-contexto.md"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
