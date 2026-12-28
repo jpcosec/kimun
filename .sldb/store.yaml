@@ -298,17 +298,17 @@ include:
   paths:
   - path: desk/reviews/task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte/preflight-1.md
     name: review-task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte-preflight-1
-  - path: desk/reviews/task-kimun-corre-una-bateria-de-lenguajes-formales-y-dice-por-lenguaje-y-nivel-que-pasa-y-que-falta/preflight-1.md
-    name: review-task-kimun-corre-una-bateria-de-lenguajes-formales-y-dice-por-lenguaje-y-nivel-que-pasa-y-que-falta-preflight-1
-  - path: desk/reviews/task-kimun-corre-una-bateria-de-lenguajes-formales-y-dice-por-lenguaje-y-nivel-que-pasa-y-que-falta/bundle-1.md
-    name: review-task-kimun-corre-una-bateria-de-lenguajes-formales-y-dice-por-lenguaje-y-nivel-que-pasa-y-que-falta-bundle-1
   - path: desk/reviews/task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo/preflight-1.md
     name: review-task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo-preflight-1
   - path: desk/reviews/task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo/bundle-1.md
     name: review-task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo-bundle-1
-- model: TaskCodeDoc
+- model: AtomDoc
   paths:
-  - desk/tasks/task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo.md
+  - desk/atoms/atom-la-base-publicada-no-guarda-formas-que-no-sabe-representar.md
+  - desk/atoms/atom-una-publicacion-de-la-base-es-una-transaccion-con-la-cabeza-comprobada-adentro.md
+  - desk/atoms/atom-una-publicacion-es-lo-que-kimun-vio-del-proyecto-cada-vez-que-sus-fuentes-cambiaron.md
+  - desk/atoms/atom-la-ayuda-de-kimun-se-ordena-por-lo-que-se-quiere-hacer-y-dice-lo-que-todavia-no-se-puede.md
+  - desk/atoms/atom-una-fila-de-la-bateria-de-lenguajes-no-dice-passed-sin-haber-corrido-contra-su-oraculo.md
 graph_backend: networkx
 policy: {}
 project_graph:
