@@ -1,19 +1,23 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T06:40:42Z'
+  at: '2026-12-28T07:52:20Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-disenar-como-una-regla-de-un-contexto-se-evalua-sobre-los-hechos-de-ese-contexto
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - runs/agente-nuevo/2026-12-28-linea-base.md
 - docs/v2/tests/agente-nuevo/resultado-base.md
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
+- docs/v2/drafts/diseno-reglas-por-contexto.md
+- ea922877
 depends_on: []
 pills: []
 files: []
