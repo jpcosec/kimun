@@ -1,20 +1,27 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T10:18:54Z'
+  at: '2026-12-28T11:40:49Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - runs/agente-nuevo/2026-12-28-tercera-corrida.md
 - docs/v2/tests/agente-nuevo/preguntas.md
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
 - docs/v2/06-superficies-y-cli.md
+- bases/cli/test/kimun/cli/help_test.cljc
+- components/command/test/kimun/command/commands/evaluate_test.cljc
+- components/graph-store/test/kimun/graph_store/publications_test.cljc
+- components/sparql/test/kimun/sparql/core_test.cljc
+- 2ef0b589
 depends_on: []
 pills: []
 files: []
@@ -22,7 +29,8 @@ pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
-atoms: []
+atoms:
+- atom-el-respaldo-de-un-hecho-se-contesta-entero-en-una-respuesta-con-la-publicacion-desde-la-que-vale
 ---
 
 # Lo que kimun dice de sí mismo y de un respaldo es cierto: -o escribe, una violación sale con su código, y el respaldo trae su texto, sus líneas y desde qué publicación vale
