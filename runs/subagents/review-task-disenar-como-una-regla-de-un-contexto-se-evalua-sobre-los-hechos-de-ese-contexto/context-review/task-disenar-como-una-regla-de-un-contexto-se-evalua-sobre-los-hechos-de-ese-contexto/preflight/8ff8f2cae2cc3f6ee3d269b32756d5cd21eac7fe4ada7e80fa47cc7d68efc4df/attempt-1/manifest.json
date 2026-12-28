@@ -1,0 +1,28 @@
+{
+  "key": "task-disenar-como-una-regla-de-un-contexto-se-evalua-sobre-los-hechos-de-ese-contexto",
+  "kind": "preflight",
+  "input_sha256": "8ff8f2cae2cc3f6ee3d269b32756d5cd21eac7fe4ada7e80fa47cc7d68efc4df",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-28T06:40:56+00:00",
+  "finished": "2026-12-28T06:41:07+00:00"
+}
