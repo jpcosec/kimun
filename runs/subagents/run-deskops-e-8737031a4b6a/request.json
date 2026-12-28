@@ -1,0 +1,30 @@
+{
+  "task_id": "task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio",
+  "role": "executor",
+  "agent": "deskops-e-8737031a4b6a",
+  "branch": "deskops/deskops-e-8737031a4b6a",
+  "worktree": ".worktrees/deskops-e-8737031a4b6a",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "scripts/test_jvm.sh",
+      "kimun.database",
+      "kimun.graph-store",
+      "kimun.datom-mapping"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
