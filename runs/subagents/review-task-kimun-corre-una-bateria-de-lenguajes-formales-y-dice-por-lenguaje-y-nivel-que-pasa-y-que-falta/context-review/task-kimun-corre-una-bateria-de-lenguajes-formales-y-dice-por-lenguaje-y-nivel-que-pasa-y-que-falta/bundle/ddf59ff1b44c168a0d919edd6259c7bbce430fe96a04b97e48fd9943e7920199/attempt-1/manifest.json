@@ -1,0 +1,33 @@
+{
+  "key": "task-kimun-corre-una-bateria-de-lenguajes-formales-y-dice-por-lenguaje-y-nivel-que-pasa-y-que-falta",
+  "kind": "bundle",
+  "input_sha256": "ddf59ff1b44c168a0d919edd6259c7bbce430fe96a04b97e48fd9943e7920199",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-kimun-corre-una-bateria-de-lenguajes-formales-y-dice-por-lenguaje-y-nivel-que-pasa-y-que-falta.md",
+      "sha256": "aeab7c173a2a61a7daeecb9b3f7cf457e4e62cb6e36827cf3010924bffc85436"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-28T09:07:38+00:00",
+  "finished": "2026-12-28T09:08:02+00:00"
+}
