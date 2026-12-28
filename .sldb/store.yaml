@@ -268,6 +268,7 @@ include:
 - model: TaskDocsDoc
   paths:
   - desk/tasks/task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte.md
+  - desk/tasks/task-redisenar-como-kimun-juzga-la-coherencia-un-solo-grafo-el-choque-se-resuelve-por-contexto.md
 - model: RunDoc
   paths:
   - path: runs/subagents/run-deskops-e-72afd53bf471/run.md
