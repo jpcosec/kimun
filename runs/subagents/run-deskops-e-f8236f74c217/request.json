@@ -1,0 +1,33 @@
+{
+  "task_id": "task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a",
+  "role": "executor",
+  "agent": "deskops-e-f8236f74c217",
+  "branch": "deskops/deskops-e-f8236f74c217",
+  "worktree": ".worktrees/deskops-e-f8236f74c217",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "scripts/test_jvm.sh",
+      "kimun.database",
+      "kimun.graph-store",
+      "kimun.command",
+      "kimun.cli",
+      "kimun.errors",
+      "kimun.sdk"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
