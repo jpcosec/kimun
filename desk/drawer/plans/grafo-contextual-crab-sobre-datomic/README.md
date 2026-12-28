@@ -124,9 +124,29 @@ entre los dos proyectos, no fusionarlos.
 | W2 | Compilador de mundos locales: de la base a las matrices de un juego (`W_i`), como vista regenerable | W1, D2, D4 | decisión |
 | W3 | Lo que el motor matricial concluye vuelve como hechos derivados, con las premisas y la regla que lo justifican | W2, G4 | decisión |
 
+### Z. La prueba final
+
+JP (2026-12-28): la prueba final es que un agente nuevo, sin contexto, lo use satisfactoriamente.
+El agente recibe solo el paquete de `bb release` sobre un proyecto de ejemplo y lo que kimun dice
+de sí mismo (`--help`, el catálogo del SDK, la documentación que el paquete trae). No recibe este
+plan, los borradores ni la conversación. Si no lo logra, la falla es de kimun (falta la operación,
+o la superficie no la explica), y se arregla ahí, no en el encargo del agente.
+
+| # | Nodo | Depende de | Estado |
+|---|---|---|---|
+| Z0 | El proyecto de ejemplo y las preguntas, con su respuesta esperada: el caso base de la propuesta (README y configuración que dicen OAuth, la configuración pasa a SAML) | A0 | diseño |
+| Z1 | Corte de lectura y tiempo: el agente responde «qué dice esta fuente», «qué cambió entre estas dos publicaciones» y «cómo estaba en la publicación t» | A1, B2, B3, Z0 | diseño |
+| Z2 | Corte de especulación: el agente comprueba un cambio sin escribirlo y dice qué regla lo rechaza | C1, Z0 | diseño |
+| Z3 | Corte de respaldo: el agente responde «por qué sostiene kimun este hecho» hasta la fuente | G4, G5, Z0 | decisión (capa G) |
+| Z4 | Corte de lenguajes: el agente corre la batería y lee qué pasa y qué falta | L2, Z0 | diseño |
+
+Cada corte de código cierra con su Z: una corrida del agente nuevo guardada en `runs/`, con las
+preguntas, lo que respondió y lo que usó.
+
 ## Orden
 
 1. A0, G1 y L1 en paralelo: son borradores y no tocan código.
 2. Con A0: A1, A3 y B1; después A2, B2, B3, C1 y D1.
 3. Con G1 aprobado: G2 en adelante.
 4. Con L1: L2, y el resto de la batería a medida que E avanza.
+5. Cada corte de código (A1 en adelante) se da por hecho cuando pasa su prueba Z.
