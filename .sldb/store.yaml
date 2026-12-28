@@ -323,6 +323,7 @@ include:
   paths:
   - desk/tasks/task-el-servicio-de-un-checkout-no-vuelve-a-compilar-el-codigo-en-cada-arranque.md
   - desk/tasks/task-una-consulta-sparql-sobre-un-grafo-que-no-cambio-no-lo-vuelve-a-exportar.md
+  - desk/tasks/task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento.md
 graph_backend: networkx
 policy: {}
 project_graph:
