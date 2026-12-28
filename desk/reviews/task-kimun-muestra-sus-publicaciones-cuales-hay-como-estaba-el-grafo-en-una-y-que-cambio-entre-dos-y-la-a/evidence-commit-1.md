@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T06:28:18Z'
+  at: '2026-12-28T07:49:23Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu-evidence-commit-1
+id: review-task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a-evidence-commit-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
 fact: commit
 # kind evidence only: what the producer verified, one item per line
-value: 3ceffa2a
+value: ea13014a
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu@sha256:a3d3e17904148a601b1200d578b52e21fd594f84a399e99bd53ab6c395107534
+subject: doc:st/TaskCodeDoc/task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a@sha256:d3b51621b4c82f9a11172add404f6e6dcee1feb399d112c8a52e16104164624c
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -29,21 +29,21 @@ output_sha256: ''
 verdict: accepted
 reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-28T06:28:17+00:00'
+created_at: '2026-12-28T07:49:22+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T06:28:17+00:00'
+disposed_at: '2026-12-28T07:49:22+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence commit of task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu
+# Closeout evidence commit of task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked commit: 3ceffa2a
+closeout verify checked commit: ea13014a
 
 ## Disposition
 
