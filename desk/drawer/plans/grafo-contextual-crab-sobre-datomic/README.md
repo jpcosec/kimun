@@ -113,6 +113,8 @@ Cada operación que no sale dice qué le falta al núcleo.
 |---|---|---|---|
 | L1 | Borrador de la batería: por formalismo, qué capacidad prueba, el caso mínimo, el oráculo y cómo se mide cada nivel | — | lista |
 | L2 | RDF y SKOS: ida y vuelta y taxonomías | L1 | diseño |
+| L2a | RDF se representa y vuelve igual: `kimun languages` falla hoy los niveles 1 y 2 (el traductor solo escribe predicados declarados como propiedad, un mismo recurso es un término distinto por contexto y el nombre del grafo no vuelve) | L2 | diseño |
+| L4a | SPARQL sobre el motor propio: falta la unión opcional (`get-else`) y contestar multiconjuntos (4 de 10 consultas fallan en `kimun languages`) | L2 | diseño |
 | L3 | SHACL y OWL RL contra pyshacl y owlrl | L1, E3 | diseño |
 | L4 | SPARQL: las consultas de aceptación dan lo mismo en Datalog | L1, E4 | diseño |
 | L5 | SCXML: una máquina de ejemplo da la misma traza | L1, E5 | diseño |
