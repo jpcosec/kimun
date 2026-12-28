@@ -1,0 +1,28 @@
+{
+  "key": "task-kimun-contesta-que-dejaria-de-tener-respaldo-si-una-fuente-callara-y-sus-respuestas-en-texto-se-leen",
+  "kind": "preflight",
+  "input_sha256": "e5caa3ef49f63aa42b5ab852bfbb0d0b5792aa7e40b2991088dd7e0fe9018fc7",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-28T11:53:31+00:00",
+  "finished": "2026-12-28T11:53:52+00:00"
+}
