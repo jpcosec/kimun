@@ -254,6 +254,16 @@
                (err-type #(db/transact d h [{:op :assert :r "foaf/name" :a 'alice :b 'bob :context "foaf"}]))))
         (is (= :graph/bad-object-kind
                (err-type #(db/transact d h [{:op :assert :r "skos/note" :a 'alice :b 'bob :context "skos"}]))))
+        (testing "a string where a term goes: the message says what was expected and how to write it"
+          (let [message (fn [b] (try (db/transact d h [{:op :assert :r "foaf/knows" :a 'alice :b b :context "foaf"}]) nil
+                                     (catch clojure.lang.ExceptionInfo e (ex-message e))))]
+            (is (= (str "relation `foaf/knows` is :object and requires a non-literal object, got \"Bob\": "
+                        "a string is a literal value, and the object of an :object relation is a term. "
+                        "Name the term with a symbol, without quotes: Bob, not \"Bob\" — (assert-prop foaf/knows A Bob)")
+                   (message "Bob")))
+            (is (re-find #"got 3: the object of an :object relation is a term, written as a symbol without quotes"
+                         (message 3)))
+            (is (re-find #"got \"Bob Dylan\": the object of an :object relation is a term" (message "Bob Dylan")))))
         (is (= :db/invalid-relation
                (err-type #(db/transact (db/empty-db) h [{:op :def-relation :relation "bad" :doc "Bad." :kind :other}]))))
         (is (= :db/relation-redefined

@@ -1,7 +1,8 @@
 (ns kimun.contributor.sdk
   "SDK functions of hooks and contributions (proposals, decisions about them and corrections) and
    of the state machines of the live db."
-  (:require [babashka.fs :as fs]
+  (:require [kimun.proposition.interface :as props]
+            [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.action.interface.contributions :as contributions]
             [kimun.action.interface.hooks :as hooks]
@@ -39,7 +40,7 @@
     :signature "(correct! prop-id reason) | (correct! prop-id reason {:by author :to file})"
     :category "semantic"
     :read-only false
-    :doc "Mark a :calculated proposition prop-id as corrected in kimun/corrections.clj via (correction prop:<id> reason) so subsequent (reason) runs exclude it. Fails with action/no-reason, action/unknown-proposal, or action/not-calculated."
+    :doc "Mark a :calculated proposition prop-id (its id whole, or the start of it as in certainty) as corrected in kimun/corrections.clj via (correction prop:<id> reason) so subsequent (reason) runs exclude it. Fails with action/no-reason, action/unknown-proposal, or action/not-calculated."
     :example "(correct! (:id p) \"false positive\")"}
    {:name "hooks"
     :signature "(hooks)"
@@ -223,8 +224,9 @@
                    (when-not (and (string? reason) (not (str/blank? reason)))
                      (err/raise :action/no-reason "correcting a calculated proposition needs a reason" {:id prop-id}))
                    (let [raw (str prop-id)
-                         id (if (str/starts-with? raw "prop:") (subs raw 5) raw)
                          db (current-db)
+                         id (props/whole-id (if (str/starts-with? raw "prop:") (subs raw 5) raw)
+                                            (map :id (:propositions db)))
                          p (first (filter #(= id (:id %)) (:propositions db)))]
                      (when-not p
                        (err/raise :action/unknown-proposal (str "no proposition " (pr-str id)) {:id id}))

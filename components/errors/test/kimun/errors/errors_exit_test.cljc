@@ -41,6 +41,9 @@
     ;; a publication nobody has by that name is missing; one several have, ambiguous
     (is (= 1 (errors/exit-for :publication/unknown)))
     (is (= 2 (errors/exit-for :publication/ambiguous)))
+    ;; the start of the id of several statements is ambiguous; too short a start is rejected
+    (is (= 2 (errors/exit-for :proposition/ambiguous)))
+    (is (= 3 (errors/exit-for :proposition/short-id)))
     ;; a session in memory keeps no publications: what it lacks is the database
     (is (= 7 (errors/exit-for :publication/no-database))))
   (testing "the machinery failing is 5, and the deliberate internal ones stay 70"

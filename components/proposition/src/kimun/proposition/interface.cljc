@@ -9,3 +9,9 @@
 (defn members "Delegates to `kimun.proposition.core/members`; see the component interface." [& args] (apply impl/members args))
 
 (defn terms "Delegates to `kimun.proposition.core/terms`; see the component interface." [& args] (apply impl/terms args))
+
+(def shortest-id "`kimun.proposition.core/shortest-id`: the fewest characters of the start of an id that name a statement." impl/shortest-id)
+
+(defn whole-id "Delegates to `kimun.proposition.core/whole-id`; see the component interface." [& args] (apply impl/whole-id args))
+
+(defn whole-ref "Delegates to `kimun.proposition.core/whole-ref`; see the component interface." [& args] (apply impl/whole-ref args))

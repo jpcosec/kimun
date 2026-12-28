@@ -267,7 +267,8 @@
         :object
         (when (= :literal b-kind)
           (fail :graph/bad-object-kind
-                (str "relation `" r-str "` is :object and requires a non-literal object, got " (pr-str b'))
+                (str "relation `" r-str "` is :object and requires a non-literal object, got " (pr-str b')
+                     (types/term-hint r-str b'))
                 line {:relation (str r-str) :kind k :object b' :object-kind b-kind}))
         (:datatype :annotation)
         (when (not= :literal b-kind)

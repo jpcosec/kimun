@@ -89,3 +89,39 @@
         "braces expand to their alternatives")
     (is (= ["src/c.py"] (p/members "src/[a-c].py" paths))
         "a class takes one character of its set")))
+
+(deftest a-shortened-id-names-the-same-statement
+  (let [a (apply str "b2db2b871cde" (repeat 52 "a"))
+        b (apply str "b2db2b871cdf" (repeat 52 "b"))
+        gone (apply str "b2db2b99" (repeat 56 "c"))
+        now [a b "p1"]
+        past (fn [prefix] (filterv #(clojure.string/starts-with? % prefix) [a gone]))
+        failure (fn [f] (try (f) nil (catch clojure.lang.ExceptionInfo e (assoc (ex-data e) :message (ex-message e)))))]
+    (testing "whole, or an id held now, it is itself and the publications are not asked"
+      (is (= a (p/whole-id a now (fn [_] (throw (ex-info "asked" {}))))))
+      (is (= "p1" (p/whole-id "p1" now (fn [_] (throw (ex-info "asked" {})))))))
+    (testing "the start of one statement, said now or only before, is that statement"
+      (is (= a (p/whole-id "b2db2b871cde" now)))
+      (is (= a (p/whole-id " b2db2b871cde " now past)) "said now and before is one statement")
+      (is (= gone (p/whole-id "b2db2b99" now past)) "one no longer said")
+      (is (= gone (p/whole-id "b2db2b99" [] past))))
+    (testing "the start of none is given back: nobody said a statement by that name"
+      (is (= "0000000000" (p/whole-id "0000000000" now past)))
+      (is (= "b2db2b99" (p/whole-id "b2db2b99" now)) "without publications to ask")
+      (is (= "b2db2b99" (p/whole-id "b2db2b99" now (fn [_] nil)))))
+    (testing "the start of several names them"
+      (let [e (failure #(p/whole-id "b2db2b871cd" now))]
+        (is (= :proposition/ambiguous (:type e)))
+        (is (= [a b] (:ids e)))
+        (is (re-find #"b2db2b871cdea" (:message e)) "each is shown past what was given"))
+      (is (= [a b gone] (:ids (failure #(p/whole-id "b2db2b" now past)))) "one said now and one said before too"))
+    (testing "fewer than six characters name nothing, and that is said"
+      (let [e (failure #(p/whole-id "b2db" now past))]
+        (is (= :proposition/short-id (:type e)))
+        (is (re-find #"6 characters or more" (:message e)))))
+    (testing "a reference: a prop: one is read so, any other is left alone"
+      (is (= (str "prop:" a) (p/whole-ref "prop:b2db2b871cde" now)))
+      (is (= (str "prop:" gone) (p/whole-ref "prop:b2db2b99" now past)))
+      (is (= "dash" (p/whole-ref "dash" now past)))
+      (is (= "UI" (p/whole-ref "UI" now past)) "a term shorter than six characters")
+      (is (nil? (p/whole-ref nil now past))))))

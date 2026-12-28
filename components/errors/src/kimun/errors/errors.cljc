@@ -76,6 +76,9 @@
    "repl" 3 "sparql" 3 "support" 3 "trees" 3 "vocab" 3 "persist" 3
    "bridge" 3 "catalog" 3 "schema" 3 "specir" 3
    "rdf" 7 "edit" 3 "database" 3
+   ;; an id that names no statement as given (`proposition/short-id`); the start of
+   ;; several is `proposition/ambiguous`, 2 by name.
+   "proposition" 3
    ;; two writers or two paths claiming one target: conflict, like `store/busy`.
    "write" 4})
 
@@ -90,7 +93,7 @@
    check is `:capability`, which is 7; `:models/*`, `:validate/*`, and the other
    command-group namespaces, e.g. a duplicate document, plus the families a
    user's input can break: `:action/*` `:amend/*` `:canon/*` `:datalog/*`
-   `:database/*` `:db/*` `:pkg/*` `:propagate/*` `:reason/*` `:repl/*` `:sparql/*` `:support/*`
+   `:database/*` `:db/*` `:pkg/*` `:propagate/*` `:proposition/*` `:reason/*` `:repl/*` `:sparql/*` `:support/*`
    `:trees/*` `:vocab/*`). By name, in any namespace: `*/missing` and `*/empty`
    are 1, `*/ambiguous` 2, `*/conflict` and `*/stale` 4;
    4 conflict/stale, `:store/busy` (another process holds the write lock),

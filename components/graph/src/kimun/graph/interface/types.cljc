@@ -12,3 +12,5 @@
 (defn valid-plugin-def? "Delegates to `kimun.graph.types/valid-plugin-def?`; see the component interface." [& args] (apply impl/valid-plugin-def? args))
 
 (defn valid-type-def? "Delegates to `kimun.graph.types/valid-type-def?`; see the component interface." [& args] (apply impl/valid-type-def? args))
+
+(defn term-hint "Delegates to `kimun.graph.types/term-hint`; see the component interface." [& args] (apply impl/term-hint args))

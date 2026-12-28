@@ -204,6 +204,6 @@
         (let [[row] (value dir "(backing {:node \"Informe\"})")]
           (is (= [[] [1 2] 2000 true] [(:part row) (:lines row) (count (:text row)) (:text-cut row)]))))
       (testing "a statement no source says, asked in memory, is not nil"
-        (is (= {:ref "prop:abc" :state :not-said :history :unavailable} (value dir "(certainty \"prop:abc\")"))))
+        (is (= {:ref "prop:abcdef" :state :not-said :history :unavailable} (value dir "(certainty \"prop:abcdef\")"))))
       (finally
         (fs/delete-tree dir)))))

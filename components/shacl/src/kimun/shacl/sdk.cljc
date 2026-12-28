@@ -5,7 +5,9 @@
             [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.hierarchy :as hierarchy]
+            [kimun.graph-store.interface :as graph-store]
             [kimun.host.interface :as host]
+            [kimun.proposition.interface :as props]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.session.interface.session :as session]
             [kimun.shacl.interface.shacl :as shacl]
@@ -31,7 +33,10 @@
    R. `report` is a `validate-shapes` answer: any `sh:Violation` with focus A
    and path R makes it `:false`; Warning/Info results are returned but do not;
    covered without violations is `:true`; no covering shape is `:unknown`
-   (RDF's open world). Pure: reads `db`, writes nothing."
+   (RDF's open world). Every result says under `:shape-context` the context that
+   declares its shape: when no shape of `c` covers the fact, `:results` are the ones of
+   the shapes of other contexts on A and R, which did not judge it here, and each says
+   whose it is. Pure: reads `db`, writes nothing."
   [db prop report & {:keys [context]}]
   (let [props (:propositions db)
         A (term-of (:a prop))
@@ -55,9 +60,21 @@
                                   :when (some #(contains? (objs "vocab.sh/path" %) R)
                                               (objs "vocab.sh/property" S))]
                               S)))
-        results (filterv #(and (= A (str (:focus %))) (= R (str (:path %)))
-                               (or (empty? covering) (contains? (set covering) (str (:source-shape %)))))
-                         (:results report))
+        declared-in (reduce (fn [m p]
+                              (if (and (= "vocab.sh/NodeShape" (term-of (:b p))) (type-rel? (:r p)) (term-of (:a p)))
+                                (update m (term-of (:a p)) (fnil conj (sorted-set)) (str (:context p)))
+                                m))
+                            {} props)
+        ;; the context that declares the shape of a result: the one asked when it is one of them
+        shape-context (fn [result]
+                        (let [cs (get declared-in (str (:source-shape result)))]
+                          (cond (contains? cs ctx) ctx
+                                (seq cs) (first cs))))
+        results (into []
+                      (comp (filter #(and (= A (str (:focus %))) (= R (str (:path %)))
+                                          (or (empty? covering) (contains? (set covering) (str (:source-shape %))))))
+                            (map #(if-let [c (shape-context %)] (assoc % :shape-context c) %)))
+                      (:results report))
         violated? (some #(= "sh:Violation" (str (:severity %))) results)]
     {:value (cond (empty? covering) :unknown
                   violated? :false
@@ -83,7 +100,7 @@
     :signature "(operational-value prop-id) | (operational-value prop-id {:context c})"
     :category "query"
     :read-only true
-    :doc "G's operational value of a fact (D-G, 2026-12-15): a SHACL-derived index, never asserted. :true when a shape of the context covers (R A B) (targets A, has sh:property with sh:path R) and pySHACL reports no sh:Violation on it; :false with any violation; :unknown when no shape covers it. Answers {:value :results :shapes :context}. :context chooses the shapes, not the facts: they are judged with the facts of every context together, so :context \"qa\" in the answer names whose shapes judged, not a judgement inside qa. `kimun eval` exits 0 with :value :false: the verdict is the value; `kimun check NAME --context C` exits 3 on it."
+    :doc "G's operational value of a fact (D-G, 2026-12-15): a SHACL-derived index, never asserted. :true when a shape of the context covers (R A B) (targets A, has sh:property with sh:path R) and pySHACL reports no sh:Violation on it; :false with any violation; :unknown when no shape covers it. Answers {:value :results :shapes :context}. :context chooses the shapes, not the facts: they are judged with the facts of every context together, so :context \"qa\" in the answer names whose shapes judged, not a judgement inside qa. `kimun eval` exits 0 with :value :false: the verdict is the value; `kimun check NAME --context C` exits 3 on it. prop-id is the id whole or the start of it (six characters or more, with or without prop:), as in certainty. Each result says under :shape-context the context that declares its shape: with :value :unknown and :shapes [], :results are those of the shapes of other contexts on the same term and relation, which did not judge the fact in this one."
     :example "(operational-value \"prop:0d19…\")"}
    {:name "validate-shapes"
     :signature "(validate-shapes) | (validate-shapes shape-name)"
@@ -109,10 +126,14 @@
        (let [ov (fn [prop-id opts]
                   (let [db (current-db)
                         raw (str prop-id)
-                        id (if (str/starts-with? raw "prop:") (subs raw 5) raw)
+                        ;; whole or shortened; the publications are asked too, so that one
+                        ;; no longer said is named whole in the error
+                        id (props/whole-id (if (str/starts-with? raw "prop:") (subs raw 5) raw)
+                                           (map :id (:propositions db))
+                                           #(some-> (session/box-store session-box) (graph-store/ids-starting %)))
                         p (first (filter #(= id (:id %)) (:propositions db)))]
                     (when-not p
-                      (err/raise :query/unknown-proposition (str "no proposition with id " id) {:id id}))
+                      (err/raise :query/unknown-proposition (str "no proposition with id " id " in this session: the operational value is of a statement the project says now") {:id id}))
                     (when-not (fs/exists? (semantic/python-path))
                       (err/raise :semantic/unavailable "the operational value needs the SHACL engine; create it with `bb semantic-env`" {}))
                     (operational-value-in db p

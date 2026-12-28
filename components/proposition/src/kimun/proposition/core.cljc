@@ -15,7 +15,64 @@
    pattern}`, `{:generated {:path p}}` or a scalar literal."
   (:require [clojure.string :as str]
             [kimun.graph.interface.hierarchy :as hierarchy]
-            [kimun.include.interface :as include]))
+            [kimun.include.interface :as include]
+            [kimun.kernel.interface.err :as err]))
+
+;; THE ID OF A STATEMENT, WHOLE OR SHORTENED. An id is 64 characters and the answers in
+;; text show the first twelve. Every form and command that takes the id of a statement
+;; reads it with `whole-id`, so the shortened id an answer shows names the same statement
+;; wherever it is given, and a statement that was said is never answered as unknown
+;; because its id came shortened.
+
+(def shortest-id
+  "The fewest characters of the start of an id that name a statement."
+  6)
+
+(defn whole-id
+  "The whole id of the statement `given` names: an id, or the start of one (`shortest-id`
+   characters or more). `now` are the ids of the statements held now and `past`, when
+   given, answers the ids that start with a prefix among the statements the publications
+   said (the ones no longer said too; nil when there is no database to ask). `given`
+   itself when it is a whole id, when it is one of `now`, or when no id starts with it:
+   then nobody said a statement by that name. The start of exactly one id is that id; of
+   several, `proposition/ambiguous` with them under `:ids`. Fewer than `shortest-id`
+   characters that are not an id of `now` name nothing: `proposition/short-id`. `past` is
+   only asked for a start."
+  ([given now] (whole-id given now nil))
+  ([given now past]
+   (let [given (str/trim (str given))
+         now (map str now)]
+     (cond
+       (or (re-matches #"[0-9a-f]{64}" given) (some #(= given %) now))
+       given
+
+       (< (count given) shortest-id)
+       (err/raise :proposition/short-id
+                  (str "`" given "` is too short to name a statement: give its id whole (64 characters), or "
+                       shortest-id " characters or more of its start, as the answers in text show it")
+                  {:given given :shortest shortest-id})
+
+       :else
+       (let [hits (vec (sort (distinct (concat (filter #(str/starts-with? % given) now)
+                                               (map str (when past (past given)))))))]
+         (case (count hits)
+           0 given
+           1 (first hits)
+           (let [cut (max 20 (+ 8 (count given)))]
+             (err/raise :proposition/ambiguous
+                        (str "`" given "` is the start of the id of " (count hits) " statements: "
+                             (str/join ", " (map #(subs % 0 (min cut (count %))) (take 8 hits)))
+                             (when (< 8 (count hits)) ", …") "; give more of it")
+                        {:given given :ids hits}))))))))
+
+(defn whole-ref
+  "The reference `node` with the id of its statement whole (`whole-id`) when it is a
+   `prop:` reference; any other reference, and anything that is not a string, as it is."
+  ([node now] (whole-ref node now nil))
+  ([node now past]
+   (if (and (string? node) (str/starts-with? node "prop:"))
+     (str "prop:" (whole-id (subs node 5) now past))
+     node)))
 
 (defn ancestors-of
   "The ancestors of term `t` by dots, nearest first: `UI.view.dashboard` →

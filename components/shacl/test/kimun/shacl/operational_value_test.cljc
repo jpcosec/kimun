@@ -40,6 +40,19 @@
         "no shape has sh:path people/nick")
     (testing "another context's shapes do not cover the fact"
       (is (= :unknown (:value (types/operational-value-in d (:alice facts) report :context "elsewhere")))))
+    (testing "a result says the context that declares its shape, also when that is not the one asked"
+      (is (= ["people"] (map :shape-context (:results (types/operational-value-in d (:bob facts) report)))))
+      (let [elsewhere (types/operational-value-in d (:bob facts) report :context "elsewhere")]
+        (is (= {:value :unknown :shapes [] :context "elsewhere"} (dissoc elsewhere :results)))
+        (is (= [{:source-shape "PersonShape" :shape-context "people" :severity "sh:Violation"}]
+               (map #(select-keys % [:source-shape :shape-context :severity]) (:results elsewhere)))
+            "the violation is of a rule of people, and it says so"))
+      (is (= [{:focus "bob" :path "people/age" :severity "sh:Violation" :source-shape "Unknown"}]
+             (:results (types/operational-value-in
+                        d (:bob facts)
+                        {:results [{:focus "bob" :path "people/age" :severity "sh:Violation" :source-shape "Unknown"}]}
+                        :context "elsewhere")))
+          "a shape no context declares has none to say"))
     (testing "a Warning does not make it false"
       (is (= :true (:value (types/operational-value-in
                             d (:bob facts)

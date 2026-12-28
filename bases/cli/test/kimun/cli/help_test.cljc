@@ -12,6 +12,7 @@
             [kimun.host.interface :as host]
             [kimun.out.interface.out :as out]
             [kimun.project-session.interface :as project-session]
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.service.in-process :as main]
             [kimun.surface.interface :as surface]
             [kimun.test-util.interface :as ktu]))
@@ -583,3 +584,79 @@
       (is (re-find #"from 1.*last one is included" (:lines-counted data))))
     (is (re-find #"from 0" (get-in (run "declare" "anchors") [:data :lines-counted])))
     (is (str/includes? (text-of "declare" "about" "--proposition" id) "lines counted from 1, the last one included"))))
+
+(deftest a-shortened-id-names-the-same-statement-in-every-form
+  ;; the fifth run, 2: `(certainty "prop:b2db2b871cde")`, the id as the texts show it, answered
+  ;; :never-said of a statement two publications said. A false answer is worse than an error.
+  (let [id (fact-id)
+        oauth (oauth-id)
+        short #(subs % 0 12)
+        value #(get-in (run "eval" %) [:data :value])
+        both (fn [form-of i] [(value (form-of (short i))) (value (form-of i))])
+        same? (fn [form-of i] (let [[a b] (both form-of i)] (and (some? b) (= a b))))]
+    (testing "one the project says now"
+      (is (same? #(str "(certainty \"prop:" % "\")") id))
+      (is (= :firm (:state (value (str "(certainty \"prop:" (short id) "\")")))))
+      (is (same? #(str "(backing {:node \"prop:" % "\"})") id))
+      (is (= 2 (count (value (str "(backing {:node \"prop:" (short id) "\"})")))))
+      (is (same? #(str "(backing-without {:path \"README.md\" :node \"prop:" % "\"})") id))
+      (is (= [(str "prop:" id)]
+             (map :of (:facts (value (str "(backing-without {:path \"README.md\" :node \"prop:" (short id) "\"})"))))))
+      (is (same? #(str "(consequences \"prop:" % "\")") id))
+      (is (same? #(str "(operational-value \"prop:" % "\")") id))
+      (is (same? #(str "(operational-value \"" % "\")") id) "without prop: too"))
+    (testing "one it no longer says: not said, and never «never said»"
+      (let [[a b] (both #(str "(certainty \"prop:" % "\")") oauth)]
+        (is (= a b))
+        (is (= :not-said (:state a)))
+        (is (= (str "prop:" oauth) (:ref a)))
+        (is (= [1 2 3] (map (comp :n a) [:said-since :last-said :stopped-at]))))
+      (is (same? #(str "(backing {:node \"prop:" % "\" :publication 2})") oauth))
+      (is (= ["README.md"] (map :file (value (str "(backing {:node \"prop:" (short oauth) "\" :publication 2})")))))
+      (is (= :not-said (:state (value (str "(certainty \"prop:" (subs oauth 0 6) "\")")))) "six characters are enough"))
+    (testing "in memory there are no publications to ask: the start of one it says now is still read"
+      (is (= :firm (get-in (run "eval" "--memory" (str "(certainty \"prop:" (short id) "\")")) [:data :value :state]))))
+    (testing "never said is only one no publication and no session has"
+      (is (= {:ref "prop:000000000000" :state :never-said} (value "(certainty \"prop:000000000000\")"))))
+    (testing "fewer than six characters name nothing, and kimun says so in place of «never said»"
+      (doseq [r [(run "eval" (str "(certainty \"prop:" (subs oauth 0 5) "\")"))
+                 (run "eval" (str "(backing {:node \"prop:" (subs id 0 5) "\"})"))
+                 (run "declare" "about" "--proposition" (subs oauth 0 5))
+                 (run "declare" "without" "--path" "README.md" "--proposition" (subs id 0 5))]]
+        (is (false? (:ok r)))
+        ;; a form of eval fails as session/eval with the message of the error; a command, with its type
+        (is (contains? #{"proposition/short-id" "session/eval"} (get-in r [:error :type])) (pr-str (:error r)))
+        (is (re-find #"is too short to name a statement: give its id whole \(64 characters\), or 6 characters or more of its start"
+                     (str (get-in r [:error :message]))))
+        (is (= 3 (:exit r))))
+      (is (= ["proposition/short-id" "proposition/short-id"]
+             (map #(get-in % [:error :type])
+                  [(run "declare" "about" "--proposition" (subs oauth 0 5))
+                   (run "declare" "without" "--path" "README.md" "--proposition" (subs id 0 5))]))))
+    (testing "`declare without --proposition` answers the id whole"
+      (is (= id (:proposition (:data (run "declare" "without" "--path" "README.md" "--proposition" (short id)))))))))
+
+(deftest a-string-where-a-term-goes-says-how-to-write-it
+  ;; the fifth run, 4: assert-prop with strings failed with graph/bad-object-kind and no way out
+  (let [e (:error (run "eval" "(assert-prop \"despliegue/modo-de-autenticacion\" \"api-de-pagos\" \"OAuth\")"))]
+    (is (= "graph/bad-object-kind" (:type e)))
+    (is (str/includes? (:message e) "Name the term with a symbol, without quotes: OAuth, not \"OAuth\"") (:message e))
+    (is (str/includes? (:message e) "(assert-prop despliegue/modo-de-autenticacion A OAuth)") (:message e))))
+
+(deftest check-says-whose-rule-a-result-is
+  ;; the fifth run, 3: `check api-de-pagos --context produccion` exits 0 with :value :unknown and
+  ;; :shapes [], and under :results brought the violation of a rule of qa without saying whose
+  (if-not (fs/exists? (semantic/python-path))
+    (is true "semantic adapter not installed here; pySHACL path skipped")
+    (let [r (run "check" "api-de-pagos" "--context" "produccion")
+          facts (filter #(= "despliegue/modo-de-autenticacion" (:r %)) (get-in r [:data :facts]))]
+      (is (true? (:ok r)) "D9: no rule of produccion judges it")
+      (is (= 2 (count facts)))
+      (doseq [f facts]
+        (is (= [:unknown []] ((juxt :value :shapes) f)))
+        (is (= [["qa/ModoUnico" "qa"]] (map (juxt :source-shape :shape-context) (:results f)))
+            "the result is of a rule of qa, and it says so"))
+      (testing "in its own context the same results say the same"
+        (let [q (run "check" "api-de-pagos" "--context" "qa")]
+          (is (= "check/violated" (get-in q [:error :type])))
+          (is (= #{"qa"} (set (map :shape-context (mapcat :results (get-in q [:error :data :facts])))))))))))

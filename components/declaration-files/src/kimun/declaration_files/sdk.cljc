@@ -1,6 +1,7 @@
 (ns kimun.declaration-files.sdk
   "Retracting a persisted proposition from the SDK: `retract!`."
-  (:require [kimun.host.interface :as host]
+  (:require [kimun.proposition.interface :as props]
+            [kimun.host.interface :as host]
             [clojure.string :as str]
             [kimun.action.interface.hooks :as hooks]
             [kimun.kernel.interface.err :as err]
@@ -16,7 +17,7 @@
     :signature "(retract! prop-id) | (retract! prop-id {:by author :actor author :reason why :group g})"
     :category "authoring"
     :read-only false
-    :doc "Retract a persisted proposition by id (with or without the prop: prefix): remove the form that declares it from its kimun/*.clj file (declare remove, through the K1 funnel, op :retract!) and reload, so the removal holds after reload!. A proposition that lives only in the session (assert-prop scratch, :calculated) fails with :persist/not-persisted and nothing is written. :by/:actor, :reason and :group pass to the activity; the answer carries :retracted, :removed true, :file, :propositions and :activity."
+    :doc "Retract a persisted proposition by id (with or without the prop: prefix; whole, or the start of it as in certainty): remove the form that declares it from its kimun/*.clj file (declare remove, through the K1 funnel, op :retract!) and reload, so the removal holds after reload!. A proposition that lives only in the session (assert-prop scratch, :calculated) fails with :persist/not-persisted and nothing is written. :by/:actor, :reason and :group pass to the activity; the answer carries :retracted, :removed true, :file, :propositions and :activity."
     :example "(retract! \"prop:<id>\" {:reason \"withdrawn\"})"}])
 
 (defn- fns
@@ -31,8 +32,9 @@
         retract-impl! (fn [prop-id opts]
                         (ensure-writable! "retract!")
                         (let [raw (str prop-id)
-                              id (if (str/starts-with? raw "prop:") (subs raw 5) raw)
                               db (current-db)
+                              id (props/whole-id (if (str/starts-with? raw "prop:") (subs raw 5) raw)
+                                                 (map :id (:propositions db)))
                               p (first (filter #(= id (:id %)) (:propositions db)))]
                           (when-not p
                             (err/raise :action/unknown-proposal (str "no proposition " (pr-str id)) {:id id}))

@@ -84,7 +84,7 @@
             "  declare preview [PATH…]     preview the text of (generated PATH RECIPE) in memory without writing; optional PATH filters to those declared recipes"]
     :example "kimun declare about --path README.md"
     :notes ["names for `about`: `kimun declare terms` · the ID of `about --proposition` is the :id every answer shows"
-            "read `about` and `without` with --format text: one row per statement and per backing, ids shortened to 12 characters (--proposition takes them so). json and edn bring the same as data, with the text under :report"
+            "read `about` and `without` with --format text: one row per statement and per backing, ids shortened to 12 characters (--proposition and every form of eval that takes prop:ID take them so). json and edn bring the same as data, with the text under :report"
             "in eval: (about NAME) · (about-path PATH) · (anchors {:path PATH}) · (q {:r REL :context C}) · why a statement holds: (backing {:node \"prop:ID\"}) · (certainty \"prop:ID\") · if a source went silent: (backing-without {:path PATH})"
             "a statement the project no longer says: `about --proposition ID` has no results and its :certainty is {:state :not-said :said-since :last-said :stopped-at :history}, or :never-said when no publication said it. Not said is that no source says it now, not that it is false"
             "what backed it then is under :last-backing {:publication :backing}: the part, the lines and the text of each source at the last publication that said it, read from the file as it was at the commit of that publication. In eval: (backing {:node \"prop:ID\" :publication N})"
@@ -97,7 +97,7 @@
             "  publications diff FROM TO [--context C] [--about NAME]   what changed between two publications: statements that appeared, disappeared, or gained or lost a source file, and the files whose change caused it"
             "             in eval: (publications) · (publication 2 {:context \"qa\"}) · (publication-diff 1 2); every SDK form is listed by `kimun eval '(sdk-catalog)'`"]
     :example "kimun publications show 1"
-    :notes ["read them with --format text: one row per publication or per statement, ids shortened to 12 characters, which `kimun declare about --proposition ID` takes. json and edn bring the same as data, with the text under :report"
+    :notes ["read them with --format text: one row per publication or per statement, ids shortened to 12 characters, which `kimun declare about --proposition ID` and every form of eval that takes prop:ID take. json and edn bring the same as data, with the text under :report"
             "since when a statement is said and by which source, in one answer: `kimun declare about --proposition ID` (:backing, each with :since; :certainty with :said-since, or :stopped-at when it is no longer said)"
             "when it lost a source: `publications diff FROM TO --about NAME` between each pair; :commit of the later one is the revision that caused it"
             "not yet: checking a rule (shape) as the facts were at a publication. There is no `publications check`; `show PUB --context C` gives the statements to judge by hand"]}
@@ -140,7 +140,7 @@
    {:group "check"
     :about "the facts about one term with their value under the rules (SHACL shapes) of a context"
     :lines ["  check A [--context C]       facts about A with their operational value (SHACL, against the shapes of context C): :true, :false, :unknown (no shape covers it) or :unavailable (no SHACL engine)"
-            "                              exit 3 (check/violated, as doctor) when a fact is :false, the same answer under :error :data; exit 0 otherwise"]
+            "                              exit 3 (check/violated, as doctor) when a fact is :false, the same answer under :error :data; exit 0 otherwise. Each result says under :shape-context the context of its rule: a fact that is :unknown with :shapes [] can bring results of the rules of other contexts, which did not judge it in C"]
     :no-example "it needs a term of your project (`kimun declare terms` lists them): `kimun check NAME --context C`"
     :notes ["every rule at once: `kimun eval '(validate-shapes)'` (exits 0 with :conforms false: eval exits by whether the form ran, and plugins, guards and doctor read the value) · `kimun doctor` (exit 3)"
             "not yet: --context chooses the shapes, not the facts. A rule of context C is judged with the facts of every context together, so what another context says can break it; checking a rule against the facts of one context only, or at a past publication, does not exist"]}
@@ -344,7 +344,7 @@
      "                                `kimun publications show PUB --context C`   what it said then · `kimun publications diff FROM TO`   what changed and the files that caused it"
      "  whether anything changed      `kimun stores changed --since HEAD`   the files that differ from that commit · `kimun history list`   what kimun itself wrote"
      "  why a statement holds         `kimun declare about --proposition ID`   in one answer, under :backing: each source that backs it with its file, part, lines, text and the publication since which it says so (ID: the id an answer shows, whole or shortened)"
-     "                                `kimun eval '(certainty \"prop:ID\")'`   how it stands; one no longer said answers :not-said, since when it was said and the publication where it stopped (:never-said: no publication said it)"
+     "                                `kimun eval '(certainty \"prop:ID\")'`   how it stands; one no longer said answers :not-said, since when it was said and the publication where it stopped (:never-said: no publication said it); ID whole or shortened here too, as in every form that takes prop:ID"
      "  if a source went silent       `kimun declare without --path README.md`   if that file stopped saying it: each fact it backs, left without backing or still backed and by which other source (--proposition ID keeps one fact)"
      "                                a count over the backings kimun knows: it writes nothing, runs no rule, does not say what is true and tries no new statement (kimun has no command for that: see the end of this screen)"
      "  check the rules               `kimun eval '(validate-shapes)'`   every rule (SHACL shape) against the facts of all contexts together; exits 0 either way, the verdict is :conforms"

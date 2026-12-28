@@ -11,26 +11,10 @@
             [kimun.graph-store.interface :as graph-store]
             [kimun.kernel.interface.err :as err]
             [kimun.out.interface.report :as report]
+            [kimun.proposition.interface :as props]
             [kimun.project-session.interface :as project-session]
             [kimun.source-reading.interface.project :as project]
             [kimun.support.interface.support :as support]))
-
-(defn- unsaid-id
-  "The id `given` names among the statements the publications of the project at `cwd`
-   said, for one the project does not say now: `given` itself when it is whole or names
-   none, the one it is the start of when there is exactly one. Several is
-   `proposition/ambiguous`."
-  [cwd given]
-  (if (or (re-matches #"[0-9a-f]{64}" given) (< (count given) 6))
-    given
-    (let [hits (project-session/statement-ids cwd given)]
-      (case (count hits)
-        0 given
-        1 (first hits)
-        (err/raise :proposition/ambiguous
-                   (str "`" given "` is the start of the id of " (count hits) " statements the publications said: "
-                        (str/join ", " (map #(subs % 0 (min 20 (count %))) (take 8 hits))) "; give more of it")
-                   {:given given :ids (vec hits)})))))
 
 (defn- last-backing
   "What backed the statement `id`, which the project no longer says, at the last
@@ -63,13 +47,9 @@
    database there is no `:since`. `:report` is the answer as text (`kimun.out.report`),
    what `--format text` prints, and `:lines-counted` how its lines are counted."
   [argv opts {:keys [cwd] :as ctx}]
-  (let [{:keys [data] :as said} (core/about argv opts ctx)
+  (let [{:keys [data] :as said} (core/about argv opts (assoc ctx :statement-ids #(project-session/statement-ids cwd %)))
         whole? (empty? (:files data))
         id (:proposition data)
-        id (if (and whole? id (empty? (:results data)) (nil? (:proposition-record data)))
-             (unsaid-id cwd id)
-             id)
-        said (cond-> said id (assoc-in [:data :proposition] id))
         said (cond
                (and whole? id)
                (let [node (str "prop:" id)
@@ -107,7 +87,8 @@
    in a read-only session in memory, with `:since` in each support from the database the
    project already has. A count over the backings kimun knows: it writes nothing, runs no
    rule and tries no new statement. `--proposition` keeps one fact, by its id or the start
-   of it. `:report` is the answer as text."
+   of it (`kimun.proposition.core/whole-id`: six characters or more; the start of several
+   is `proposition/ambiguous`). `:report` is the answer as text."
   [argv opts {:keys [cwd]}]
   (let [usage! (fn [message] (err/raise :cli/usage message {:group "declare" :subcommand "without"}))
         path (:path opts)
@@ -122,9 +103,12 @@
                    (usage! (str "--part is the part of the file as an answer shows it under :part, a vector such as "
                                 "'[[\"Title\" \"Section\"] {:type :paragraph, :n 1}]'; got " (pr-str raw))))))
         [value] (project-session/eval-ro (:sdk opts) cwd (list 'backing-without (cond-> {:path path} part (assoc :part part))))
-        only (some-> (:proposition opts) str/trim)
+        given (some-> (:proposition opts) str/trim)
+        ;; whole or shortened, among the facts this source backs
+        only (when (seq given)
+               (props/whole-id given (keep #(second (re-matches #"prop:(.+)" (str (:of %)))) (:facts value))))
         facts (cond->> (:facts value)
-                (seq only) (filterv #(str/starts-with? (str (:of %)) (str "prop:" only))))
+                (seq only) (filterv #(= (str "prop:" only) (str (:of %)))))
         rows (mapcat #(concat (:silenced %) (:remaining %)) facts)
         h (or (project-session/statement-history cwd (map :proposition rows)) {})
         facts (mapv #(-> %
@@ -145,6 +129,6 @@
                              :counted (:counted value)
                              :lines-counted report/lines-counted]))]
     (when (and (seq only) (empty? facts))
-      (env/notice! (str "no fact backed by " path " has an id that starts with " only)))
+      (env/notice! (str "no fact backed by " path " has the id " only ", or one that starts with it")))
     {:data (report/with data :report (report/without data))}))
 

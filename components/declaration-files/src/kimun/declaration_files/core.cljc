@@ -533,24 +533,6 @@
        (usage! sub (str label " is outside the project root " (:root rt) ": " p) {:path p}))
      rel)))
 
-(defn- whole-id
-  "The id of the proposition of `ps` that `given` names: itself when one has it or none
-   starts with it, the one that starts with it when it is a shortened id (six characters
-   or more) of exactly one. Several is `proposition/ambiguous`, naming them."
-  [ps given]
-  (let [given (str/trim (str given))
-        ids (map :id ps)]
-    (if (or (< (count given) 6) (some #(= given %) ids))
-      given
-      (let [hits (vec (sort (distinct (filter #(str/starts-with? (str %) given) ids))))]
-        (case (count hits)
-          0 given
-          1 (first hits)
-          (err/raise :proposition/ambiguous
-                     (str "`" given "` is the start of the id of " (count hits) " statements: "
-                          (str/join ", " (map #(subs % 0 (min 20 (count %))) (take 8 hits))) "; give more of it")
-                     {:given given :ids hits}))))))
-
 (defn about
   "`declare about TERM [FILE…] [--exact]`, `declare about --path PATH [FILE…]`, or
    `declare about --proposition ID [FILE…]`: read-only, storeless. Data of the
@@ -559,8 +541,10 @@
    form `{:root :proposition :levels 1 :proposition-record :target-proposition :results :files}`;
    rows in `kimun.proposition.core`. PATH is relative to the working directory
    and is answered relative to the root; the file is never opened; ID may be the start of
-   the id of one proposition (`whole-id`), answered whole under `:proposition`; `--exact` with
-   `--path` or `--proposition` is a usage error."
+   the id of one proposition (`kimun.proposition.core/whole-id`), answered whole under
+   `:proposition`: of one the declarations say, and, of the whole project (no FILE) when
+   `ctx` brings `:statement-ids` (the ids the publications said that start with a prefix),
+   of one they no longer say; `--exact` with `--path` or `--proposition` is a usage error."
   [argv opts {:keys [cwd] :as ctx}]
   (let [p (:path opts)
         prop-id (:proposition opts)
@@ -579,7 +563,8 @@
         {ps :propositions required :required reading-errors :reading-errors} (gather rt files ctx {})
         data (cond
                p (props/about-path ps (relative-to-root rt p))
-               prop-id (props/about ps nil {:proposition (whole-id ps prop-id)})
+               prop-id (props/about ps nil {:proposition (props/whole-id prop-id (map :id ps)
+                                                                         (when (empty? files) (:statement-ids ctx)))})
                :else (props/about ps term {:exact (boolean (:exact opts))}))]
     {:data (cond-> (assoc data :root (str (:root rt)) :files files :summary {:results (count (:results data))})
                      (seq required) (assoc :required required)

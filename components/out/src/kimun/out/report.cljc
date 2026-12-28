@@ -138,7 +138,7 @@
               true (conj statement))))))
 
 (def ^:private id-note
-  (str "ids are shortened to " id-length " characters; `kimun declare about --proposition ID` takes them so, and --format json has them whole"))
+  (str "ids are shortened to " id-length " characters; `--proposition ID` and the forms of eval that take prop:ID take them so, and --format json has them whole"))
 
 ;; ---------------------------------------------------------------------------
 ;; declare about

@@ -169,3 +169,15 @@
        ":read-only must be a boolean"]
       [(or (not (contains? spec :read-only?)) (boolean? (:read-only? spec)))
        ":read-only? must be a boolean"]])))
+
+(defn term-hint
+  "What to write in place of the literal `b` an `:object` relation `r` was given: the end
+   of the message of `graph/bad-object-kind`, which says what was expected and how to
+   write it. A string that can be a name is shown as the term it would be."
+  [r b]
+  (if (and (string? b) (re-matches #"[^\s\"()\[\]{};,`~@^]+" b))
+    (str ": a string is a literal value, and the object of an :object relation is a term. "
+         "Name the term with a symbol, without quotes: " b ", not " (pr-str b)
+         " — (assert-prop " r " A " b ")")
+    (str ": the object of an :object relation is a term, written as a symbol without quotes "
+         "— (assert-prop " r " A B) — and never a literal value (a string, a number)")))
