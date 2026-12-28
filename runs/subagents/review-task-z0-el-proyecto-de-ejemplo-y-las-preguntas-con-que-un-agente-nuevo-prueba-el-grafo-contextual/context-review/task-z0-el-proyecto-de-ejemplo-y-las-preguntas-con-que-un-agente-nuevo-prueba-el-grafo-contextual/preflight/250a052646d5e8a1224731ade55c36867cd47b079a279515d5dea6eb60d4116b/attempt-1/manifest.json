@@ -1,0 +1,28 @@
+{
+  "key": "task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual",
+  "kind": "preflight",
+  "input_sha256": "250a052646d5e8a1224731ade55c36867cd47b079a279515d5dea6eb60d4116b",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-28T05:11:16+00:00",
+  "finished": "2026-12-28T05:11:29+00:00"
+}
