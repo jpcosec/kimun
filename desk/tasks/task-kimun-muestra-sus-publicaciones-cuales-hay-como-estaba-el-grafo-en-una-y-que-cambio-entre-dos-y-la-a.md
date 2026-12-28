@@ -1,21 +1,26 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T06:30:37Z'
+  at: '2026-12-28T07:49:05Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-kimun-muestra-sus-publicaciones-cuales-hay-como-estaba-el-grafo-en-una-y-que-cambio-entre-dos-y-la-a
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - runs/agente-nuevo/2026-12-28-linea-base.md
 - docs/v2/tests/agente-nuevo/preguntas.md
 - docs/v2/tests/agente-nuevo/resultado-base.md
 - docs/v2/drafts/diseno-grafo-publicado-crab.md
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
+- bases/cli/test/kimun/cli/publications_test.cljc
+- components/database/test/kimun/database/core_test.cljc
+- ea13014a
 depends_on: []
 pills: []
 files: []
@@ -23,7 +28,8 @@ pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
-atoms: []
+atoms:
+- atom-una-publicacion-es-lo-que-kimun-vio-del-proyecto-cada-vez-que-sus-fuentes-cambiaron
 ---
 
 # kimun muestra sus publicaciones: cuáles hay, cómo estaba el grafo en una y qué cambió entre dos, y la ayuda lo dice
