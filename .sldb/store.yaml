@@ -267,9 +267,7 @@ include:
   - desk/tasks/Board.md
 - model: TaskDocsDoc
   paths:
-  - desk/tasks/task-medir-miladb-con-las-proposiciones-reales-contra-database-sobre-datomic-local.md
   - desk/tasks/task-disenar-y-medir-como-la-base-publicada-pasa-a-ser-el-grafo-lectura-tiempo-especulacion-y-esquema-cra.md
-  - desk/tasks/task-disenar-la-bateria-de-lenguajes-formales-que-prueba-lo-que-crab-puede-expresar-y-ejecutar.md
   - desk/tasks/task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte.md
 - model: TaskCodeDoc
   paths:
