@@ -167,6 +167,25 @@ Consecuencias:
   la base, igual que qué tipo de fuente pesa más al resolver un choque.
 - `doctor` se parte: instalación por un lado, base de conocimiento por otro.
 
+### Respuestas de JP al diseño del contexto como propiedades (2026-12-29)
+
+JP revisó la primera página de `docs/v2/drafts/diseno-contexto-como-propiedades.md` y no la corrigió.
+Contestó sus cinco preguntas (§7):
+
+1. **Si la ontología no dice nada sobre un choque:** «la ontología debe declararlo». El choque queda
+   pendiente y lo que falta es una declaración de la base; kimun no elige por defecto.
+2. **Una regla cuenta solo los hechos que comparten aquello de lo que habla:** sí.
+3. **Entre qué se declara que algo pesa más:** «entre todo». Sin restricción a tipos de fuente o
+   canales.
+4. **Cuándo se dijo un hecho:** siempre la publicación en que kimun lo vio. La fecha escrita a mano
+   no es el «cuándo».
+5. **Un choque pendiente** sale con un código propio, distinto del de base ilegible y del de
+   violación de una regla absoluta.
+
+Con esto los cortes 2 a 5 de §8 de ese borrador dejan de esperar decisión. Del corte 2 se cae
+«guardar la fecha escrita» (por la respuesta 4); «vale hasta» sigue siendo una fecha escrita, porque
+es una propiedad del hecho y no su «cuándo».
+
 ### E. Un motor, varios lenguajes
 
 | # | Nodo | Depende de | Estado |
