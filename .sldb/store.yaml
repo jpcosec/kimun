@@ -318,6 +318,8 @@ include:
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-kimun-contesta-que-dejaria-de-tener-respaldo-si-una-fuente-callara-y-sus-respuestas-en-texto-se-leen.md
+  - desk/tasks/task-el-servicio-de-un-checkout-no-vuelve-a-compilar-el-codigo-en-cada-arranque.md
+  - desk/tasks/task-una-consulta-sparql-sobre-un-grafo-que-no-cambio-no-lo-vuelve-a-exportar.md
 graph_backend: networkx
 policy: {}
 project_graph:
