@@ -309,6 +309,8 @@ include:
     name: review-task-la-bateria-de-lenguajes-mide-shacl-y-owl-rl-en-los-niveles-representa-y-conserva-el-significado-preflight-1
   - path: desk/reviews/task-la-bateria-de-lenguajes-mide-shacl-y-owl-rl-en-los-niveles-representa-y-conserva-el-significado/bundle-1.md
     name: review-task-la-bateria-de-lenguajes-mide-shacl-y-owl-rl-en-los-niveles-representa-y-conserva-el-significado-bundle-1
+  - path: desk/reviews/task-disenar-y-medir-como-un-grafo-rdf-cualquiera-queda-escrito-en-kimun-y-vuelve-igual/preflight-1.md
+    name: review-task-disenar-y-medir-como-un-grafo-rdf-cualquiera-queda-escrito-en-kimun-y-vuelve-igual-preflight-1
 - model: AtomDoc
   paths:
   - desk/atoms/atom-la-base-publicada-no-guarda-formas-que-no-sabe-representar.md

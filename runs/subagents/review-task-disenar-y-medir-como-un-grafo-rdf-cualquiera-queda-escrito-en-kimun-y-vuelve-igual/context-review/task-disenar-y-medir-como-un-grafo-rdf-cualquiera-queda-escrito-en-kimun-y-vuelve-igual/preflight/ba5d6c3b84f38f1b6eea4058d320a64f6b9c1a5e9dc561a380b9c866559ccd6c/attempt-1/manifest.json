@@ -1,0 +1,28 @@
+{
+  "key": "task-disenar-y-medir-como-un-grafo-rdf-cualquiera-queda-escrito-en-kimun-y-vuelve-igual",
+  "kind": "preflight",
+  "input_sha256": "ba5d6c3b84f38f1b6eea4058d320a64f6b9c1a5e9dc561a380b9c866559ccd6c",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-28T16:39:12+00:00",
+  "finished": "2026-12-28T16:39:30+00:00"
+}
