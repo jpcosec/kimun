@@ -1,18 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T03:45:07Z'
+  at: '2026-12-28T04:41:20Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-medir-miladb-con-las-proposiciones-reales-contra-database-sobre-datomic-local
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - runs/research/2026-12-28-miladb/PRELIMINAR.md
 - docs/v2/drafts/diseno-database-datomic.md
+- 27b97682
 depends_on: []
 pills: []
 files: []
