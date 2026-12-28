@@ -82,10 +82,10 @@
 
 (defn- ran?
   "True when `envelope` is the answer of a command that ran: ok, or the diagnosis of
-   `doctor` or of `check`, which fail when the project has a finding (this one has: the
-   rule of QA is judged with the facts of every context)."
+   `check`, which fails when the project has a finding (this one has: the rule of QA is
+   judged with the facts of every context)."
   [envelope]
-  (or (:ok envelope) (contains? #{"doctor/failed" "check/violated"} (get-in envelope [:error :type]))))
+  (or (:ok envelope) (contains? #{"check/failed" "check/violated"} (get-in envelope [:error :type]))))
 
 (deftest every-command-of-the-first-screen-runs
   (let [id (fact-id)
@@ -108,6 +108,52 @@
       (is (contains? (get-in (run "eval" "(validate-shapes)") [:data :value]) :conforms))
       (is (str/includes? (get-in (run "eval" "(export-rdf {:format :trig :contexts [\"qa\"]})") [:data :value :text])
                          "urn:kimun:context:qa")))))
+
+(deftest the-two-diagnoses-are-on-the-first-screen-each-saying-what-it-looks-at
+  ;; JP, 2026-12-29: doctor mixed diagnosing the installation with diagnosing the knowledge
+  ;; base. Someone who does not know kimun finds one command for each on the first screen.
+  (testing "the first screen names both, what each looks at and what it does not"
+    (is (re-find #"(?m)^  check the installation +`kimun doctor`   in any directory: .*It does not read what the project says" surface/usage))
+    (is (re-find #"(?m)^  check the knowledge base +`kimun check`   .*structure.*backing.*rules.*It does not look at the installation" surface/usage))
+    (is (not (re-find #"`kimun doctor`   the whole project" surface/usage))))
+  (testing "the help of each says the same, and check still says its rules mix the contexts"
+    (is (re-find #"(?m)^kimun doctor — the installation, in any directory.*It does not read what the project says: `kimun check`" (surface/help ["doctor"])))
+    (is (re-find #"(?m)^kimun check — the knowledge base.*It does not look at the installation: `kimun doctor`" (surface/help ["check"])))
+    (is (str/includes? (surface/help ["check"]) "judged with the facts of all contexts together"))
+    (is (str/includes? (surface/help ["check"]) "A rule of context C is judged with the facts of every context together"))
+    (is (re-find #"(?m)^  check A \[--context C\]" (surface/help ["check"])) "check NAME is still there"))
+  (testing "doctor, on the example: the installation is complete and a project is here"
+    (let [{e :envelope} (run-in *p* ["doctor" "--format" "text"])
+          text (out/emit e "text")]
+      (is (true? (:ok e)) (pr-str (:error e)))
+      (is (= 0 (envelope/exit-code e)))
+      (is (= "complete" (get-in e [:data :verdict])))
+      (is (= {:here? true :root *p* :declarations 3 :git nil} (update (get-in e [:data :project]) :git #(when (not= *p* %) %))))
+      (is (str/includes? text "the installation is complete; a project is here"))
+      (is (not (re-find #"shapes/|qa/ModoUnico" text)) "nothing of what the project says")))
+  (testing "check, on the example: the findings doctor gave, each under its part"
+    (let [{e :envelope} (run-in *p* ["check" "--format" "text"])
+          found (get-in e [:error :data :findings])
+          text (out/emit e "text")]
+      (is (= "check/failed" (get-in e [:error :type])))
+      (is (= 3 (envelope/exit-code e)))
+      (is (= [["shapes/Violation" :error :rules "api-de-pagos"] ["include/absent" :expected :structure nil]]
+             (map (juxt :code (comp keyword name :severity) (comp keyword name :part) :doc) found)))
+      (is (= "class despliegue/Servicio, field despliegue/modo-de-autenticacion: expected sh:maxCount 1 (shape qa/ModoUnico): 1 case, e.g. api-de-pagos"
+             (:detail (first found))))
+      (is (= [] (get-in e [:error :data :unchecked])))
+      (is (re-find #"(?s)structure — .*include/absent.*backing — .*nothing found.*rules — .*shapes/Violation  api-de-pagos" text))))
+  (testing "in a directory with nothing, doctor says there is no project and check finds nothing"
+    (let [nothing (str (fs/real-path (ktu/temp-dir "kimun-help-empty-")))
+          doctor (:envelope (run-in nothing ["doctor"]))
+          check (:envelope (run-in nothing ["check"]))]
+      (is (true? (:ok doctor)) (pr-str (:error doctor)))
+      (is (false? (get-in doctor [:data :project :here?])))
+      (is (str/includes? (get-in doctor [:data :report]) "the installation is complete; there is no project here"))
+      (is (true? (:ok check)))
+      (is (false? (get-in check [:data :project?])))
+      (is (= ["include/no-git"] (map :code (get-in check [:data :findings]))))
+      (fs/delete-tree (project-session/database-dir nothing)))))
 
 (deftest the-battery-of-languages-is-a-task-of-the-first-screen
   ;; the question of the test of the new agent: «run the battery of tests of the languages
@@ -328,7 +374,7 @@
       (is (false? (:ok e)))
       (is (= "check/violated" (get-in e [:error :type])))
       (is (= 3 (envelope/exit-code e)))
-      (is (= (envelope/exit-code (run "doctor")) (envelope/exit-code e)) "as doctor")
+      (is (= (envelope/exit-code (run "check")) (envelope/exit-code e)) "as check with no name")
       (is (= #{:false :unknown} (set (map (comp keyword name :value) (get-in e [:error :data :facts])))))
       (is (str/includes? (get-in e [:error :message]) "qa/ModoUnico"))
       (is (str/includes? (get-in e [:error :message]) "judged with the facts of every context together"))))

@@ -36,7 +36,7 @@
   "The name of the head: a database is of one project and branch, and has one."
   "published")
 
-(def ^:private schema-version
+(def schema-version
   "Of the schema of the graph. A database of another version is set aside and made
    again (`open-or-set-aside!`): what it held is derived from the project files."
   3)

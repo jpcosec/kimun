@@ -83,7 +83,7 @@
    adapter) against the shapes of context C (default: the fact's own); and the
    state of A's anchors (the existing `declare anchors`). When a fact is `:false` (a
    shape reports a violation on it) the answer is the failure `check/violated`, exit 3
-   as `doctor`, with the same data; a fact no shape covers or that could not be judged
+   as `check` with no name, with the same data; a fact no shape covers or that could not be judged
    does not fail it. The shapes are judged with the facts of every context together."
   [args opts {:keys [cwd] :as ctx}]
   (arity! "check" args 1 "one symbol A")

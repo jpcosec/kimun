@@ -61,7 +61,7 @@
    {:name "graph" :doc "Query and analyze knowledge graphs (from `.kimun` store or governed declarations)" :commands {}}
    {:name "fields" :doc "Query and update typed fields" :commands {}}
    {:name "include" :doc "Check and materialize git-versioned include boundaries" :commands {}}
-   {:name "doctor" :doc "Unified project diagnostics classifying expected, repairable, and error findings" :commands {}}
+   {:name "doctor" :doc "Diagnose the installation, in any directory: version, pod, Python of the rule engine, local database, resident, and whether a project is here" :commands {}}
    {:name "code" :doc "Sandboxed read-only SDK Clojure Code Mode" :commands {}}
    {:name "serve" :doc "Expose Kimun CLI and DB surfaces over HTTP" :commands {}}
    {:name "mcp" :doc "Serve JSON-RPC Model Context Protocol tools over stdio" :commands {}}])

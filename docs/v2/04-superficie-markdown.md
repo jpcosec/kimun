@@ -2,7 +2,7 @@
 estado: vigente
 posee: perfil SLDB-MD: CST, AST neutro y render canónico
 fuentes: [tests/promises.md]
-al: 2026-12-24
+al: 2026-12-28
 ---
 
 # SLDB v2 — Superficie Markdown (perfil SLDB-MD)
@@ -304,7 +304,7 @@ desde 2026-12-04); html no.
    html), el texto de un docstring de Clojure o de Python/JS/TS/SQL. Las líneas que
    devuelve son líneas del ARCHIVO, el hash es el de la parte más interna, `:kind` es
    el más interno y la fila lleva `:in [lenguajes…]`. Se vigila como cualquier ancla:
-   `stores health`, `(certainty)` y el doctor la ven, y queda `:unresolved` o
+   `stores health`, `(certainty)` y `kimun check` la ven, y queda `:unresolved` o
    `:mutated` cuando la parte interna se va o cambia aunque el bloque de afuera siga
    en su lugar. Formas:
    - una función Python dentro de un bloque de código:

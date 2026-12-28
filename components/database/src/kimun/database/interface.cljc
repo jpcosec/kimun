@@ -6,6 +6,10 @@
   "How every `stand-in` starts."
   impl/long-mark)
 
+(def schema-version
+  "The version of the schema of the graph this kimun writes; a database of another one is set aside when opened."
+  impl/schema-version)
+
 (defn stand-in
   "`v`, or for a string the database cannot hold, a short one only that string has."
   [v]

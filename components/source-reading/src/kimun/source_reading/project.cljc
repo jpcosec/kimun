@@ -78,7 +78,7 @@
   "The Sostén rows of `propositions` (resolved now, compared with the seen
    baseline, standing after re-anchoring) that `(certainty)` and
    `(consequences)` measure, for propositions a caller already holds (the
-   tolerant session of `kimun doctor`)."
+   tolerant session of `kimun check`)."
   [root propositions]
   (support/standing propositions (support-rows root (sdk-files/project-reader root) propositions)))
 

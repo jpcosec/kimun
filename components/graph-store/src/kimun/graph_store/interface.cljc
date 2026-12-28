@@ -4,6 +4,10 @@
   (:require [kimun.graph-store.core :as impl]
             [kimun.graph-store.publications :as publications]))
 
+(def schema-version
+  "The version of the schema of the databases this kimun writes (`kimun.database.interface/schema-version`)."
+  impl/schema-version)
+
 (defn open-store
   "The store of `{:dir :project :branch}` (`dir` a path or `:mem`), one per database
    in the process; release it with `release-store!`. Raises `:database/locked`."

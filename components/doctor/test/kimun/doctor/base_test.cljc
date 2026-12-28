@@ -1,7 +1,7 @@
-(ns kimun.doctor.doctor-test
-  "Tests for Point 6 and follow-up fixes #6-#7:
-   - unified `kimun.doctor/diagnose` classifying `:expected | :repairable | :error`
-   - CLI `kimun doctor [--strict] [--only ...]`
+(ns kimun.doctor.base-test
+  "The diagnosis of the knowledge base (`kimun check` with no name):
+   - `kimun.doctor.base/check` classifying `:expected | :repairable | :error`, by part
+   - CLI `kimun check [--strict] [--only ...]`
    - Markdown `:span` Web Annotation `oa:TextQuoteSelector` via `markdown/span-anchor`"
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
@@ -10,12 +10,13 @@
             [kimun.anchoring.interface.declared :as declared]
             [kimun.command.interface :as command]
             [kimun.test-sdk.interface :as test-sdk]
-            [kimun.doctor.doctor :as doctor]
+            [kimun.doctor.base :as doctor]
             [kimun.host.interface :as host]
             [kimun.languages.interface.languages :as languages]
             [kimun.project-session.interface :as project-session]
             [kimun.rdf.interface.turtle :as turtle]
             [kimun.sdk.interface :as sdk-compose]
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.session.interface.session :as session]
             [kimun.shacl.interface.sdk :as shacl-sdk]
             [kimun.test-util.interface :as ktu]))
@@ -51,8 +52,8 @@
 
 (deftest doctor-reports-ok-on-healthy-git-project
   (let [dir (make-healthy-project)
-        rep (doctor/diagnose dir {:sdk test-sdk})
-        cli-res (:envelope (command/run ["doctor"] {"USER" "tester"} dir test-sdk/base))]
+        rep (doctor/check dir {:sdk test-sdk})
+        cli-res (:envelope (command/run ["check"] {"USER" "tester"} dir test-sdk/base))]
     (is (= "ok" (:verdict rep)))
     (is (true? (:ok? rep)))
     ;; Without kimun.include.edn, only an :expected informational finding may appear
@@ -72,10 +73,10 @@
     ;; Change the anchored paragraph -> its only support no longer resolves the
     ;; same, the node is :loose (:repairable); out/summary.md missing -> :repairable
     (spit (str (fs/path dir "docs" "spec.md")) "# Spec\n\n## Status\n\nclosed\n")
-    (let [rep (doctor/diagnose dir {:sdk test-sdk})
+    (let [rep (doctor/check dir {:sdk test-sdk})
           rep-codes (set (map :code (get-in rep [:by-severity :repairable])))
-          cli-default (:envelope (command/run ["doctor"] {"USER" "tester"} dir test-sdk/base))
-          cli-strict (:envelope (command/run ["doctor" "--strict"] {"USER" "tester"} dir test-sdk/base))]
+          cli-default (:envelope (command/run ["check"] {"USER" "tester"} dir test-sdk/base))
+          cli-strict (:envelope (command/run ["check" "--strict"] {"USER" "tester"} dir test-sdk/base))]
       (is (= "repairable" (:verdict rep)))
       (is (true? (:ok? rep)))
       (is (contains? rep-codes "anchors/loose"))
@@ -97,7 +98,7 @@
     (spit (str (fs/path dir "docs" "kept.md")) "# Kept\n\nuno\n")
     (init-git! dir)
     (spit (str (fs/path dir "docs" "kept.md")) "# Kept\n\nchanged\n")
-    (let [rep (doctor/diagnose dir {:sdk test-sdk :full true})
+    (let [rep (doctor/check dir {:sdk test-sdk :full true})
           found (filter #(= :anchors (:category %)) (:findings rep))]
       (testing "the gone file is only file-missing, with a remedy"
         (is (= [["anchors/file-missing" "docs/gone.md"] ["anchors/file-missing" "docs/gone.md"]]
@@ -122,7 +123,7 @@
     (spit (str (fs/path dir "docs" "gamma.md")) "# Gamma\n\ndos\n")
     (init-git! dir)
     (spit (str (fs/path dir "docs" "beta.md")) "# Beta\n\notro\n")
-    (let [rep (doctor/diagnose dir {:sdk test-sdk})
+    (let [rep (doctor/check dir {:sdk test-sdk})
           anchor-docs (->> (get-in rep [:by-severity :repairable])
                            (filter #(str/starts-with? (:code %) "anchors/"))
                            (map :doc))]
@@ -133,10 +134,10 @@
   (let [dir (make-healthy-project)]
     (spit (str (fs/path dir "docs" "broken.md")) "# Broken\n\nLink to [[does-not-exist]].\n")
     (spit (str (fs/path dir "kimun" "broken.clj")) "(ns s.broken\n(relation bad")
-    (let [rep (doctor/diagnose dir {:sdk test-sdk})
-          only-err (doctor/diagnose dir {:sdk test-sdk :only :error})
+    (let [rep (doctor/check dir {:sdk test-sdk})
+          only-err (doctor/check dir {:sdk test-sdk :only :error})
           err-cats (set (map :category (get-in rep [:by-severity :error])))
-          cli-res (:envelope (command/run ["doctor"] {"USER" "tester"} dir test-sdk/base))]
+          cli-res (:envelope (command/run ["check"] {"USER" "tester"} dir test-sdk/base))]
       (is (= "error" (:verdict rep)))
       (is (false? (:ok? rep)))
       (is (contains? err-cats :declarations))
@@ -155,7 +156,7 @@
     (spit (str (fs/path dir "docs" "archive" "old.md")) "# Old\n\nVer [[no-existe]].\n")
     (spit (str (fs/path dir "runs" "subagents" "2026-01-01-x" "REPORT.md")) "# R\n\nVer [[tampoco]].\n")
     (spit (str (fs/path dir "docs" "v2" "live.md")) "# Live\n\nVer [[falta]].\n")
-    (let [rep (doctor/diagnose dir {:sdk test-sdk})
+    (let [rep (doctor/check dir {:sdk test-sdk})
           link-errs (filter #(= :links (:category %)) (get-in rep [:by-severity :error]))]
       (is (= [["docs/v2/live.md" "falta"]] (mapv (juxt :doc :target) link-errs))
           "only the live document's link is reported")
@@ -165,7 +166,7 @@
   (let [dir (make-healthy-project)]
     (spit (str (fs/path dir "docs" "code.md"))
           "# Code\n\nEl ejemplo `` `[[x]]` `` y una valla:\n\n```\n[[y]]\n```\n")
-    (let [rep (doctor/diagnose dir {:sdk test-sdk})]
+    (let [rep (doctor/check dir {:sdk test-sdk})]
       (is (= [] (filter #(= :links (:category %)) (get-in rep [:by-severity :error])))))))
 
 (deftest markdown-span-anchor-exports-web-annotation-text-quote-selector
@@ -203,7 +204,7 @@
                "(type-of (at \"docs/good.md\") DirectDoc)\n"
                "(type-of (at \"docs/short.md\") DirectDoc)\n"))
     (init-git! dir)
-    (let [rep (doctor/diagnose dir {:sdk test-sdk})
+    (let [rep (doctor/check dir {:sdk test-sdk})
           shacl (filterv #(= :shapes (:category %)) (:findings rep))]
       (is (= "error" (:verdict rep)))
       (is (= 1 (count shacl)))
@@ -222,7 +223,7 @@
                   "  {sh/targetSubjectsOf estado\n"
                   "   sh/property [{sh/path estado sh/maxCount 1}]})\n"
                   "(estado op-ok por-implementar)\n")
-        shapes #(filterv (fn [f] (= :shapes (:category f))) (:findings (doctor/diagnose dir {:sdk test-sdk})))]
+        shapes #(filterv (fn [f] (= :shapes (:category f))) (:findings (doctor/check dir {:sdk test-sdk})))]
     (fs/create-dirs (fs/path dir "kimun"))
     (spit file base)
     (init-git! dir)
@@ -249,29 +250,71 @@
     (init-git! dir)
     (fs/create-dirs (fs/path dir "docs" "sub"))
     (git! dir "mv" "docs/a.md" "docs/sub/a.md")
-    (let [missing (doctor/diagnose dir {:sdk test-sdk})]
+    (let [missing (doctor/check dir {:sdk test-sdk})]
       (is (contains? (set (map :code (get-in missing [:by-severity :error]))) "anchors/file-missing")))
     (let [moved (:envelope (command/run ["eval" "(reanchor! {:node \"claim\" :at \"at:docs/sub/a.md\" :reason \"moved\"})"]
                                      {"USER" "tester"} dir test-sdk/base))
-          rep (doctor/diagnose dir {:sdk test-sdk})]
+          rep (doctor/check dir {:sdk test-sdk})]
       (is (true? (:ok moved)) (pr-str moved))
       (is (empty? (filter #(= :anchors (:category %)) (get-in rep [:by-severity :error]))) (pr-str (:findings rep)))
       (is (true? (:ok? rep))))))
 
-(deftest doctor-says-the-old-store-can-be-deleted
+(deftest the-store-is-of-the-installation-not-of-the-base
+  ;; `store/obsolete` and `store/not-written` are what `kimun doctor` says (installation_test)
   (let [dir (str (ktu/temp-dir "kimun-doctor-store-"))]
     (fs/create-dirs (fs/path dir "kimun"))
     (spit (str (fs/path dir "kimun" "rules.clj")) "(ns s.store)\n(relation supports \"Supports\")\n")
     (fs/create-dirs (fs/path dir ".kimun" "datalevin"))
-    (let [rep (doctor/diagnose dir {:sdk test-sdk})
-          codes (set (map :code (get-in rep [:by-severity :expected])))]
-      (is (contains? codes "store/obsolete") (pr-str (:findings rep)))
+    (let [rep (doctor/check dir {:sdk test-sdk})]
+      (is (empty? (filter #(= :store (:category %)) (:findings rep))) (pr-str (:findings rep)))
       (is (true? (:ok? rep))))))
+
+(deftest every-finding-says-its-part-and-the-parts-are-counted
+  (let [f (fn [category code] (doctor/part-of {:category category :code code}))]
+    (is (= :structure (f :declarations "declare/error") (f :packages "pkg/invalid") (f :include "include/absent")
+           (f :models "types/undeclared") (f :models "models/roundtrip") (f :generated "generated/stale")))
+    (is (= :backing (f :anchors "anchors/moved") (f :links "links/unresolved")))
+    (is (= :rules (f :shapes "shapes/Violation") (f :shapes "shapes/engine-error") (f :models "types/invalid"))))
+  (let [dir (make-healthy-project)
+        rep (doctor/check dir {:sdk test-sdk})]
+    (is (true? (:project? rep)))
+    (is (= [] (:unchecked rep)))
+    (is (= [:structure :backing :rules] (map first doctor/parts)))
+    (is (= #{:structure :backing :rules} (set (keys (:parts rep)))))
+    (is (= (get-in rep [:summary :total]) (reduce + (map :total (vals (:parts rep))))))
+    (is (every? #(= (doctor/part-of %) (:part %)) (:findings rep)))
+    (is (= [:structure] (distinct (map :part (:findings rep)))) "only include/absent here")))
+
+(deftest a-rule-engine-that-is-not-installed-is-not-a-finding-of-the-base
+  (let [dir (str (ktu/temp-dir "kimun-doctor-noengine-"))]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (spit (str (fs/path dir "kimun" "shapes.clj"))
+          (str "(ns demo.shapes\n"
+               "  (:require [vocab.sh :as sh] [vocab.rdf :as rdf]))\n"
+               "(relation title \"Title\")\n"
+               "(sh/NodeShape NoteShape\n"
+               "  {sh/targetClass Note\n"
+               "   sh/property [{sh/path title sh/minCount 1}]})\n"
+               "(rdf/type a Note)\n"))
+    (init-git! dir)
+    (let [env (assoc (into {} (System/getenv)) "KIMUN_SEMANTIC_PYTHON" "/no/such/python")
+          ;; the engine of this process, started by another test, would answer
+          _ (semantic/close (semantic/engine))
+          rep (host/call-with env dir #(doctor/check dir {:sdk test-sdk}))
+          cli (host/call-with env dir #(:envelope (command/run ["check"] env dir test-sdk/base)))]
+      (is (empty? (filter #(= :shapes (:category %)) (:findings rep))) (pr-str (:findings rep)))
+      (is (= [:rules] (map :part (:unchecked rep))))
+      (is (str/includes? (:why (first (:unchecked rep))) "/no/such/python"))
+      (is (= "kimun doctor" (:see (first (:unchecked rep)))))
+      (is (true? (:ok? rep)) (pr-str (:findings rep)))
+      (testing "the command exits with 7, not with the 3 of a rule that does not hold"
+        (is (= "check/unavailable" (get-in cli [:error :type])))
+        (is (= 7 (:exit cli)))))))
 
 (deftest a-document-that-cannot-be-written-back-is-a-finding
   ;; `models check` (and `projection-report`) know when a document cannot be read and written
   ;; back under its model; the doctor only looked at `:findings`, so it said ok (2026-12-13).
-  (let [check-models (deref (requiring-resolve 'kimun.doctor.doctor/check-models))
+  (let [check-models (deref (requiring-resolve 'kimun.doctor.base/check-models))
         report {:findings []
                 :roundtrips [{:path "desk/tasks/task-x.md" :exact? false
                               :error "projection `TaskDoc` requires field `done_when` (desk/done-when)"}
@@ -289,7 +332,7 @@
 
 (deftest doctor-names-the-ignored-declarations-and-the-marks-no-longer-needed
   (let [dir (make-healthy-project)
-        found (fn [] (->> (vals (:by-severity (doctor/diagnose dir))) (apply concat)
+        found (fn [] (->> (vals (:by-severity (doctor/check dir))) (apply concat)
                           (filter #(#{"include/ignored-declaration" "include/generated-unused"} (:code %)))
                           (map (juxt :severity :code :doc)) set))]
     (spit (str (fs/path dir ".gitignore")) "kimun/out/\n")
@@ -325,10 +368,10 @@
     (fs/create-dirs (fs/path dir "kimun"))
     (spit file base)
     (init-git! dir)
-    (let [rep (doctor/diagnose dir {:sdk test-sdk})
+    (let [rep (doctor/check dir {:sdk test-sdk})
           [f & more] (filter #(= "types/undeclared" (:code %)) (:findings rep))
-          full (doctor/diagnose dir {:sdk test-sdk :full true})
-          cli (:envelope (command/run ["doctor"] {"USER" "tester"} dir test-sdk/base))]
+          full (doctor/check dir {:sdk test-sdk :full true})
+          cli (:envelope (command/run ["check"] {"USER" "tester"} dir test-sdk/base))]
       (is (nil? more))
       (is (= {:severity :expected :count 2 :examples ["alpha" "beta"] :doc nil}
              (select-keys f [:severity :count :examples :doc])))
@@ -340,7 +383,7 @@
           "the summary counts cases either way")
       (is (= 1 (- (get-in rep [:summary :expected]) (get-in rep [:summary :groups :expected])))))
     (spit file (str base "(type-of gamma Gadget)\n"))
-    (let [rep (doctor/diagnose dir {:sdk test-sdk})]
+    (let [rep (doctor/check dir {:sdk test-sdk})]
       (is (= ["types/invalid"] (map :code (get-in rep [:by-severity :error]))))
       (is (false? (:ok? rep))))))
 
@@ -357,7 +400,7 @@
                (str/join (for [n ["a" "b" "c" "d"]] (str "(rdf/type " n " Note)\n")))))
     (init-git! dir)
     (let [shapes #(filter (fn [f] (= :shapes (:category f))) (:findings %))
-          rep (doctor/diagnose dir {:sdk test-sdk})
+          rep (doctor/check dir {:sdk test-sdk})
           [f & more] (shapes rep)]
       (is (nil? more))
       (is (= {:code "shapes/Violation" :count 4 :doc nil} (select-keys f [:code :count :doc])))
@@ -367,4 +410,4 @@
              (:detail f)))
       (is (= 4 (get-in rep [:summary :error])))
       (is (= 1 (get-in rep [:summary :groups :error])))
-      (is (= 4 (count (shapes (doctor/diagnose dir {:sdk test-sdk :full true}))))))))
+      (is (= 4 (count (shapes (doctor/check dir {:sdk test-sdk :full true}))))))))

@@ -416,7 +416,7 @@
   :signature "(validate-shapes) | (validate-shapes shape-name)"
   :category "semantic"
   :read-only true
-  :doc "Validate the live session's def-type and direct sh:NodeShape constraints against resolved anchors and targets using pySHACL via the semantic adapter, returning {:engine :conforms :results [{:type \"sh:ValidationResult\" :focus :path :value :severity :source-shape :constraint :message}]}. Every shape is judged with the facts of all contexts together. `kimun eval` exits 0 with :conforms false: eval exits by whether the form ran and the verdict is the value, which plugins, guards and doctor read; a command that exits 3 on a violation: `kimun check NAME --context C` (one term) or `kimun doctor` (the project)."
+  :doc "Validate the live session's def-type and direct sh:NodeShape constraints against resolved anchors and targets using pySHACL via the semantic adapter, returning {:engine :conforms :results [{:type \"sh:ValidationResult\" :focus :path :value :severity :source-shape :constraint :message}]}. Every shape is judged with the facts of all contexts together. `kimun eval` exits 0 with :conforms false: eval exits by whether the form ran and the verdict is the value, which plugins, guards and `kimun check` read; a command that exits 3 on a violation: `kimun check NAME --context C` (one term) or `kimun check` (the whole base)."
   :example "(validate-shapes)"}
  {:name "certainty"
   :signature "(certainty) | (certainty ref)"

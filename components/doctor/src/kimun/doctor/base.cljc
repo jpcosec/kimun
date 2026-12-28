@@ -1,9 +1,12 @@
-(ns kimun.doctor.doctor
-  "Unified project diagnostics (`kimun doctor`): aggregates declarations,
-   Sostén anchors/certainty, packages (`pkg check`), git include boundaries
-   (`kimun.include.edn`), SHACL shapes, models (projections, universal types,
-   SCXML machines), Markdown `[[links]]`, and `(generated ...)` freshness, classifying
-   every finding as `:expected`, `:repairable`, or `:error`."
+(ns kimun.doctor.base
+  "The diagnosis of the knowledge base of a project (`kimun check` with no name), in three
+   parts. Structure, whether the base can be read: declarations and their readers, packages
+   (`pkg check`), the git include boundary (`kimun.include.edn`), models (projections,
+   classes nobody declares, SCXML machines) and `(generated ...)` freshness. Backing, whether
+   what is said still has its source: anchors and their certainty, Markdown `[[links]]`.
+   Rules, whether what is said holds: SHACL shapes and universal types. Every finding is
+   `:expected`, `:repairable` or `:error`. What the installation lacks is not a finding of
+   the base (`kimun.doctor.installation`)."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.anchoring.interface.declared :as declared-anchors]
@@ -25,7 +28,6 @@
             [kimun.pkg.interface.resolver :as resolver]
             [kimun.shacl.interface.shacl :as shacl]
             [kimun.scxml.interface :as scxml]
-            [kimun.graph-store.interface :as graph-store]
             [kimun.session.interface.session :as session]
             [kimun.typing.interface.typing :as typing]
             [kimun.project-session.interface :as project-session]
@@ -35,6 +37,22 @@
 (def severities
   "Closed ordered set of diagnostic severity keywords returned by `diagnose`."
   #{:expected :repairable :error})
+
+(def parts
+  "The parts of the diagnosis, in the order they are read, each with the question it
+   answers."
+  [[:structure "can the base be read?"]
+   [:backing "does what is said still have its source?"]
+   [:rules "does what is said hold? (every rule, with the facts of all contexts together)"]])
+
+(defn part-of
+  "The part finding `f` belongs to: its rules are the shapes and the universal types that
+   do not hold; its backing the anchors and the links; the rest is structure."
+  [{:keys [category code]}]
+  (cond
+    (or (= :shapes category) (= "types/invalid" code)) :rules
+    (#{:anchors :links} category) :backing
+    :else :structure))
 
 (defn- name-or-str
   "String name of keyword or non-nil value `v`, including namespace when keyword."
@@ -192,35 +210,49 @@
            (str " \"" (str/join " " (map node-text m)) "\""))
          " (shape " shape ")")))
 
+(defn- installation-lacks
+  "What of the installation the failure `e` of the rule engine says is missing (the
+   interpreter or the package of the adapter, or the process that did not start), or nil
+   when `e` is something else."
+  [e]
+  (some (fn [t]
+          (when (#{:semantic/unavailable :semantic/process-died} (:type (ex-data t)))
+            (or (ex-message t) (pr-str t))))
+        (take-while some? (iterate ex-cause e))))
+
 (defn- check-shapes
   "SHACL health: `(validate-shapes)` of the live session `sess` when `db`
-   declares shapes (`def-type` or `sh:NodeShape`). An `sh:Violation` is an
-   `:error`; `sh:Warning` and `sh:Info` are `:expected` (reported, they do not
-   block). A project without shapes yields nothing."
+   declares shapes (`def-type` or `sh:NodeShape`), as `{:findings [..]}`. An
+   `sh:Violation` is an `:error`; `sh:Warning` and `sh:Info` are `:expected` (reported,
+   they do not block). A project without shapes yields nothing. When the rule engine is
+   not installed the rules were not judged: that is `:unchecked`, why, and no finding."
   [sess db]
   (if-not (str/includes? (str (shacl/shapes-graph db {:grammar-db (grammar/grammar-db)})) "NodeShape")
-    []
+    {:findings []}
     (try
       (let [{:keys [results]} (:value (session/eval! sess '(validate-shapes)))
             idx (shacl-index (:propositions db))]
-        (mapv (fn [r]
-                (let [sev (str (:severity r))
-                      severity (if (str/ends-with? sev "Violation") :error :expected)]
-                  {:severity severity
-                   :category :shapes
-                   :code (str "shapes/" (last (str/split sev #"[/:#]")))
-                   :doc (some-> (:focus r) str)
-                   :detail (str (or (:message r) "SHACL validation result")
-                                (when (:source-shape r) (str " (" (:source-shape r) ")")))
-                   ::group [:shapes severity (:source-shape r) (:path r) (:constraint r)]
-                   ::headline (shape-headline idx r)}))
-              results))
+        {:findings
+         (mapv (fn [r]
+                 (let [sev (str (:severity r))
+                       severity (if (str/ends-with? sev "Violation") :error :expected)]
+                   {:severity severity
+                    :category :shapes
+                    :code (str "shapes/" (last (str/split sev #"[/:#]")))
+                    :doc (some-> (:focus r) str)
+                    :detail (str (or (:message r) "SHACL validation result")
+                                 (when (:source-shape r) (str " (" (:source-shape r) ")")))
+                    ::group [:shapes severity (:source-shape r) (:path r) (:constraint r)]
+                    ::headline (shape-headline idx r)}))
+               results)})
       (catch Throwable e
-        [{:severity :error
-          :category :shapes
-          :code "shapes/engine-error"
-          :doc nil
-          :detail (or (ex-message e) (pr-str e))}]))))
+        (if-let [why (installation-lacks e)]
+          {:findings [] :unchecked why}
+          {:findings [{:severity :error
+                       :category :shapes
+                       :code "shapes/engine-error"
+                       :doc nil
+                       :detail (or (ex-message e) (pr-str e))}]})))))
 
 (defn- check-packages
   "Evaluates `kimun.pkg.resolver/check-project` findings at `root`."
@@ -473,35 +505,17 @@
                    {:only only}))
       k)))
 
-(defn- check-old-store
-  "Says that the store of the engine before the database can be deleted."
-  [root]
-  (if (fs/directory? (fs/path root ".kimun" "datalevin"))
-    [{:severity :expected
-      :category :store
-      :code "store/obsolete"
-      :doc ".kimun/datalevin"
-      :detail ".kimun/datalevin is no longer used and can be deleted; the database is rebuilt from the files"}]
-    []))
+(defn- counts
+  "How many of `fs` each severity has, and their `:total`."
+  [fs]
+  (assoc (update-vals (by-severity fs) count) :total (count fs)))
 
-(defn- check-database
-  "Says why what kimun derived from the project did not get into its database."
-  [root]
-  (let [dir (project-session/database-dir root)]
-    (if-let [e (graph-store/publish-error dir (project-session/branch root))]
-      [{:severity :repairable
-        :category :store
-        :code "store/not-written"
-        :doc dir
-        :detail (str "not stored in the database: " e)
-        :repair "the next command writes it again; delete the directory to rebuild it from the files"}]
-      [])))
-
-(defn diagnose
-  "Runs unified diagnostics across project directory `cwd` without mutating disk:
+(defn check
+  "Diagnoses the knowledge base of the project at `cwd` without mutating disk:
    - `:declarations` (broken `.clj` declaration files & readers)
    - `:anchors` (Sostén anchor resolution & certainty, as `stores health`)
-   - `:shapes` (SHACL health, `(validate-shapes)`)
+   - `:shapes` (SHACL health, `(validate-shapes)`: every rule with the facts of all
+     contexts together)
    - `:packages` (`kimun pkg check`)
    - `:include` (`kimun.include.edn` & git tracking boundary)
    - `:models` (projections, universal types, SCXML machines)
@@ -509,12 +523,15 @@
    - `:generated` (stale or missing `(generated ...)` outputs)
 
    Classifies every finding into `:expected`, `:repairable` (with `:repair` CLI
-   hint), or `:error`. Shape violations of one shape, field and constraint, and
-   the classes used but never declared, are one finding each (`:count`,
-   `:examples`); `:full` keeps one per case. `:summary` counts the cases, and its
-   `:groups` the findings they make. Option `:only` filters `:findings` to one severity;
-   `:sdk` is the SDK of the session it reads (`project-session/with-read-session`)."
-  ([cwd] (diagnose cwd {}))
+   hint), or `:error`, and says its `:part` (`part-of`). Shape violations of one shape,
+   field and constraint, and the classes used but never declared, are one finding each
+   (`:count`, `:examples`); `:full` keeps one per case. `:summary` counts the cases, and its
+   `:groups` the findings they make; `:parts` counts the cases of each part. `:unchecked`
+   says what could not be judged because the installation lacks it (`[{:part :why
+   :see}]`): that is no finding. `:project?` is false when the directory has no
+   declarations. Option `:only` filters `:findings` to one severity; `:sdk` is the SDK of
+   the session it reads (`project-session/with-read-session`)."
+  ([cwd] (check cwd {}))
   ([cwd opts]
    (let [only (normalize-only (:only opts))
          root (project-session/project-root (or cwd "."))
@@ -541,29 +558,26 @@
                                :code (name-or-str (or (:kind e) "reading/error"))
                                :doc (:file e)
                                :detail (or (:message e) (pr-str e))}))
-             all-findings (vec (concat decl-findings
-                                       (check-anchors root (:propositions db) read-now
-                                                      (support/replaced-ids
-                                                       (mapcat :propositions
-                                                               (:results (declare/read-project-tolerant
-                                                                          host/host (project-session/project-sources root) {})))))
-                                       (check-shapes sess db)
-                                       (check-packages root)
-                                       (check-include root)
-                                       (check-old-store root)
-                                       (check-database root)
-                                       (check-models db read-now repo-paths proj-report)
-                                       (check-links read-now repo-paths)
-                                       (check-generated root read-now repo-paths)))
-             cases (by-severity all-findings)
+             shapes (check-shapes sess db)
+             all-findings (mapv #(assoc % :part (part-of %))
+                                (concat decl-findings
+                                        (check-anchors root (:propositions db) read-now
+                                                       (support/replaced-ids
+                                                        (mapcat :propositions
+                                                                (:results (declare/read-project-tolerant
+                                                                           host/host (project-session/project-sources root) {})))))
+                                        (:findings shapes)
+                                        (check-packages root)
+                                        (check-include root)
+                                        (check-models db read-now repo-paths proj-report)
+                                        (check-links read-now repo-paths)
+                                        (check-generated root read-now repo-paths)))
              groups (group-findings all-findings)
              shown (if (:full opts)
                      (mapv #(dissoc % ::group ::headline) all-findings)
                      groups)
              grouped (by-severity shown)
-             counts (fn [by fs] (assoc (update-vals by count) :total (count fs)))
-             summary (assoc (counts cases all-findings)
-                            :groups (counts (by-severity groups) groups))
+             summary (assoc (counts all-findings) :groups (counts groups))
              filtered (if only
                         (get grouped only)
                         shown)
@@ -572,9 +586,14 @@
                        (pos? (:repairable summary)) "repairable"
                        :else "ok")]
          {:root (str root)
+          :project? (project-session/has-project-sources? root)
           :verdict verdict
           :ok? (zero? (:error summary))
           :summary summary
+          :parts (into {} (map (fn [[part]] [part (counts (filter #(= part (:part %)) all-findings))])) parts)
+          :unchecked (if-let [why (:unchecked shapes)]
+                       [{:part :rules :why why :see "kimun doctor"}]
+                       [])
           :by-severity grouped
           :findings filtered}))))))
 

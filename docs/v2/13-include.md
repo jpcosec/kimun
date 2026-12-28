@@ -2,7 +2,7 @@
 estado: vigente
 posee: kimun.include.edn: qué versiona un repo en git y qué lee kimun aunque git lo ignore
 fuentes: [kimun.include.edn, bin/kimun include check]
-al: 2026-12-24
+al: 2026-12-28
 ---
 
 # SLDB v2 — Fichero de inclusión (`kimun.include.edn`)
@@ -47,7 +47,7 @@ Sirve para lo que se recalcula y no se versiona, como lo extraído del código. 
 declaraciones (`kimun/**/*.clj`) y para los archivos que lee un `(reading …)`. Lo versionado y lo
 nuevo que git no ignora no necesitan marca, y fuera de un repositorio git nada se oculta.
 
-La marca se quita a mano cuando deja de hacer falta. `kimun doctor` avisa por los dos lados:
+La marca se quita a mano cuando deja de hacer falta. `kimun check` (sin nombre) avisa por los dos lados:
 `include/ignored-declaration` es una declaración ignorada y sin marcar, que nadie lee;
 `include/generated-unused` es un glob que no casa con ningún archivo ignorado: aquí todavía no se
 generó, o la marca ya sobra.

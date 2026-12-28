@@ -363,6 +363,14 @@ publicación anterior o sobre otra fecha.
 
 ## 6. `doctor`, replanteado
 
+> **El corte 1 está hecho** (tarea
+> `task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento`,
+> 2026-12-28): `kimun doctor` es la instalación y `kimun check` sin nombre la base de conocimiento,
+> en `components/doctor/src/kimun/doctor/` (`installation.cljc`, `base.cljc`, `command.cljc`); la
+> forma de cada respuesta está en `docs/v2/06-superficies-y-cli.md`. §6.1 describe lo que había
+> antes (commit `d1c8ced0`). De §6.2 no se hizo lo que espera una decisión: la tercera parte se llama
+> «reglas», sus hallazgos conservan severidad y código, y no hay código 4 para un choque pendiente.
+
 ### 6.1 Qué comprueba hoy
 
 `kimun doctor` corre una función sobre el proyecto abierto

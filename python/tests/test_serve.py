@@ -201,9 +201,9 @@ def test_save_batch_sends_changes_and_rejects_a_bad_action(server):
         client.apply_changes([{"id": "note", "action": "delete"}])
 
 
-def test_catalog_plugins_models_doctor_lint_and_detector_use_their_routes(server):
+def test_catalog_plugins_models_doctor_check_lint_and_detector_use_their_routes(server):
     for path in ("/api/catalog", "/db/summary", "/api/plugins", "/api/models",
-                 "/api/models/show", "/api/models/check", "/doctor", "/lint",
+                 "/api/models/show", "/api/models/check", "/doctor", "/check", "/lint",
                  "/detector/status"):
         _Handler.answers[f"GET {path}"] = (200, {"ok": True, "data": {"route": path}})
     _Handler.answers["GET /api/catalog"] = (200, {"ok": True, "data": {"value": {"commands": []}}})
@@ -216,14 +216,15 @@ def test_catalog_plugins_models_doctor_lint_and_detector_use_their_routes(server
     assert client.models_show("Base")["route"] == "/api/models/show"
     client.models_check()
     client.models_check("Base")
-    client.doctor()
-    client.doctor(only="anchors")
+    assert client.doctor()["route"] == "/doctor"
+    client.check()
+    client.check(only="error")
     assert client.lint()["route"] == "/lint"
     assert client.detector_status()["route"] == "/detector/status"
     assert [path for _, path, _, _ in _Handler.seen] == [
         "/api/catalog", "/db/summary", "/api/plugins", "/api/models",
         "/api/models/show?name=Base", "/api/models/check",
-        "/api/models/check?name=Base", "/doctor", "/doctor?only=anchors", "/lint",
+        "/api/models/check?name=Base", "/doctor", "/check", "/check?only=error", "/lint",
         "/detector/status",
     ]
 

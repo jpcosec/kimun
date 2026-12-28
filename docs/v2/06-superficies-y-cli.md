@@ -14,7 +14,7 @@ al: 2026-12-28
 > distribución, `08`; la inclusión en git, `13`. Los anillos y reglas de dependencia son `03`.
 
 > La superficie es la de `kimun help all`: `eval`, `repl`, `plugins list|show`, `types list|check|compact`,
-> `pkg check|list|new`, `sparql`, `vocab check|compile`, `view export`, `publications [list]|show|diff`, `stores health|sense|changed|seen|heartbeat`,
+> `doctor`, `check`, `pkg check|list|new`, `sparql`, `vocab check|compile`, `view export`, `publications [list]|show|diff`, `stores health|sense|changed|seen|heartbeat`,
 > `include check|gitignore|hook`, `extract`, `render`, `validate`, `fields get|set`, `declare
 > read|add|anchors|terms|about|members|generate|preview`, `serve`, `mcp` y `code catalog|eval`; los
 > módulos viven en `bases/cli/src/kimun/cli/**`, `bases/http/src/kimun/http/**` y
@@ -89,11 +89,11 @@ Códigos de salida (`kimun.errors.interface.errors`): 0 ok, 1 `missing`/`empty`,
 | 0 | ok |
 | 1 | `*/missing` o `*/empty` por nombre (`graph/empty`, `docs/missing`, `models/no-file`, `eval/missing`, `file/not-found`), y los `unknown` de catálogo: `eval/ambiguous`, `ref/unknown`, `view/unknown`, `notation/unknown`, `scxml/unknown-machine`, `cli/unknown-model`, `publication/unknown` (los `*/ambiguous` van a 2) |
 | 2 | `*/ambiguous` |
-| 3 | rechazo de entrada, y el bundle/pod que no verifica (`:pod/verify-failed`): namespaces `models` `validate` `docs` `fields` `graph` `semantic` `include` `declare` `git` `code-mode` `session` `author` `types` `plugins` `ref` `view` `notation` `export` `projection`, más las familias que rompe la entrada del usuario `action` `amend` `canon` `datalog` `db` `pkg` `persist` `propagate` `reason` `repl` `sparql` `support` `trees` `vocab` `database` `proposition` (auditado el 2026-12-14: eran 70); `:plan/rejected` salvo chequeo de capability; `:eval/read-only`, `:validate/missing`, `:doctor/failed`, `:check/violated` |
+| 3 | rechazo de entrada, y el bundle/pod que no verifica (`:pod/verify-failed`): namespaces `models` `validate` `docs` `fields` `graph` `semantic` `include` `declare` `git` `code-mode` `session` `author` `types` `plugins` `ref` `view` `notation` `export` `projection`, más las familias que rompe la entrada del usuario `action` `amend` `canon` `datalog` `db` `pkg` `persist` `propagate` `reason` `repl` `sparql` `support` `trees` `vocab` `database` `proposition` (auditado el 2026-12-14: eran 70); `:plan/rejected` salvo chequeo de capability; `:eval/read-only`, `:validate/missing`, `:check/violated`, `:check/failed` (`check` sin nombre: la base de conocimiento tiene un error) |
 | 4 | `*/conflict`, `*/stale`, `plan/conflict`, `store/stale`, `store/busy`, `database/conflict`, `database/locked`, `pkg/exists`, `resident/already-running`, `write/*` (dos caminos reclamando un destino) |
-| 5 | namespaces `markdown` `serve`; `store/corrupt`, `mcp/no-runner`, `graph-store/not-storable` (una forma del grafo para la que la base no tiene atributo), `database/needs-whole` (una publicación que la base no puede escribir sobre la anterior en una transacción); `cli/no-store`, `cli/store-exists` (estos dos viven en `errors.cljc` pero no tienen productor en `src/` el 2026-12-14: sin store, los comandos leen las declaraciones del proyecto) |
+| 5 | namespaces `markdown` `serve`; `store/corrupt`, `mcp/no-runner`, `graph-store/not-storable` (una forma del grafo para la que la base no tiene atributo), `database/needs-whole` (una publicación que la base no puede escribir sobre la anterior en una transacción); `doctor/store` (`doctor`: la base local no se puede escribir); `cli/no-store`, `cli/store-exists` (estos dos viven en `errors.cljc` pero no tienen productor en `src/` el 2026-12-14: sin store, los comandos leen las declaraciones del proyecto) |
 | 6 | `cli/usage`, `:pod/usage`, `org.babashka/cli`, `eval/not-available` |
-| 7 | capability que la operación no tiene, y el pod que no se puede bajar o no existe para esta plataforma (`:pod/download-failed`, `:pod/unsupported-platform`): `plan/rejected` con `{:check :capability}`, `path/forbidden`, `path/not-a-file`, `sparql/read-only`, `engine/unsupported`, `pkg/engine-not-synced`, `authoring/locked-sources-required`, `rdf/*`, `database/needs-jvm`, `publication/no-database` (la sesión trabaja en memoria y no guarda publicaciones) |
+| 7 | capability que la operación no tiene, y el pod que no se puede bajar o no existe para esta plataforma (`:pod/download-failed`, `:pod/unsupported-platform`): `plan/rejected` con `{:check :capability}`, `path/forbidden`, `path/not-a-file`, `sparql/read-only`, `engine/unsupported`, `pkg/engine-not-synced`, `authoring/locked-sources-required`, `rdf/*`, `database/needs-jvm`, `publication/no-database` (la sesión trabaja en memoria y no guarda publicaciones), `doctor/incomplete` (`doctor`: falta un componente de la instalación), `check/unavailable` (`check` sin nombre: la instalación no tiene lo que una parte necesita) |
 | 70 | cualquier otra cosa, y los internos deliberados: `action/failed`, `cli/unexpected`, `database/closed`, `detector/closed` |
 
 ## 2. Estado en disco
@@ -107,7 +107,7 @@ el directorio de caché del usuario (`$XDG_CACHE_HOME` o `~/.cache`, `kimun/data
 crea `.kimun/`. Se escribe **después de responder**: un solo escritor por base, que escribe lo
 último; lo transactado en la sesión no se guarda. Cerrar la sesión o `resident stop` esperan lo
 pendiente, con plazo; lo cortado se rehace desde los archivos al reabrir. Un fallo al escribir no
-falla el comando: sale en `:warnings` del siguiente y en `doctor` (`store/not-written`). Una forma
+falla el comando: sale en `:warnings` del siguiente y en `doctor` (`store/not-written`, código 5). Una forma
 que los atributos de la base no pueden decir no se guarda a medias: esa publicación falla
 (`graph-store/not-storable`) y el mensaje dice la proposición, la clave y el valor. Con la base
 tomada por otro proceso, con `--no-reading` o con `--memory`, la sesión trabaja solo en memoria.
@@ -130,13 +130,26 @@ triplas que la exportación RDF genera por su cuenta (`rdf:type`, `rdfs:comment`
 los autores, listas).
 
 El servicio deja además sesiones **en memoria y de solo lectura** abiertas para los comandos que
-solo leen (`fields get`, `graph`, `models`, `search`, `related`/`rel`/`common`, `doctor`): se abren
+solo leen (`fields get`, `graph`, `models`, `search`, `related`/`rel`/`common`, `check`): se abren
 la primera vez y se ponen al día con los archivos en cada pedido, con la misma regla que las de
 `eval`; lo que un usuario evalúa no llega a ellas. Un cambio en las reglas de git que dicen qué
 archivos se ven (`.gitignore` e `info/exclude`) cuenta como un cambio de declaraciones: la sesión
 se abre de nuevo. `repl`, `serve` y `mcp` no las usan.
 
 ## 3. Grupos de la CLI
+
+### Los dos diagnósticos (`doctor`, `check` sin nombre)
+
+Son dos preguntas distintas y cada comando contesta una (JP, 2026-12-29; el diseño y la
+clasificación de cada comprobación, en `docs/v2/drafts/diseno-contexto-como-propiedades.md` §6).
+El código es de `components/doctor` (`installation.cljc`, `base.cljc`, `command.cljc`). Con
+`--format text` los dos imprimen un texto para leer, que en `json` y `edn` viene en `:report`,
+también cuando fallan.
+
+| comando | opciones | `:data` y notas |
+|---|---|---|
+| `doctor` | — | **La instalación**, en cualquier directorio; no lee lo que el proyecto dice. `{:root :verdict :complete? :components [{:component :state :detail :repair}] :project {:here? :root :declarations :git} :findings :report}`. Una fila por componente, en este orden: `kimun` (versión y qué lo corre), `pod` (el de tree-sitter, con el mismo lookup de `pod path`), `python` (el intérprete del motor de reglas y sus paquetes, preguntándole sus versiones), `database` (la base local del directorio: si se puede leer y escribir, sus publicaciones, la versión de esquema que escribe este kimun, y lo que quedó de otras), `resident` (si el comando corrió en uno, y su socket) y `project` (si hay declaraciones `kimun/*.clj` y un repositorio git). `:state` es `present`, `missing` (un componente que kimun necesita y no encuentra), `broken` (la base local no se puede escribir o leer), `absent` (no está y no hace falta: sin proyecto, sin residente, sin base todavía) o `unchecked`. `:findings` son los de la base local, con los códigos de siempre: `store/obsolete` (quedó `.kimun/datalevin`), `store/not-written` (la última publicación no se escribió) y `store/set-aside` (bases que no se pudieron leer y se apartaron). `:verdict`: `complete`; `incomplete` ⇒ `doctor/incomplete` (7); `store` ⇒ `doctor/store` (5). Nunca 3. No tiene opciones: `--strict`, `--full`, `--only` y `doctor check` responden `cli/usage` (6) nombrando `kimun check` |
+| `check` (sin nombre) | `--strict`, `--full`, `--only expected\|repairable\|error` | **La base de conocimiento**; no mira la instalación. `{:root :project? :verdict :ok? :summary {:error :repairable :expected :total :groups} :parts {:structure n… :backing n… :rules n…} :unchecked [{:part :why :see}] :by-severity :findings :report}`. Cada hallazgo es `{:severity :category :code :doc :detail :part}` (+`:repair`, `:count`, `:examples`), uno por causa (`--full`: uno por caso), y `:part` dice su parte: `structure` (¿se puede leer la base?: declaraciones y lectores, paquetes, `kimun.include.edn`, modelos, documentos generados), `backing` (¿lo dicho sigue teniendo su fuente?: anclas, enlaces `[[…]]`) o `rules` (¿lo dicho se sostiene?: formas SHACL y tipos que no validan, juzgados con los hechos de todos los contextos juntos). Algún `error`, o con `--strict` algún `repairable` ⇒ `check/failed` (3) con la misma respuesta en `:error :data`. Si la instalación no tiene el motor de reglas, las reglas no se juzgaron: no es un hallazgo, sale en `:unchecked` remitiendo a `kimun doctor` ⇒ `check/unavailable` (7) si no hay errores. `--context` sin nombre es `cli/usage`. `check NOMBRE [--context C]` es otro comando (§6) |
 
 ### kernel y plugins (`eval`, `repl`, `plugins`, `types`, `pkg`, `sparql`, `languages`, `view`, `code`)
 
@@ -574,7 +587,8 @@ de §3 o en una vista de `bases/http/src/kimun/http/views.cljc`. La tabla vigent
 | método | ruta | qué hace |
 |---|---|---|
 | GET | `/health` | `stores health`, siempre 200 con `{:status :verdict :moved :loose :missing :unreadable}` |
-| GET | `/doctor` | `doctor` (con `?only=` para una severidad; un hallazgo por causa, el detalle por caso es `doctor --full` en el CLI): salud del proyecto y de sus declaraciones |
+| GET | `/doctor` | `doctor`: la instalación (componentes, y si hay un proyecto); no lee lo que el proyecto dice |
+| GET | `/check` | `check` sin nombre (con `?only=` para una severidad; un hallazgo por causa, el detalle por caso es `check --full` en el CLI): la base de conocimiento, por parte |
 | GET | `/stores/sense` | envelope de `stores sense`, sin transformar |
 | GET | `/stores/health` | envelope de `stores health`, sin transformar |
 | GET | `/detector/status` | foto del detector residente de mutaciones |
@@ -624,7 +638,7 @@ sin tocar el handler; (c) tope menor solo en las rutas que evalúan (`/api/eval`
 **Vivo el 2026-12-13**, comprobado con `curl` contra `serve` (46 rutas en la tabla del código al
 2026-12-14; la tabla vigente es la de arriba):
 
-- lectura: `GET /health`, `/schema`, `/graph`, `/doctor`, `/lint`, `/ast`, `/fields`,
+- lectura: `GET /health`, `/schema`, `/graph`, `/doctor`, `/check`, `/lint`, `/ast`, `/fields`,
   `/extract`, `/render`, `/stores/sense`, `/stores/health`, `/plugins`, `/types/check`,
   `/detector/status`;
 - grafo de las declaraciones: `GET /api/graph` (`graph data`) y
@@ -652,7 +666,7 @@ Comprobado el 2026-12-13 con el binario; lo que sigue es lo que **no** contesta:
   `check A` y `next A` resuelven sus símbolos contra el grafo (nombre exacto o único nombre local,
   si no un título o etiqueta declarada; ambiguo exit 2, inexistente exit 1 con sugerencias de
   `search-terms`, nunca adivina) y delegan en lo que ya existe (recorridos de `graph`,
-  `operational-value`, máquinas SCXML; `check` también muestra el estado de las anclas de A con `declare anchors`, y con `--context C` juzga los hechos contra las formas del contexto C en vez del propio; si algún hecho da `:false` responde el fallo `check/violated` con exit 3, como `doctor`, y la misma respuesta en `:error :data`. Cada resultado dice en `:shape-context` el contexto que declara su forma: un hecho `:unknown` con `:shapes []` puede traer en `:results` los de formas de otros contextos, que no lo juzgaron en C. `eval '(validate-shapes)'` y `eval '(operational-value …)'` salen con 0 aunque reporten violación: `eval` sale según si la forma corrió y el veredicto es el valor, que leen los plugins, las guardas SCXML y `doctor`). `anchors`, `anchor add` y `derive` se retiraron:
+  `operational-value`, máquinas SCXML; `check` también muestra el estado de las anclas de A con `declare anchors`, y con `--context C` juzga los hechos contra las formas del contexto C en vez del propio; si algún hecho da `:false` responde el fallo `check/violated` con exit 3, como `check` sin nombre, y la misma respuesta en `:error :data`. Cada resultado dice en `:shape-context` el contexto que declara su forma: un hecho `:unknown` con `:shapes []` puede traer en `:results` los de formas de otros contextos, que no lo juzgaron en C. `eval '(validate-shapes)'` y `eval '(operational-value …)'` salen con 0 aunque reporten violación: `eval` sale según si la forma corrió y el veredicto es el valor, que leen los plugins, las guardas SCXML y `check`). `anchors`, `anchor add` y `derive` se retiraron:
   responden `cli/usage` nombrando su reemplazo. `next A --advance [--event E]` toma la
   transición: la evalúa con `scxml-transition` y aplica cada cambio con `assert!` (con
   `:replaces`), así que queda en el registro de actividades y `history revert` la deshace.

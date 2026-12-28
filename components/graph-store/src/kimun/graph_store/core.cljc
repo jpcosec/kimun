@@ -62,6 +62,10 @@
 ;; has one writer. Sessions read `:latest`, what the database will hold once the
 ;; writer is done, and never a publication half written.
 
+(def schema-version
+  "The version of the schema of the databases this kimun writes."
+  database/schema-version)
+
 (def close-wait-ms
   "How long closing a database waits for what is left to write."
   20000)

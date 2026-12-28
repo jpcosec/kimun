@@ -83,7 +83,7 @@ $ DIR/kimun eval '(validate-shapes)' --format text        # en r3
 value: {:engine "pyshacl 0.40.2", :conforms false, :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]}
 ```
 
-`doctor` (código 3, `shapes/Violation`), `check api-de-pagos --context qa` (`:value :false`) y
+`check` sin nombre (código 3, `shapes/Violation`), `check api-de-pagos --context qa` (`:value :false`) y
 `(operational-value "prop:9010…" {:context "qa"})` (`:value :false`) dicen lo mismo en `r3`. En
 `r1` pasa solo porque los dos ambientes dicen el mismo modo. Falta: validar una regla contra los
 hechos de su contexto (cruza con el nodo D4 del plan; en RDF, el grafo nombrado del contexto como

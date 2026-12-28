@@ -26,7 +26,7 @@
    :edits       {:ref "EDN" :desc "edit: EDN list of {:old s :new s :replace-all? bool} maps"}
    :expected-hash {:ref "H" :desc "edit: required sha256 of the file as read (:content-hash of decompose-doc)"}
    :file        {:alias :f :ref "FILE" :desc "Read input/query from FILE (`eval`, `sparql`)"}
-   :full        {:desc "Inspect every node/anchor without scope filtering (stores sense, health, heartbeat); doctor: one finding per case" :coerce :boolean}
+   :full        {:desc "Inspect every node/anchor without scope filtering (stores sense, health, heartbeat); check: one finding per case" :coerce :boolean}
    :glob        {:ref "GLOB" :desc "grep: only search files matching this glob (repeatable; kimun glob syntax)" :coerce [:string]}
    :ignore-case {:desc "grep: match case-insensitively" :coerce :boolean}
    :literal     {:desc "grep: treat PATTERN as a fixed string, not a regex" :coerce :boolean}
@@ -58,7 +58,7 @@
    :no-reading  {:desc "Skip `(reading ...)` project scan when opening the session" :coerce :boolean}
    :notation    {:ref "ID" :desc "Notation id to draw the view with (`view export`)"}
    :once        {:desc "Make single observation explicit (stores sense; no daemon)" :coerce :boolean}
-   :only        {:ref "SEVERITY" :desc "Filter findings to expected, repairable, or error"}
+   :only        {:ref "SEVERITY" :desc "check: only the findings of one severity: expected, repairable, or error"}
    :out         {:ref "FILE" :desc "File under the project root to write (`view export`)"}
    :output      {:alias :o :ref "FILE" :desc "extract, render, graph export: write the result to FILE (`-` = envelope only); any other command refuses it"}
    :overwrite   {:desc "Overwrite existing generated files (pkg new / pkg init)" :coerce :boolean}
@@ -85,7 +85,7 @@
    :socket      {:ref "PATH" :desc "Unix socket path for resident server"}
    :staged      {:desc "Check the staged set instead of the whole index (pre-commit)" :coerce :boolean}
    :stdin       {:desc "Read S-expression code from stdin (`eval --stdin`)" :coerce :boolean}
-   :strict      {:desc "Fail with exit code 3 when repairable findings are present" :coerce :boolean}
+   :strict      {:desc "check: exit with 3 also when there are repairable findings" :coerce :boolean}
    :to          {:ref "FILE" :desc "declare add/remove: declaration file under the project to append to or remove a form from"}
    :token       {:ref "TOKEN" :desc "Require `Authorization: Bearer TOKEN` (else $KIMUN_SERVE_TOKEN; none = loopback only; empty is an error)"}
    :tolerant    {:desc "Isolate broken declaration files and missing includes instead of aborting" :coerce :boolean}

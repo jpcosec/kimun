@@ -43,8 +43,13 @@
    :database/needs-jvm 7           ; Babashka cannot run the database
    :database/needs-whole 5         ; the database cannot write this publication over the last one
    :detector/closed 70             ; a closed handle was used again
-   :doctor/failed 3                ; the command passes 3 itself
+   ;; `kimun doctor` is the installation: a missing component is a capability and a local
+   ;; database that cannot be written is the store; never 3, nothing the project says is rejected
+   :doctor/incomplete 7            ; the command passes 7 itself
+   :doctor/store 5                 ; the command passes 5 itself
    :check/violated 3               ; the command passes 3 itself: a fact breaks a shape
+   :check/failed 3                 ; the command passes 3 itself: the knowledge base has an error
+   :check/unavailable 7            ; the command passes 7 itself: the installation lacks what a part needs
    :engine/unsupported 7
    :graph-store/not-storable 5     ; the database has no attribute for a form of the graph
    :graph/unknown-relation 1

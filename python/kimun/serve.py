@@ -267,9 +267,15 @@ class Client:
         """`GET /api/models/check[?name=NAME]`: `models check [NAME]`."""
         return self.data("GET", "/api/models/check", query={"name": name})
 
-    def doctor(self, only: Optional[str] = None) -> Mapping[str, Any]:
-        """`GET /doctor[?only=…]`: `kimun doctor`, with its findings and alerts."""
-        return self.data("GET", "/doctor", query={"only": only})
+    def doctor(self) -> Mapping[str, Any]:
+        """`GET /doctor`: `kimun doctor`, the installation (its components and whether a
+        project is there). The findings of the knowledge base are `check`."""
+        return self.data("GET", "/doctor")
+
+    def check(self, only: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /check[?only=…]`: `kimun check` with no name, the findings of the knowledge
+        base by part (structure, backing, rules); `only` keeps one severity."""
+        return self.data("GET", "/check", query={"only": only})
 
     def lint(self) -> Mapping[str, Any]:
         """`GET /lint`: the projection/lint view over the project's declarations."""

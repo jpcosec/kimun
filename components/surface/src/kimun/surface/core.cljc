@@ -126,7 +126,7 @@
     :notes ["the forms, one per line: `kimun help forms` · one category, or the forms that mention a word, with their whole description and an example: `kimun help forms WORD` (`kimun help forms rdf`)"
             "the same as data: (sdk-catalog) · (sdk-catalog \"WORD\") · (help) lists only the forms of the kernel"
             "common ones: (q {:r REL :a A :b B :context C}) · (validate-shapes) · (certainty \"prop:ID\") · (backing {:node \"prop:ID\"}) · (anchors {:path PATH}) · (export-rdf {:format :trig :contexts [\"C\"]}) · (publications)"
-            "exit code: eval exits 0 when the form ran, whatever its value says. (validate-shapes) with :conforms false and (operational-value ID) with :value :false exit 0: plugins, guards and doctor read that value. A command that exits 3 on a violation: `kimun check NAME --context C`, `kimun doctor`"
+            "exit code: eval exits 0 when the form ran, whatever its value says. (validate-shapes) with :conforms false and (operational-value ID) with :value :false exit 0: plugins, guards and check read that value. A command that exits 3 on a violation: `kimun check NAME --context C`, `kimun check`"
             "to keep an answer in a file: `kimun eval '(summary)' > FILE`. eval refuses -o FILE (exit 6) and writes nothing. The RDF export as a document alone: `kimun graph export --rdf trig --format text > FILE`"
             "not yet: trying a statement inside a context without writing it. --memory keeps the files and the database untouched, but what (assert-prop R A B) adds lands in the context kimun.session, not in a context of the project"]}
    {:group "sparql"
@@ -138,17 +138,29 @@
             "the RDF itself, as a document to keep: `kimun graph export --rdf trig --format text > FILE` · as data: `kimun eval '(export-rdf {:format :trig})'` · in eval: (sparql QUERY {:contexts #{\"C\"}})"
             ":looked says what the query ran on. :lost counts the parts of the project that have no RDF rule, so the query did not see them, and :lost-what says which by kind and reason, with the id of one; every one of them: `kimun eval '(:lost (export-rdf {:format :trig}))'`"]}
    {:group "check"
-    :about "the facts about one term with their value under the rules (SHACL shapes) of a context"
-    :lines ["  check A [--context C]       facts about A with their operational value (SHACL, against the shapes of context C): :true, :false, :unknown (no shape covers it) or :unavailable (no SHACL engine)"
-            "                              exit 3 (check/violated, as doctor) when a fact is :false, the same answer under :error :data; exit 0 otherwise. Each result says under :shape-context the context of its rule: a fact that is :unknown with :shapes [] can bring results of the rules of other contexts, which did not judge it in C"]
-    :no-example "it needs a term of your project (`kimun declare terms` lists them): `kimun check NAME --context C`"
-    :notes ["every rule at once: `kimun eval '(validate-shapes)'` (exits 0 with :conforms false: eval exits by whether the form ran, and plugins, guards and doctor read the value) · `kimun doctor` (exit 3)"
+    :about "the knowledge base: with no name, everything the project says, in three parts (structure, backing, rules); with a name, the facts about one term under the rules (SHACL shapes) of a context. It does not look at the installation: `kimun doctor`"
+    :lines ["  check [--strict] [--full] [--only expected|repairable|error]   the whole base, each finding expected, repairable or error, one per cause (--full: one per case), under its part:"
+            "                              structure, can the base be read: declarations and their readers, packages, what git versions (kimun.include.edn), models, generated documents"
+            "                              backing, does what is said still have its source: anchors that moved or were lost, [[links]] that lead nowhere"
+            "                              rules, does what is said hold: every rule (SHACL shape) and type, judged with the facts of all contexts together"
+            "                              exit 3 (check/failed) on an error, with --strict on a repairable one too; exit 7 (check/unavailable) when the installation lacks what a part needs, which is no finding: it names `kimun doctor`; exit 0 otherwise"
+            "  check A [--context C]       facts about A with their operational value (SHACL, against the shapes of context C): :true, :false, :unknown (no shape covers it) or :unavailable (no SHACL engine)"
+            "                              exit 3 (check/violated, as check with no name) when a fact is :false, the same answer under :error :data; exit 0 otherwise. Each result says under :shape-context the context of its rule: a fact that is :unknown with :shapes [] can bring results of the rules of other contexts, which did not judge it in C"]
+    :example "kimun check"
+    :notes ["one term needs a term of your project (`kimun declare terms` lists them): `kimun check NAME --context C`"
+            "read the whole base with --format text: the findings under each part. json and edn bring the same as data (:findings, each with its :part, :code and :severity; :parts counts them; :unchecked what the installation could not judge), with the text under :report"
+            "its findings about rules are those of `kimun eval '(validate-shapes)'` (which exits 0 with :conforms false: eval exits by whether the form ran, and plugins, guards and check read the value)"
             "not yet: --context chooses the shapes, not the facts. A rule of context C is judged with the facts of every context together, so what another context says can break it; checking a rule against the facts of one context only, or at a past publication, does not exist"]}
    {:group "doctor"
-    :about "one diagnosis of the project: declarations, anchors, rules (shapes), what git versions; exit 3 when it finds an error"
-    :lines ["  doctor [--strict] [--full] [--only expected|repairable|error]   unified project diagnostics classifying findings into expected, repairable, or error, one per cause (--full: one per case)"]
+    :about "the installation, in any directory: whether kimun is complete and whether a project is here. It does not read what the project says: `kimun check`"
+    :lines ["  doctor                      one row per component, present | missing | broken | absent | unchecked, with what repairs it:"
+            "                              kimun (its version and what runs it) · pod (the tree-sitter pod it reads code with) · python (the Python of the rule engine and its packages)"
+            "                              database (the local one of this directory: can it be read and written, its schema version, what is left of older ones) · resident · project (are there declarations here, and a git repository)"
+            "                              exit 7 (doctor/incomplete) when a component is missing; exit 5 (doctor/store) when the local database cannot be written; exit 0 otherwise, also with no project here. Never 3: the installation rejects nothing the project says"]
     :example "kimun doctor"
-    :notes ["its shape findings are those of `kimun eval '(validate-shapes)'`: every rule against the facts of all contexts together"]}
+    :notes ["read it with --format text: the rows and one line that says whether the installation is complete and whether a project is here. json and edn bring the same as data (:components, :project, :verdict), with the text under :report"
+            "it takes no options of its own: --strict, --full and --only are of `kimun check`, where the findings of the knowledge base are"
+            "more about one component: `kimun pod path` · `kimun resident status` · `kimun --version`"]}
    {:group "related"
     :about "what a term is joined to"
     :lines ["  related A                   what A is joined to; symbols resolve to graph terms (exact name, else declared title/label; ambiguous exit 2, missing exit 1 with suggestions)"]
@@ -217,7 +229,7 @@
     :lines ["  validate [MODEL] --input DOC.md | --data FILE [--mode render-validity|strict-roundtrip]"
             "                              MODEL (or --model): X.edn | def-projection NAME in kimun/"]
     :no-example "it needs a document and a model of your project (`kimun models list`): `kimun validate MODEL --input DOC.md`"
-    :notes ["this is about one document and its model. The rules of the project (SHACL shapes): `kimun eval '(validate-shapes)'`, `kimun check NAME --context C` or `kimun doctor`"]}
+    :notes ["this is about one document and its model. The rules of the project (SHACL shapes): `kimun eval '(validate-shapes)'`, `kimun check NAME --context C` or `kimun check`"]}
    {:group "fields"
     :about "read or write one field of a document a model reads"
     :lines ["  fields get|show DOC PATH · fields set|create|update DOC PATH VALUE"
@@ -337,6 +349,8 @@
      ""
      "by what you want to do (what is between `` runs as written; CAPITALS are yours to replace):"
      "  start in a project            `kimun help start`   there is no init: a project is its kimun/*.clj files"
+     "  check the installation        `kimun doctor`   in any directory: is kimun complete (its version, the pod it reads code with, the Python of the rule engine, the local database, the resident) and is a project here. It does not read what the project says; exit 7 when a component is missing, 5 when the database cannot be written"
+     "  check the knowledge base      `kimun check`   what the project says, in three parts: structure (can it be read), backing (does each source still say it) and rules (does it hold). It does not look at the installation; exit 3 on an error"
      "  what a file says              `kimun declare about --path README.md`   each statement read from the file and its context, and each part of the file that backs one: its lines, its text and since which publication"
      "                                `kimun declare anchors`   every anchored part and whether it still resolves · in eval: (backing {:path \"README.md\"}) · (anchors {:path \"README.md\"})"
      "  what is said about a name     `kimun declare about NAME`   names: `kimun declare terms` · by relation and context: `kimun eval '(q {:r \"REL\" :context \"C\"})'`"
@@ -348,7 +362,7 @@
      "  if a source went silent       `kimun declare without --path README.md`   if that file stopped saying it: each fact it backs, left without backing or still backed and by which other source (--proposition ID keeps one fact)"
      "                                a count over the backings kimun knows: it writes nothing, runs no rule, does not say what is true and tries no new statement (kimun has no command for that: see the end of this screen)"
      "  check the rules               `kimun eval '(validate-shapes)'`   every rule (SHACL shape) against the facts of all contexts together; exits 0 either way, the verdict is :conforms"
-     "                                `kimun check NAME --context C`   one term under the rules of C, same facts; exit 3 when a fact breaks one · `kimun doctor`   the whole project, exit 3 on an error"
+     "                                `kimun check NAME --context C`   one term under the rules of C, same facts; exit 3 when a fact breaks one · `kimun check`   every rule and the rest of the base, exit 3 on an error"
      "  export to a standard format   `kimun graph export --rdf trig --context C --format text`   the RDF document alone (trig or turtle): add > FILE to keep it in a file"
      "                                `kimun eval '(export-rdf {:format :trig :contexts [\"C\"]})'`   the same as data, with what the export loses (:lost) · `kimun eval '(export-rdf-check)'`"
      "  query in a standard language  `kimun sparql 'SELECT ?g ?a ?r ?b WHERE { GRAPH ?g { ?a ?r ?b } } LIMIT 5'`   SPARQL; GRAPH ?g or --context C keeps the contexts apart"

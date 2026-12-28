@@ -71,7 +71,7 @@
             3 {:result "untested"
                :why "no case runs: no shape is compiled to a query of the engine (cardinality with count, absence with not, paths with recursive rules)"
                :needs ["E3" "C1"]
-               :delegated "(validate-shapes), `kimun check` and `kimun doctor` send the graph and the shapes to pyshacl and return its report"}}}
+               :delegated "(validate-shapes) and `kimun check` send the graph and the shapes to pyshacl and return its report"}}}
   {:name "OWL RL"
    :tests "deducing new facts with the rules of the RL profile in an open world: what is not stated is not false"
    :oracle "owlrl, rdflib"

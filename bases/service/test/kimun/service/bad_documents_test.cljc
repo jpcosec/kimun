@@ -122,7 +122,8 @@
              (is (contains? found [alpha "document/bad-frontmatter" ""]) (pr-str found))
              (is (contains? found [gamma "declare/unreadable" ""]) (pr-str found))
              (is (contains? found [gamma "projection/unreadable" ""]) (pr-str found)))
-           (testing "doctor goes on"
+           (testing "check and doctor go on"
+             (is (not= "cli/unexpected" (get-in (run "check") [:error :type])))
              (is (not= "cli/unexpected" (get-in (run "doctor") [:error :type]))))))
        (with-service root
          (fn [run]

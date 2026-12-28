@@ -133,7 +133,7 @@
               'kimun.command.commands.pkg
               'kimun.command.commands.sparql
               'kimun.command.commands.include
-              'kimun.command.commands.doctor
+              'kimun.doctor.interface
               'kimun.command.commands.direct
               'kimun.command.commands.vocab
               'kimun.command.commands.fields

@@ -36,7 +36,9 @@
 (defn- text-failure [{:keys [error]}]
   (let [{:keys [type message data]} error]
     (str/join "\n" (cons (str "✗ " type ": " message)
-                         (map (fn [[k v]] (kv-line "  " k v)) (sorted-entries data))))))
+                         (if (and (map? data) (string? (:report data)))
+                           ["" (:report data)]
+                           (map (fn [[k v]] (kv-line "  " k v)) (sorted-entries data)))))))
 
 (defn emit
   "Renders `envelope` as a string in format `fmt`: \"json\" (pretty, via
@@ -46,7 +48,8 @@
    it is sequential, the string itself when :data is a string — a document,
    printed raw so it can be piped — then `revision: …` when present and the
    data is not a string; failures render as
-   `✗ <type>: <message>` followed by indented `key: value` lines of the data)."
+   `✗ <type>: <message>` followed by the `:report` of the data when it brings one, else
+   by indented `key: value` lines of the data)."
   [envelope fmt]
   (case fmt
     "json" (json/generate-string envelope {:pretty true})
