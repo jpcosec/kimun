@@ -13,6 +13,11 @@
   [& args]
   (apply protocol/isomorphic args))
 
+(defn serialize
+  "Delegates to `kimun.semantic-engine.engine/serialize`; see the component interface."
+  [& args]
+  (apply protocol/serialize args))
+
 (defn reason
   "Delegates to `kimun.semantic-engine.engine/reason`; see the component interface."
   [& args]

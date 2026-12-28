@@ -53,6 +53,7 @@
    "grep"     (fn [sub args opts ctx] (lazy-call 'kimun.command.commands.grep/dispatch sub args opts ctx))
    "models"   (fn [sub args opts ctx] (lazy-call 'kimun.command.commands.models/dispatch sub args opts ctx))
    "vocab"    (fn [sub args opts ctx] (lazy-call 'kimun.command.commands.vocab/dispatch sub args opts ctx))
+   "languages" (fn [sub args opts ctx] (lazy-call 'kimun.command.commands.languages/dispatch sub args opts ctx))
    "code"     (fn [sub args opts ctx] (lazy-call 'kimun.command.commands.code/dispatch sub args opts ctx))
    "pkg"      (fn [sub args opts ctx] (lazy-call 'kimun.command.commands.pkg/dispatch sub args opts ctx))
    "pod"      (fn [sub args opts ctx] (lazy-call 'kimun.command.commands.pod/dispatch sub args opts ctx))

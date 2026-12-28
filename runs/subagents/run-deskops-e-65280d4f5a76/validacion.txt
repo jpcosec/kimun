@@ -1,0 +1,50 @@
+$ bb lint   (2026-12-28, con flock y memcap 3)
+code ok: 399 files, 32 packages
+versions ok: every manifest matches versions.edn
+
+$ clojure -M:poly check
+OK
+
+$ PARTS=2 scripts/test_jvm.sh kimun.cli kimun.command kimun.surface kimun.sdk kimun.rdf kimun.sparql kimun.vocabulary kimun.errors kimun.service
+ 188071 ms  kimun.cli.release-test
+ 123362 ms  kimun.cli.resident-test
+  40610 ms  kimun.cli.service-flow-test
+  33906 ms  kimun.cli.help-test
+  33167 ms  kimun.cli.fields-test
+  27419 ms  kimun.service.close-test
+TOTAL {:namespaces 39, :test 205, :pass 2835, :fail 0, :error 0}
+  75747 ms  kimun.cli.code-mode-mcp-test
+  52476 ms  kimun.cli.bundle-repl-test
+  38634 ms  kimun.cli.repl-plugins-test
+  36108 ms  kimun.command.commands.evaluate-test
+  19076 ms  kimun.cli.sdk.core-test
+  10456 ms  kimun.service.bad-documents-test
+TOTAL {:namespaces 39, :test 182, :pass 2351, :fail 0, :error 0}
+EXIT 0
+
+$ PARTS=3 scripts/test_jvm.sh   (suite completa, sobre el código que se commitea)
+ 279542 ms  kimun.cli.release-test
+ 107793 ms  kimun.wiki-packages-test
+  89664 ms  kimun.cli.code-mode-mcp-test
+  51695 ms  kimun.cli.fields-test
+  33401 ms  kimun.service.close-test
+  30449 ms  kimun.mcp.mcp-test
+TOTAL {:namespaces 83, :test 473, :pass 5637, :fail 0, :error 0}
+  66830 ms  kimun.cli.repl-plugins-test
+  60578 ms  kimun.cli.bundle-repl-test
+  51446 ms  kimun.command.commands.evaluate-test
+  18695 ms  kimun.cli.publications-test
+  16885 ms  kimun.reasoner.core-test
+  16452 ms  kimun.project-session.incremental-test
+TOTAL {:namespaces 83, :test 407, :pass 4835, :fail 0, :error 0}
+ 188900 ms  kimun.cli.resident-test
+  55222 ms  kimun.work-packages-test
+  54268 ms  kimun.cli.service-flow-test
+  46421 ms  kimun.cli.help-test
+  38616 ms  kimun.arch-test
+  24558 ms  kimun.http.save-test
+TOTAL {:namespaces 83, :test 455, :pass 3346, :fail 0, :error 0}
+EXIT 0
+
+$ scripts/test_jvm.sh kimun.language-battery kimun.command.commands.languages   (primer verde, antes de los ajustes de texto)
+TOTAL {:namespaces 2, :test 7, :pass 206, :fail 0, :error 0}

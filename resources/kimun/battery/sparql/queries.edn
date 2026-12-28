@@ -1,0 +1,80 @@
+;; The questions of the SPARQL case (docs/v2/drafts/bateria-lenguajes-formales.md §4.3), one
+;; per operator. Each is asked twice over the same data (registry.clj and contacts.clj):
+;; `:sparql` to pyoxigraph over the RDF export of the graph, where a name of kimun goes
+;; between <>, and `:datalog` (with its `:rules`) to kimun's engine. `:find` and the SELECT
+;; name the same things in the same order; the answers are compared as multisets of rows.
+;; `:operator` is what the question exercises and `:missing` the operation the design said
+;; the engine lacks, shown only when the two answers differ.
+{:data ["registry.clj" "contacts.clj"]
+ :queries
+ [{:id "1" :operator "basic pattern: two statements joined"
+   :sparql "SELECT ?p ?n ?m WHERE { ?p <registry/called> ?n . ?p <registry/mail> ?m }"
+   :datalog [:find ?pn ?n ?m
+             :where
+             [?e :prop/r "registry/called"] [?e :prop/a ?p] [?p :term/name ?pn] [?e :prop/b ?nb] [?nb :entity/label ?n]
+             [?e2 :prop/r "registry/mail"] [?e2 :prop/a ?p] [?e2 :prop/b ?mb] [?mb :entity/label ?m]]}
+  {:id "2a" :operator "OPTIONAL: the mail when there is one, asked with a default for what does not bind"
+   :missing "a default for what does not bind (get-else of Datomic)"
+   :sparql "SELECT ?p ?m WHERE { ?p <registry/called> ?n . OPTIONAL { ?p <registry/mail> ?m } }"
+   :datalog [:find ?pn ?m
+             :where
+             [?e :prop/r "registry/called"] [?e :prop/a ?p] [?p :term/name ?pn]
+             [(get-else $ ?p :mail/of nil) ?m]]}
+  {:id "2b" :operator "OPTIONAL, written by hand: alternative, negation and the marker \"\" where SPARQL leaves ?m unbound"
+   :missing "an answer with a variable left unbound: the engine can only answer a value in its place"
+   :sparql "SELECT ?p ?m WHERE { ?p <registry/called> ?n . OPTIONAL { ?p <registry/mail> ?m } }"
+   :datalog [:find ?pn ?m
+             :where
+             [?e :prop/r "registry/called"] [?e :prop/a ?p] [?p :term/name ?pn]
+             (or-join [?p ?m]
+                      (and [?e2 :prop/r "registry/mail"] [?e2 :prop/a ?p] [?e2 :prop/b ?mb] [?mb :entity/label ?m])
+                      (and (not-join [?p] [?e3 :prop/r "registry/mail"] [?e3 :prop/a ?p])
+                           [(str "") ?m]))]}
+  {:id "3" :operator "UNION: who has a mail, or is known by someone"
+   :missing "answers as multisets: a row that both branches give comes once"
+   :sparql "SELECT ?x WHERE { { ?x <registry/mail> ?m } UNION { ?y <contacts/knows> ?x } }"
+   :datalog [:find ?xn
+             :with ?e
+             :where
+             (or-join [?x ?e]
+                      (and [?e :prop/r "registry/mail"] [?e :prop/a ?x])
+                      (and [?e :prop/r "contacts/knows"] [?e :prop/b ?x]))
+             [?x :term/name ?xn]]}
+  {:id "4a" :operator "property path +: everyone ana reaches by knows, one step or more"
+   :sparql "SELECT ?x WHERE { <ana> <contacts/knows>+ ?x }"
+   :datalog [:find ?xn
+             :in $ %
+             :where [?s :term/name "ana"] (reach ?s ?x) [?x :term/name ?xn]]
+   :rules [[(reach ?a ?b) [?p :prop/r "contacts/knows"] [?p :prop/a ?a] [?p :prop/b ?b]]
+           [(reach ?a ?b) [?p :prop/r "contacts/knows"] [?p :prop/a ?a] [?p :prop/b ?m] (reach ?m ?b)]]}
+  {:id "4b" :operator "property path *: the same, and ana herself (zero steps)"
+   :missing "the path of zero steps, which a recursive rule does not give alone"
+   :sparql "SELECT ?x WHERE { <ana> <contacts/knows>* ?x }"
+   :datalog [:find ?xn
+             :in $ %
+             :where [?s :term/name "ana"] [?x :term/name ?xn]
+             (or-join [?s ?x] [(= ?s ?x)] (reach ?s ?x))]
+   :rules [[(reach ?a ?b) [?p :prop/r "contacts/knows"] [?p :prop/a ?a] [?p :prop/b ?b]]
+           [(reach ?a ?b) [?p :prop/r "contacts/knows"] [?p :prop/a ?a] [?p :prop/b ?m] (reach ?m ?b)]]}
+  {:id "5" :operator "COUNT grouped: how many people are called each name"
+   :sparql "SELECT ?n (COUNT(?p) AS ?c) WHERE { ?p <registry/called> ?n } GROUP BY ?n"
+   :datalog [:find ?n (count ?p)
+             :where [?e :prop/r "registry/called"] [?e :prop/a ?p] [?e :prop/b ?nb] [?nb :entity/label ?n]]}
+  {:id "6" :operator "FILTER NOT EXISTS: who has no mail"
+   :sparql "SELECT ?p WHERE { ?p <registry/called> ?n . FILTER NOT EXISTS { ?p <registry/mail> ?m } }"
+   :datalog [:find ?pn
+             :where
+             [?e :prop/r "registry/called"] [?e :prop/a ?p] [?p :term/name ?pn]
+             (not-join [?p] [?e2 :prop/r "registry/mail"] [?e2 :prop/a ?p])]}
+  {:id "7" :operator "GRAPH ?g: each name with the context (named graph) that says it"
+   :sparql "SELECT ?g ?p ?n WHERE { GRAPH ?g { ?p <registry/called> ?n } }"
+   :datalog [:find ?g ?pn ?n
+             :where
+             [?e :prop/r "registry/called"] [?e :prop/context ?g] [?e :prop/a ?p] [?p :term/name ?pn]
+             [?e :prop/b ?nb] [?nb :entity/label ?n]]}
+  {:id "8" :operator "multiset: the names without DISTINCT (the control of the design: the name two people share comes twice)"
+   :missing "answers as multisets: the engine answers a set, also when the query keeps the duplicates with :with"
+   :sparql "SELECT ?n WHERE { ?p <registry/called> ?n }"
+   :datalog [:find ?n
+             :with ?e
+             :where [?e :prop/r "registry/called"] [?e :prop/b ?nb] [?nb :entity/label ?n]]}]}

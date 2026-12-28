@@ -1,0 +1,176 @@
+kimun languages — the battery of formal languages
+
+Each language is a test of what the graph of kimun can express and run. kimun keeps what a project
+says as statements «relation A B» inside a context; the question is whether that, and the queries and
+rules of its own engine (Datalog), are enough for each language. Three levels, measured apart:
+  level 1 represents  is the whole case written as statements of the graph, nothing left out and nothing kept as opaque text?
+  level 2 conserves   does it come back from the graph to the language without losing or adding, by the language's own equivalence?
+  level 3 runs alike  do kimun's own operations (Datalog queries and rules) answer what the reference implementation answers?
+
+results, one per language and level (the outcomes of EARL, the W3C vocabulary for test results):
+  passed        every check of the case held in this run, against the reference implementation named
+  failed        a check did not hold; the row says which and the difference
+  cantTell      the case could not run here (a reference implementation or the engine is missing)
+  inapplicable  the level does not apply to the language
+  untested      no case runs in this version: the row says why and which node of the plan must exist first
+DELEGATED means that today kimun sends the case to the reference implementation and returns its answer.
+That is not running it: it never counts as passed, and the row says so.
+
+reference implementations in this run: rdflib 7.6.0 · owlrl 7.6.2 · pyoxigraph 0.5.13 · pyshacl 0.40.2
+
+language level          result        what happened, or what is missing
+-------- -----          ------        ---------------------------------
+RDF      1 represents   failed        2 of 4 checks did not hold: [as written] 0 of 8 statements written as propositions (the dataset has 14:
+                                      the other 6 are the cells of its list, which is kept as … · [one identity] 2 of 2 things named in both
+                                      graphs are a different term in each context: <http://example.org/ana> is vocab.g1/ana and v…
+RDF      2 conserves    failed        2 of 3 checks did not hold: [as written] nothing comes back: 14 statements of the dataset are missing ·
+                                      [predicates declared] not isomorphic: 23 statements of the dataset are missing and 23 came back that it
+                                      does not have; the dataset names its …
+RDF      3 runs alike   inapplicable  RDF has no operations of its own to run; querying it is the SPARQL row
+SKOS     1 represents   passed        all 2 checks held in this run, against rdflib 7.6.0 (it reads the scheme)
+SKOS     2 conserves    passed        all 2 checks held in this run, against rdflib 7.6.0 (isomorphic), owlrl 7.6.2 with the SKOS ontology
+SKOS     3 runs alike   untested      no case runs: what SKOS deduces (broaderTransitive, the inverse narrower, the symmetry of exactMatch)
+                                      needs the rules of a vocabulary kept as data and applied by the engine. Today that closure is code
+                                      written by hand (kimun.typing.members), and the integrity condition S27 (related is disjoint from
+                                      broaderTransitive) is checked nowhere. Needs the plan nodes E2, D5
+SPARQL   1 represents   untested      no case runs: a query is a string in kimun; nothing writes its algebra as statements of the graph. Needs
+                                      the plan node E4
+SPARQL   2 conserves    untested      no case runs: with no algebra written as statements there is nothing to bring back. Needs the plan node
+                                      E4
+SPARQL   3 runs alike   failed        4 of 10 checks did not hold: [2a] the engine refuses the query (unsupported predicate in Datalog query:
+                                      get-else); missing: a default for what does not b… · [2b] pyoxigraph answers ["ana" "ana@example.org"]
+                                      ["ana-maria" "am@example.org"] ["beto" nil] and the engine ["ana" "ana@exa… · [3] pyoxigraph answers
+                                      ["ana"] ["ana-maria"]×2 ["beto"] ["dana"] and the engine ["ana"] ["ana-maria"] ["beto"] ["dana"] (th… ·
+                                      [8] pyoxigraph answers ["Ana"]×2 ["Beto"] and the engine ["Ana"] ["Beto"] (the same rows, counted
+                                      differently); missing: an…. DELEGATED today: `kimun sparql` and (sparql QUERY) send the query to
+                                      pyoxigraph over the RDF export of the graph and return its answer. This row does not measure that: it
+                                      asks the same questions to kimun's own engine, written as Datalog
+SHACL    1 represents   untested      no case of this battery runs: kimun already writes shapes as statements (vocabulary vocab.sh) but the
+                                      minimal case of the design is not written. Needs the plan node L3
+SHACL    2 conserves    untested      no case runs: the round trip of the shapes graph and of the validation report is not written. Needs the
+                                      plan node L3
+SHACL    3 runs alike   untested      no case runs: no shape is compiled to a query of the engine (cardinality with count, absence with not,
+                                      paths with recursive rules). Needs the plan nodes E3, C1. DELEGATED today: (validate-shapes), `kimun
+                                      check` and `kimun doctor` send the graph and the shapes to pyshacl and return its report
+OWL RL   1 represents   untested      no case of this battery runs: kimun compiles the OWL vocabulary, but the minimal case of the design
+                                      (axioms, also those that use lists) is not written. Needs the plan node L3
+OWL RL   2 conserves    untested      no case runs: the round trip of the axioms and the open-world control are not written. Needs the plan
+                                      node L3
+OWL RL   3 runs alike   untested      no case runs: the rules are not data of the engine nor taken to a fixpoint by it; a deduction does not
+                                      keep its premises and its rule, and equality (owl:sameAs) is not handled. Needs the plan nodes E2, E3,
+                                      G4. DELEGATED today: (reason) sends the graph to owlrl and writes what it deduces as calculated
+                                      statements; only the class hierarchy (subClassOf) is closed by kimun itself
+SCXML    1 represents   untested      no case of this battery runs: kimun reads a machine from statements (vocabulary vocab.scxml), but the
+                                      condition of a transition is a Datalog query kept as a string, which is opaque text for this level.
+                                      Needs the plan nodes L5, E6
+SCXML    2 conserves    untested      no case runs: kimun neither writes nor reads the XML of SCXML. Needs the plan node L5
+SCXML    3 runs alike   untested      no case runs: there is no SCXML interpreter installed to compare with, and kimun's evaluator answers one
+                                      transition per call, with no event queue and no trace kept as history. Needs the plan nodes E5, C1, B1
+Prolog   1 represents   untested      no case runs: clauses (head, ordered body, variables, nested terms) are not written as statements; rules
+                                      exist only inside a query. Needs the plan node E6
+Prolog   2 conserves    untested      no case runs: nothing writes a program back, keeping the order of its clauses. Needs the plan node E6
+Prolog   3 runs alike   untested      no case runs: no Prolog is installed to compare with. The recursive part without structure (ancestor/2)
+                                      is Datalog and could be measured; append/3 needs compound terms with variables, terms created while
+                                      evaluating and solutions in sequence. Needs the plan nodes E2, E6
+ELIZA    1 represents   untested      no case runs: nothing in kimun writes a script (keyword, rank, decomposition, ordered reassemblies) as
+                                      statements. Needs the plan node E6
+ELIZA    2 conserves    untested      no case runs: nothing writes a script back with its order. Needs the plan node E6
+ELIZA    3 runs alike   untested      no case runs: the engine cannot match a pattern with segments of variable length over an ordered
+                                      sequence, fill a template with what matched, or keep the state of a turn. Needs the plan nodes E6, E5
+Lisp     1 represents   untested      no case runs: an expression is not kept in the graph (pairs with their first and rest); kimun's
+                                      declarations are Clojure the host evaluates, and only what they produce is kept. Needs the plan node E6
+Lisp     2 conserves    untested      no case runs: with no expression in the graph there is nothing to bring back. Needs the plan node E6
+Lisp     3 runs alike   untested      no case runs: evaluating is not an operation of the engine: applying needs an environment (a child
+                                      context) and recursion without a known bound. Needs the plan nodes E6, D1, D4
+SHRDLU   1 represents   untested      no case runs: the world, the actions with their preconditions and effects, and the state of the dialogue
+                                      are not written as statements. Needs the plan nodes E5, G4
+SHRDLU   2 conserves    untested      no case runs: there is no format to come back to; the design proposes inapplicable until a logical
+                                      export exists, which is not decided. Needs the plan node L8
+SHRDLU   3 runs alike   untested      no case runs: kimun has no dialogue and no planning: no search over chained hypothetical states, no
+                                      action kept as a transaction with its cause, no answer «ambiguous, with candidates». Needs the plan
+                                      nodes E5, G4, B1
+
+summary: 2 passed · 3 failed · 0 cantTell · 1 inapplicable · 24 untested (of 30 rows)
+
+the checks of the rows that ran (ok: it held · FAILED: it did not · NOT RUN: it could not be made):
+
+RDF · level 1 represents · failed
+  FAILED  [as written] the dataset as written: every statement becomes a proposition, none left out
+            0 of 8 statements written as propositions (the dataset has 14: the other 6 are the cells of its list, which is
+            kept as one ordered value); 8 left out: 8 external-undeclared-predicate (the translator writes a statement
+            only when its predicate is declared a property) — reference: rdflib 7.6.0 and pyoxigraph 0.5.13 (they read the
+            dataset)
+  ok      [predicates declared] the same dataset with each predicate declared a property (rdf:Property): every statement becomes a proposition
+            17 of 17 statements written as propositions (the dataset has 23: the other 6 are the cells of its list, which
+            is kept as one ordered value), in 2 contexts; none left out — reference: rdflib 7.6.0 and pyoxigraph 0.5.13
+            (they read the dataset)
+  ok      [two graphs, two propositions] control: the statement that is in both graphs is two propositions, and taking it out of one graph leaves the other (predicates declared)
+            the statement the two graphs share is 2 propositions (contexts vocab.g1, vocab.g2); taken out of
+            <http://example.org/g1>, 1 remains (in vocab.g2) — reference: rdflib 7.6.0 and pyoxigraph 0.5.13 (they read
+            the dataset)
+  FAILED  [one identity] a thing the two graphs name is one term of the graph of kimun (predicates declared)
+            2 of 2 things named in both graphs are a different term in each context: <http://example.org/ana> is
+            vocab.g1/ana and vocab.g2/ana; <http://example.org/beto> is vocab.g1/beto and vocab.g2/beto (the translator
+            names a term after its context, so the two graphs share no term) — reference: rdflib 7.6.0 and pyoxigraph
+            0.5.13 (they read the dataset)
+
+RDF · level 2 conserves · failed
+  FAILED  [as written] the dataset as written: dataset → propositions → TriG is isomorphic to the dataset, graph by graph
+            nothing comes back: 14 statements of the dataset are missing — reference: rdflib 7.6.0 (isomorphic)
+  FAILED  [predicates declared] the same with each predicate declared a property
+            not isomorphic: 23 statements of the dataset are missing and 23 came back that it does not have; the dataset
+            names its graphs <http://example.org/g1>, <http://example.org/g2> and they come back as
+            <urn:kimun:context:vocab.g1>, <urn:kimun:context:vocab.g2> — reference: rdflib 7.6.0 (isomorphic)
+  ok      [graph contents] each graph comes back with its own statements, its name left aside (predicates declared)
+            the statements of each of the 2 graphs come back isomorphic (literals, blank node and list included) —
+            reference: rdflib 7.6.0 (isomorphic)
+
+SKOS · level 1 represents · passed
+  ok      [all written] every statement of the scheme becomes a proposition, none left out
+            20 of 20 statements written as propositions — reference: rdflib 7.6.0 (it reads the scheme)
+  ok      [labels] the labels keep their language
+            5 of 5 labels with a language are propositions that keep text and language apart — reference: rdflib 7.6.0 (it
+            reads the scheme)
+
+SKOS · level 2 conserves · passed
+  ok      [same graph] scheme → propositions → Turtle is isomorphic to the scheme
+            the Turtle that comes back is isomorphic to the scheme — reference: rdflib 7.6.0 (isomorphic)
+  ok      [broader stays broader] control: what comes back means the same: the closure, the inverse and the symmetry follow, and broader is not made transitive
+            from what came back owlrl deduces the same 159 statements as from the scheme: a broaderTransitive c, b
+            narrower a and x exactMatch c among them, and not a broader c — reference: owlrl 7.6.2 with the SKOS ontology
+
+SPARQL · level 3 runs alike · failed
+  ok      [1] basic pattern: two statements joined
+            the same 2 rows from both: ["ana" "Ana" "ana@example.org"] ["ana-maria" "Ana" "am@example.org"] — reference:
+            pyoxigraph 0.5.13
+  FAILED  [2a] OPTIONAL: the mail when there is one, asked with a default for what does not bind
+            the engine refuses the query (unsupported predicate in Datalog query: get-else); missing: a default for what
+            does not bind (get-else of Datomic) — reference: pyoxigraph 0.5.13
+  FAILED  [2b] OPTIONAL, written by hand: alternative, negation and the marker "" where SPARQL leaves ?m unbound
+            pyoxigraph answers ["ana" "ana@example.org"] ["ana-maria" "am@example.org"] ["beto" nil] and the engine ["ana"
+            "ana@example.org"] ["ana-maria" "am@example.org"] ["beto" ""]; missing: an answer with a variable left
+            unbound: the engine can only answer a value in its place — reference: pyoxigraph 0.5.13
+  FAILED  [3] UNION: who has a mail, or is known by someone
+            pyoxigraph answers ["ana"] ["ana-maria"]×2 ["beto"] ["dana"] and the engine ["ana"] ["ana-maria"] ["beto"]
+            ["dana"] (the same rows, counted differently); missing: answers as multisets: a row that both branches give
+            comes once — reference: pyoxigraph 0.5.13
+  ok      [4a] property path +: everyone ana reaches by knows, one step or more
+            the same 3 rows from both: ["ana-maria"] ["beto"] ["dana"] — reference: pyoxigraph 0.5.13
+  ok      [4b] property path *: the same, and ana herself (zero steps)
+            the same 4 rows from both: ["ana"] ["ana-maria"] ["beto"] ["dana"] — reference: pyoxigraph 0.5.13
+  ok      [5] COUNT grouped: how many people are called each name
+            the same 2 rows from both: ["Ana" 2] ["Beto" 1] — reference: pyoxigraph 0.5.13
+  ok      [6] FILTER NOT EXISTS: who has no mail
+            the same 1 row from both: ["beto"] — reference: pyoxigraph 0.5.13
+  ok      [7] GRAPH ?g: each name with the context (named graph) that says it
+            the same 3 rows from both: ["contacts" "ana-maria" "Ana"] ["registry" "ana" "Ana"] ["registry" "beto" "Beto"]
+            — reference: pyoxigraph 0.5.13
+  FAILED  [8] multiset: the names without DISTINCT (the control of the design: the name two people share comes twice)
+            pyoxigraph answers ["Ana"]×2 ["Beto"] and the engine ["Ana"] ["Beto"] (the same rows, counted differently);
+            missing: answers as multisets: the engine answers a set, also when the query keeps the duplicates with :with —
+            reference: pyoxigraph 0.5.13
+
+The reason of an untested row is the one of the design (docs/v2/drafts/bateria-lenguajes-formales.md), which read the code and did not run it.
+Plan nodes (L2, E3, …) are those of desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md in the repository of kimun.
+The same as data, with both answers of every check: `kimun languages --format json` · in eval: (language-battery)
+One language: `kimun languages SPARQL`

@@ -211,7 +211,18 @@
             "             --author NAME --url URL --rdf-format turtle|xml   who the compiled vocabulary is attributed to, its source URL and its input format"]
     :no-example "it works on the vocabularies a repo compiles under resources/kimun/vocab/; elsewhere `vocab check` answers vocab/missing (exit 1)"
     :notes ["the vocabularies kimun bundles (rdf, rdfs, owl, sh, skos, …) are not checked from a project: `kimun pkg list` lists them"
-            "not yet: a battery of tests of the languages kimun can express (RDF, SHACL, SPARQL, OWL). What exists, in eval: (export-rdf-check) · (validate-shapes) · (sparql QUERY) · (reason) · (semantic-health)"]}
+            "the tests of the languages kimun can express (RDF, SKOS, SPARQL, SHACL, OWL RL, …) are another command: `kimun languages`"]}
+   {:group "languages"
+    :about "test the formal languages: a battery that says, for each language and level, whether the graph of kimun writes it, gives it back unchanged and runs it like its reference implementation"
+    :lines ["  languages [LANGUAGE…]     run the battery and answer a table, one row per language and level: passed | failed | cantTell | inapplicable | untested, with what happened or what is missing"
+            "                            LANGUAGE (any case; none: all ten): RDF SKOS SPARQL SHACL \"OWL RL\" SCXML Prolog ELIZA Lisp SHRDLU"]
+    :example "kimun languages"
+    :notes ["read it with --format text: what is measured, the table, and every check of the rows that ran. json and edn bring the same as data (:rows, each with its :checks) and the text in :report"
+            "levels: 1 represents (the case is written as statements of the graph) · 2 conserves (it comes back to the language unchanged) · 3 runs alike (kimun's own engine answers what the reference implementation answers)"
+            "it brings its own cases and reads nothing of the project; it needs the reference implementations (rdflib, owlrl, pyoxigraph: `kimun eval '(semantic-health)'`), and without them the rows that run say cantTell"
+            "a failed row is an answer, not an error: the exit code is 0 whenever the battery ran. In this version RDF and SKOS run levels 1 and 2 and SPARQL level 3; the other rows are untested and say why"
+            "DELEGATED in a row: today kimun sends that language to its reference implementation and returns the answer ((sparql QUERY), (validate-shapes), (reason)); that is not running it and never counts as passed"
+            "in eval: (language-battery) · (language-battery {:languages [\"SPARQL\"]})"]}
    {:group "types"
     :about "the universal types of the project and the structure of its files"
     :lines ["  types list | check [FILE…] | compact [PATH…] [--cluster] [--min-run N]  universal typing & AST compaction"]
@@ -311,13 +322,13 @@
      "                                `kimun check NAME --context C`   one term under the rules of C · `kimun doctor`   the whole project"
      "  export to a standard format   `kimun eval '(export-rdf {:format :trig :contexts [\"C\"]})'`   RDF (TriG or Turtle) · what the export loses: `kimun eval '(export-rdf-check)'`"
      "  query in a standard language  `kimun sparql 'SELECT ?g ?a ?r ?b WHERE { GRAPH ?g { ?a ?r ?b } } LIMIT 5'`   SPARQL; GRAPH ?g or --context C keeps the contexts apart"
+     "  test the formal languages     `kimun languages`   the battery of tests of RDF, SKOS, SPARQL, SHACL, OWL RL and five more: per language and level, passed, failed or untested, and what is missing"
      "  find                          `kimun search WORDS`   terms · `kimun grep PATTERN`   text of the files · `kimun graph find TEXT`   nodes"
      "  write                         `kimun declare add --to kimun/FILE.clj 'FORM'` · `kimun declare remove --to kimun/FILE.clj 'FORM'` · undo: `kimun history revert ID`"
      ""
      "not yet — no command and no form does these, so do not look for one:"
      "  try a statement without writing it, inside a context (declare add writes; eval --memory puts it in the context kimun.session)"
      "  check a rule against the facts of one context only, or as the facts were at a past publication"
-     "  run a battery of tests of the languages (RDF, SHACL, SPARQL, OWL); kimun vocab check only sees vocabularies a repo compiles itself"
      ""
      "groups — `kimun help GROUP`:"]
     group-rows

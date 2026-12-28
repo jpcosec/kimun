@@ -108,7 +108,7 @@
 
 (defn- collect-vocab-sources
   "Collects `vocab.<p>` and transitive required `vocab.*` `{:file :text}` entries
-   from `vocab-dir` (with classpath fallback)."
+   from `vocab-dir` (with classpath fallback; nil: the classpath only)."
   [vocab-dir start-file start-text]
   (loop [seen #{}
          queue [start-file]
@@ -129,9 +129,9 @@
                                   rf (str "resources/kimun/vocab/" rp ".clj")]
                               (if (contains? fm rf)
                                 [fm (conj q' rf)]
-                                (let [disk-p (fs/path vocab-dir (str rp ".clj"))
+                                (let [disk-p (when vocab-dir (fs/path vocab-dir (str rp ".clj")))
                                       txt (cond
-                                            (fs/regular-file? disk-p) (slurp (str disk-p))
+                                            (and disk-p (fs/regular-file? disk-p)) (slurp (str disk-p))
                                             :else (when-let [u (io/resource (str "kimun/vocab/" rp ".clj"))]
                                                     (slurp u)))]
                                   (if txt
@@ -141,6 +141,13 @@
                         [files q]
                         reqs)]
             (recur (conj seen f) next-q next-files (conj out entry))))))))
+
+(defn vocab-sources
+  "`[{:file :text}]` of the compiled vocabulary `text` (to be known as `file`) followed by
+   every `vocab.*` context it requires, directly or through another, read from the
+   vocabularies kimun bundles: what a session needs as `:sources` to read it."
+  [file text]
+  (collect-vocab-sources nil file text))
 
 (defn- check-one
   "Runs freshness (sha256) and roundtrip isomorphism check for compiled vocabulary `p`."

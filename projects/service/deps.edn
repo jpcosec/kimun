@@ -74,6 +74,7 @@
         kimun/shacl        {:local/root "../../components/shacl"}
         kimun/reasoner     {:local/root "../../components/reasoner"}
         kimun/sparql       {:local/root "../../components/sparql"}
+        kimun/language-battery {:local/root "../../components/language-battery"}
         kimun/embeddings   {:local/root "../../components/embeddings"}
         kimun/specir-rdf   {:local/root "../../components/specir-rdf"}
         kimun/document-fields {:local/root "../../components/document-fields"}

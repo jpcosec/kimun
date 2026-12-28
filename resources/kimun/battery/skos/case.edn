@@ -1,0 +1,13 @@
+;; How the SKOS case is read, and what the design expects the reference implementation
+;; (owlrl with the SKOS ontology) to deduce and not to deduce, as [subject predicate object]
+;; IRIs. The case never trusts this list: it asks owlrl in every run.
+{:scheme "scheme.ttl"
+ :namespace "http://example.org/animals/"
+ :prefix "animals"
+ :vocabularies ["rdf" "skos"]
+ :ontology "kimun/vocab/sources/skos.rdf"
+ :deduced [["http://example.org/animals/a" "http://www.w3.org/2004/02/skos/core#broaderTransitive" "http://example.org/animals/b"]
+           ["http://example.org/animals/a" "http://www.w3.org/2004/02/skos/core#broaderTransitive" "http://example.org/animals/c"]
+           ["http://example.org/animals/b" "http://www.w3.org/2004/02/skos/core#narrower" "http://example.org/animals/a"]
+           ["http://example.org/zoo/x" "http://www.w3.org/2004/02/skos/core#exactMatch" "http://example.org/animals/c"]]
+ :not-deduced [["http://example.org/animals/a" "http://www.w3.org/2004/02/skos/core#broader" "http://example.org/animals/c"]]}

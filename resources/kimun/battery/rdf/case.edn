@@ -1,0 +1,7 @@
+;; How the RDF case is read. `:namespace` is the namespace of the names of the dataset,
+;; which the translator of kimun (the vocabulary compiler) asks for; `:in-both-graphs` the
+;; statement the two graphs share, as [subject predicate object] IRIs.
+{:dataset "dataset.trig"
+ :namespace "http://example.org/"
+ :vocabularies ["rdf"]
+ :in-both-graphs ["http://example.org/ana" "http://example.org/knows" "http://example.org/beto"]}

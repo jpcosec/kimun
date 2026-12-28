@@ -1,0 +1,14 @@
+# The minimal case of SKOS (docs/v2/drafts/bateria-lenguajes-formales.md §4.2): a scheme
+# where a is narrower than b and b than c, c matches x of another scheme exactly, and a is
+# related to d; every concept of the scheme has a label with its language.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix ex: <http://example.org/animals/> .
+@prefix zoo: <http://example.org/zoo/> .
+
+ex:scheme a skos:ConceptScheme .
+ex:a a skos:Concept ; skos:inScheme ex:scheme ; skos:prefLabel "perro"@es , "dog"@en ;
+     skos:broader ex:b ; skos:related ex:d .
+ex:b a skos:Concept ; skos:inScheme ex:scheme ; skos:prefLabel "mamífero"@es ; skos:broader ex:c .
+ex:c a skos:Concept ; skos:inScheme ex:scheme ; skos:prefLabel "animal"@es ; skos:exactMatch zoo:x .
+ex:d a skos:Concept ; skos:inScheme ex:scheme ; skos:prefLabel "gato"@es .
+zoo:x a skos:Concept ; skos:inScheme zoo:scheme .

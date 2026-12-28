@@ -1,5 +1,6 @@
 ;; `(sdk-catalog)` of commit be174687: literal data of kimun.sdk.catalog and kimun.session.repl/help-entries.
 ;; 2026-12-28: `sdk-catalog` takes a word and says so; `(help)` names `(sdk-catalog)` and `kimun help forms`.
+;; 2026-12-28: `language-battery`, the battery of formal languages (`kimun languages`).
 {:repl
  [{:form "(def-relation r doc)" :doc "Define a relation with a non-empty docstring."}
  {:form "(assert-prop r a b)" :doc "Assert a proposition (symbols become terms)."}
@@ -373,6 +374,12 @@
   :read-only true
   :doc "Start (or reuse) the long-lived semantic adapter (adapters/semantic/, python -m kimun_semantic over stdio) and return its health: {:python :rdflib :owlrl :pyshacl :pyoxigraph :pid}. Fails with semantic/unavailable when its interpreter ($KIMUN_SEMANTIC_PYTHON, else adapters/semantic/.venv/bin/python) is missing."
   :example "(semantic-health)"}
+ {:name "language-battery"
+  :signature "(language-battery) | (language-battery {:languages [\"RDF\" \"SPARQL\"]})"
+  :category "semantic"
+  :read-only true
+  :doc "Run the battery of formal languages (RDF, SKOS, SPARQL, SHACL, OWL RL, SCXML, Prolog, ELIZA, Lisp, SHRDLU): per language and level (1 represents: the case is written as propositions; 2 conserves: it comes back unchanged; 3 runs alike: kimun's own engine answers what the reference implementation answers) one EARL outcome. It brings its own cases and does not read the project. Returns {:rows [{:language :level :level-name :result \"passed\"|\"failed\"|\"cantTell\"|\"inapplicable\"|\"untested\" :why :needs [plan nodes] :delegated :checks [{:id :says :ok :found :oracle}]}] :summary :oracles :levels :report text}. A row is passed only when every check ran against its reference implementation (rdflib, owlrl, pyoxigraph) in this call; what kimun does by sending the case to that implementation is :delegated, never passed. `kimun languages --format text` prints :report."
+  :example "(language-battery {:languages [\"SPARQL\"]})"}
  {:name "sparql"
   :signature "(sparql query) | (sparql query {:contexts #{...} :limit 1000})"
   :category "semantic"

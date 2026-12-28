@@ -108,6 +108,47 @@
       (is (str/includes? (get-in (run "eval" "(export-rdf {:format :trig :contexts [\"qa\"]})") [:data :value :text])
                          "urn:kimun:context:qa")))))
 
+(deftest the-battery-of-languages-is-a-task-of-the-first-screen
+  ;; the question of the test of the new agent: «run the battery of tests of the languages
+  ;; and say what happens and what is missing» (runs/agente-nuevo/2026-12-28-segunda-corrida.md, 16)
+  (testing "the first screen names the command where one looks for it, and no longer as missing"
+    (is (some #(= "languages" %) (commands surface/usage)))
+    (is (re-find #"(?m)^  test the formal languages +`kimun languages`" surface/usage))
+    (is (not (re-find #"battery|languages"
+                      (first (str/split (subs surface/usage (str/index-of surface/usage "not yet")) #"\n\n")))))
+    (is (some #{"languages"} (main/group-names))))
+  (let [{:keys [envelope fmt]} (run-in *p* ["languages" "--format" "text"])
+        rows (get-in envelope [:data :rows])
+        text (out/emit envelope fmt)]
+    (testing "it runs in any project and answers the ten languages by the three levels"
+      (is (true? (:ok envelope)) (pr-str (:error envelope)))
+      (is (= 0 (envelope/exit-code envelope)))
+      (is (= 30 (count rows)))
+      (is (= ["RDF" "SKOS" "SPARQL" "SHACL" "OWL RL" "SCXML" "Prolog" "ELIZA" "Lisp" "SHRDLU"]
+             (distinct (map :language rows))))
+      (is (every? #{"passed" "failed" "cantTell" "inapplicable" "untested"} (map :result rows)))
+      (is (= 5 (count (filter #(contains? % :checks) rows))) "RDF and SKOS levels 1 and 2, SPARQL level 3")
+      (is (every? #(not (str/blank? (:why %))) rows)))
+    (testing "as text it is the report alone: what is measured, the table and what is missing"
+      (is (= "text" fmt))
+      (is (= text (get-in envelope [:data :report])))
+      (is (str/starts-with? text "kimun languages — the battery of formal languages"))
+      (doseq [said ["level 1 represents" "level 3 runs alike" "untested      no case runs in this version"
+                    "DELEGATED means that today kimun sends the case to the reference implementation"
+                    "language level          result        what happened, or what is missing"
+                    "Needs the plan node"]]
+        (is (str/includes? text said) said))
+      (is (re-find #"(?m)^SHACL +3 runs alike +untested .*" text))
+      (is (re-find #"(?m)^summary: \d+ passed · \d+ failed · \d+ cantTell · 1 inapplicable · 24 untested \(of 30 rows\)$" text)))
+    (testing "the same from eval, and one language alone"
+      (is (= (map (juxt :language :level) rows)
+             (map (juxt :language :level) (get-in (run "eval" "(language-battery)") [:data :value :rows]))))
+      (is (= ["SPARQL"] (distinct (map :language (get-in (run "languages" "sparql") [:data :rows]))))))
+    (testing "a language it does not have is a usage error that lists the ones it has"
+      (let [e (run "languages" "cobol")]
+        (is (= 6 (envelope/exit-code e)))
+        (is (str/includes? (get-in e [:error :message]) "RDF, SKOS, SPARQL, SHACL, OWL RL, SCXML, Prolog, ELIZA, Lisp, SHRDLU"))))))
+
 (deftest the-example-of-every-group-runs
   (let [groups (cons "start" (main/group-names))
         examples (for [group groups

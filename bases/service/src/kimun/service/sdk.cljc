@@ -8,6 +8,7 @@
             [kimun.document-editor.interface.sdk :as document-editor-sdk]
             [kimun.graph-analysis.interface.sdk :as graph-analysis-sdk]
             [kimun.journal.interface.sdk :as journal-sdk]
+            [kimun.language-battery.interface.sdk :as language-battery-sdk]
             [kimun.notation.interface.sdk :as notation-sdk]
             [kimun.package-scaffold.interface.sdk :as package-scaffold-sdk]
             [kimun.pkg.interface.sdk :as pkg-sdk]
@@ -49,7 +50,8 @@
    shacl-sdk/group
    sparql-sdk/group
    semantic-engine-sdk/group
-   vocabulary-sdk/group])
+   vocabulary-sdk/group
+   language-battery-sdk/group])
 
 (def fns
   "The SDK of the sessions of the service and the CLI: context -> symbol -> function (`:sdk` of

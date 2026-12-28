@@ -25,6 +25,7 @@
 
 (defn- text-success [{:keys [command data revision]}]
   (let [body (cond (= "help" command) [(:usage data)]
+                   (and (map? data) (string? (:report data))) [(:report data)]
                    (map? data) (map (fn [[k v]] (kv-line "" k v)) (sorted-entries data))
                    (sequential? data) (map value-str data)
                    (nil? data) []
@@ -40,7 +41,8 @@
 (defn emit
   "Renders `envelope` as a string in format `fmt`: \"json\" (pretty, via
    cheshire), \"edn\" (`pr-str`, reads back with clojure.edn) or \"text\"
-   (human: `key: value` lines of :data when it is a map, one line per item when
+   (human: the `:report` of :data when it is a map that brings one, the text a command
+   wrote to be read, alone; else `key: value` lines of :data when it is a map, one line per item when
    it is sequential, the string itself when :data is a string — a document,
    printed raw so it can be piped — then `revision: …` when present and the
    data is not a string; failures render as

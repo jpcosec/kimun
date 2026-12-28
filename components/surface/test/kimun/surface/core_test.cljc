@@ -31,12 +31,15 @@
     (testing "the things one comes to do, each with the command or the form that does it"
       (doseq [named ["declare about --path" "kimun publications show PUB" "kimun publications diff FROM TO"
                      "declare about --proposition ID" "(certainty " "(anchors " "(q {" "(validate-shapes)"
-                     "(export-rdf " "kimun sparql '" "stores changed --since HEAD"]]
+                     "(export-rdf " "kimun sparql '" "stores changed --since HEAD" "`kimun languages`"]]
         (is (str/includes? surface/usage named) named)))
     (testing "and what does not exist yet, said where one would look for it"
-      (let [not-yet (str/join "\n" (take 4 (drop-while #(not (str/starts-with? % "not yet")) lines)))]
-        (doseq [missing ["without writing it" "one context only" "past publication" "battery"]]
-          (is (str/includes? not-yet missing) missing))))))
+      (let [not-yet (str/join "\n" (take-while (complement str/blank?) (drop-while #(not (str/starts-with? % "not yet")) lines)))]
+        (doseq [missing ["without writing it" "one context only" "past publication"]]
+          (is (str/includes? not-yet missing) missing))
+        (testing "the battery of the languages exists: it is a task of the list, not something missing"
+          (is (not (re-find #"battery|languages" not-yet)))
+          (is (some #(re-find #"^  test the formal languages +`kimun languages`   the battery of tests of RDF, SKOS, SPARQL, SHACL, OWL RL" %) lines)))))))
 
 (deftest every-group-has-a-help-of-its-own
   (let [groups (group-names)
@@ -57,7 +60,13 @@
     (testing "a group says what it does not do yet"
       (is (str/includes? (surface/help ["check"]) "not yet: --context chooses the shapes, not the facts"))
       (is (str/includes? (surface/help ["declare"]) "not yet: there is no way to try a statement without writing it"))
-      (is (str/includes? (surface/help ["vocab"]) "not yet: a battery of tests")))))
+      (is (str/includes? (surface/help ["vocab"]) "are another command: `kimun languages`")))
+    (testing "the battery of the languages says what it measures and what a row means"
+      (let [text (surface/help ["languages"])]
+        (doseq [said ["example: kimun languages" "passed | failed | cantTell | inapplicable | untested"
+                      "RDF SKOS SPARQL SHACL \"OWL RL\" SCXML Prolog ELIZA Lisp SHRDLU"
+                      "1 represents" "2 conserves" "3 runs alike" "DELEGATED" "(language-battery)"]]
+          (is (str/includes? text said) said))))))
 
 (deftest the-format-asked-for-is-read-from-a-line-that-does-not-parse
   (is (= "text" (surface/format-of ["nope" "--bogus" "--format" "text"])))

@@ -1,0 +1,140 @@
+;; The battery of formal languages (docs/v2/drafts/bateria-lenguajes-formales.md): the ten
+;; languages, in the order of the draft, and what each level does in this version. A level
+;; either runs a case (`:runs`, a case of kimun.language-battery) or says why none runs:
+;; `:result` is then "untested" or "inapplicable", `:why` the concrete reason, `:needs` the
+;; nodes of the plan (desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md) that
+;; must exist first, and `:delegated` what kimun does today by sending the case to the
+;; reference implementation, which does not count as running it.
+;; No result of a case is written here: a case answers only by running.
+{:plan "desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md"
+ :design "docs/v2/drafts/bateria-lenguajes-formales.md"
+ :levels
+ [{:level 1 :name "represents"
+   :question "is the whole case written as statements of the graph, nothing left out and nothing kept as opaque text?"}
+  {:level 2 :name "conserves"
+   :question "does it come back from the graph to the language without losing or adding, by the language's own equivalence?"}
+  {:level 3 :name "runs alike"
+   :question "do kimun's own operations (Datalog queries and rules) answer what the reference implementation answers?"}]
+ :languages
+ [{:name "RDF"
+   :tests "a binary relation between things with a global identity, typed and tagged values, unnamed nodes, lists and the named graph as context"
+   :oracle "rdflib"
+   :case-node "L2"
+   :levels {1 {:runs :rdf/represents}
+            2 {:runs :rdf/conserves}
+            3 {:result "inapplicable"
+               :why "RDF has no operations of its own to run; querying it is the SPARQL row"}}}
+  {:name "SKOS"
+   :tests "a taxonomy of concepts, its closure upwards and the alignment of two vocabularies"
+   :oracle "rdflib, owlrl with the SKOS ontology"
+   :case-node "L2"
+   :levels {1 {:runs :skos/represents}
+            2 {:runs :skos/conserves}
+            3 {:result "untested"
+               :why "no case runs: what SKOS deduces (broaderTransitive, the inverse narrower, the symmetry of exactMatch) needs the rules of a vocabulary kept as data and applied by the engine. Today that closure is code written by hand (kimun.typing.members), and the integrity condition S27 (related is disjoint from broaderTransitive) is checked nowhere"
+               :needs ["E2" "D5"]}}}
+  {:name "SPARQL"
+   :tests "the algebra of queries: join, optional, alternative, filter, property paths, aggregates, negation and the graph as a variable"
+   :oracle "pyoxigraph"
+   :case-node "L4"
+   :levels {1 {:result "untested"
+               :why "no case runs: a query is a string in kimun; nothing writes its algebra as statements of the graph"
+               :needs ["E4"]}
+            2 {:result "untested"
+               :why "no case runs: with no algebra written as statements there is nothing to bring back"
+               :needs ["E4"]}
+            3 {:runs :sparql/runs-alike
+               :delegated "`kimun sparql` and (sparql QUERY) send the query to pyoxigraph over the RDF export of the graph and return its answer. This row does not measure that: it asks the same questions to kimun's own engine, written as Datalog"}}}
+  {:name "SHACL"
+   :tests "validating a graph against shapes in a closed world, saying which node fails, on which property and by which constraint"
+   :oracle "pyshacl"
+   :case-node "L3"
+   :levels {1 {:result "untested"
+               :why "no case of this battery runs: kimun already writes shapes as statements (vocabulary vocab.sh) but the minimal case of the design is not written"
+               :needs ["L3"]}
+            2 {:result "untested"
+               :why "no case runs: the round trip of the shapes graph and of the validation report is not written"
+               :needs ["L3"]}
+            3 {:result "untested"
+               :why "no case runs: no shape is compiled to a query of the engine (cardinality with count, absence with not, paths with recursive rules)"
+               :needs ["E3" "C1"]
+               :delegated "(validate-shapes), `kimun check` and `kimun doctor` send the graph and the shapes to pyshacl and return its report"}}}
+  {:name "OWL RL"
+   :tests "deducing new facts with the rules of the RL profile in an open world: what is not stated is not false"
+   :oracle "owlrl"
+   :case-node "L3"
+   :levels {1 {:result "untested"
+               :why "no case of this battery runs: kimun compiles the OWL vocabulary, but the minimal case of the design (axioms, also those that use lists) is not written"
+               :needs ["L3"]}
+            2 {:result "untested"
+               :why "no case runs: the round trip of the axioms and the open-world control are not written"
+               :needs ["L3"]}
+            3 {:result "untested"
+               :why "no case runs: the rules are not data of the engine nor taken to a fixpoint by it; a deduction does not keep its premises and its rule, and equality (owl:sameAs) is not handled"
+               :needs ["E2" "E3" "G4"]
+               :delegated "(reason) sends the graph to owlrl and writes what it deduces as calculated statements; only the class hierarchy (subClassOf) is closed by kimun itself"}}}
+  {:name "SCXML"
+   :tests "behaviour with state: an event, by the state and a condition, leads to another state and writes; the run leaves a trace"
+   :oracle "none installed or chosen"
+   :case-node "L5"
+   :levels {1 {:result "untested"
+               :why "no case of this battery runs: kimun reads a machine from statements (vocabulary vocab.scxml), but the condition of a transition is a Datalog query kept as a string, which is opaque text for this level"
+               :needs ["L5" "E6"]}
+            2 {:result "untested"
+               :why "no case runs: kimun neither writes nor reads the XML of SCXML"
+               :needs ["L5"]}
+            3 {:result "untested"
+               :why "no case runs: there is no SCXML interpreter installed to compare with, and kimun's evaluator answers one transition per call, with no event queue and no trace kept as history"
+               :needs ["E5" "C1" "B1"]}}}
+  {:name "Prolog"
+   :tests "unification over structured terms, recursion and resolution with order: several solutions, in sequence, with backtracking"
+   :oracle "none installed or chosen"
+   :case-node "L6"
+   :levels {1 {:result "untested"
+               :why "no case runs: clauses (head, ordered body, variables, nested terms) are not written as statements; rules exist only inside a query"
+               :needs ["E6"]}
+            2 {:result "untested"
+               :why "no case runs: nothing writes a program back, keeping the order of its clauses"
+               :needs ["E6"]}
+            3 {:result "untested"
+               :why "no case runs: no Prolog is installed to compare with. The recursive part without structure (ancestor/2) is Datalog and could be measured; append/3 needs compound terms with variables, terms created while evaluating and solutions in sequence"
+               :needs ["E2" "E6"]}}}
+  {:name "ELIZA"
+   :tests "matching a pattern over a sequence of words, taking it apart, rebuilding an answer, choosing the rule by keyword rank and remembering between turns"
+   :oracle "none chosen (until then, the dialogue Weizenbaum published in 1966)"
+   :case-node "L7"
+   :levels {1 {:result "untested"
+               :why "no case runs: nothing in kimun writes a script (keyword, rank, decomposition, ordered reassemblies) as statements"
+               :needs ["E6"]}
+            2 {:result "untested"
+               :why "no case runs: nothing writes a script back with its order"
+               :needs ["E6"]}
+            3 {:result "untested"
+               :why "no case runs: the engine cannot match a pattern with segments of variable length over an ordered sequence, fill a template with what matched, or keep the state of a turn"
+               :needs ["E6" "E5"]}}}
+  {:name "Lisp"
+   :tests "an expression is data, composes with others and is evaluated; code is built and evaluated from code"
+   :oracle "sbcl (proposed)"
+   :case-node "L9"
+   :levels {1 {:result "untested"
+               :why "no case runs: an expression is not kept in the graph (pairs with their first and rest); kimun's declarations are Clojure the host evaluates, and only what they produce is kept"
+               :needs ["E6"]}
+            2 {:result "untested"
+               :why "no case runs: with no expression in the graph there is nothing to bring back"
+               :needs ["E6"]}
+            3 {:result "untested"
+               :why "no case runs: evaluating is not an operation of the engine: applying needs an environment (a child context) and recursion without a known bound"
+               :needs ["E6" "D1" "D4"]}}}
+  {:name "SHRDLU"
+   :tests "talking about a world with context (focus, anaphora, clarification), planning to reach a goal, acting on the world and explaining why"
+   :oracle "the tests of the wittgenstein prototype for the dialogue; none for the blocks"
+   :case-node "L8"
+   :levels {1 {:result "untested"
+               :why "no case runs: the world, the actions with their preconditions and effects, and the state of the dialogue are not written as statements"
+               :needs ["E5" "G4"]}
+            2 {:result "untested"
+               :why "no case runs: there is no format to come back to; the design proposes inapplicable until a logical export exists, which is not decided"
+               :needs ["L8"]}
+            3 {:result "untested"
+               :why "no case runs: kimun has no dialogue and no planning: no search over chained hypothetical states, no action kept as a transaction with its cause, no answer «ambiguous, with candidates»"
+               :needs ["E5" "G4" "B1"]}}}]}
