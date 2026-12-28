@@ -3,12 +3,14 @@
    jev) pero tienen que ofrecerse y usarse apenas esten activos»): the long-lived Python
    process `adapters/embeddings/kimun_embeddings.py` (fastembed, a multilingual model), one
    JSON request per line, like the semantic adapter of `kimun.semantic-engine.process`.
+   It scores a query against texts and keeps the vectors itself: a request whose texts have
+   no vector yet answers how many, and the adapter computes them between requests.
 
    It is **active** when its interpreter exists — `$KIMUN_EMBEDDINGS_PYTHON`, else
    `<repo>/adapters/embeddings/.venv/bin/python` (`bb embeddings-env` creates it) — and
-   `KIMUN_EMBEDDINGS` is not `0`. `embedder` answers a function `(fn [texts] vectors)`
-   (L2-normalized vectors) when active, nil otherwise: a caller that gets nil stays lexical.
-   A failing adapter makes the function return nil (the caller falls back), never throw.
+   `KIMUN_EMBEDDINGS` is not `0`. `scorer` answers a function when active, nil otherwise:
+   a caller that gets nil stays lexical. A failing adapter makes the function return nil
+   (the caller falls back), never throw.
    The process starts on first use, is reused by the whole bb process and stops with it."
   (:require [kimun.host.interface :as host]
             [babashka.fs :as fs]
@@ -26,8 +28,11 @@
 (def ^:private next-id (atom 0))
 
 (def default-timeout-ms
-  "How long one embedding request may take (the first one loads the model)."
+  "How long one answer of the adapter may take before it is taken for hung, and how long
+   a waiting `scorer` waits for the pending vectors."
   120000)
+
+(def ^:private poll-ms 500)
 
 (defn adapter-dir
   "The directory of the embeddings adapter."
@@ -67,32 +72,51 @@
     s))
 
 (defn- request
-  "Sends `texts`, answers the parsed answer map or nil (timeout, dead process, error)."
-  [texts timeout-ms]
+  "Sends `payload`, answers the parsed answer map, or nil on an error answer (the process
+   goes on) or on a hung or dead process (stopped; what it computed is saved)."
+  [payload]
   (locking lock
-    (let [{:keys [writer reader proc]} (or (when-let [s @state] (when (p/alive? (:proc s)) s))
-                                           (do (stop!) (start!)))
-          id (swap! next-id inc)]
-      (try
-        (.write ^java.io.Writer writer (str (json/generate-string {"id" id "texts" (vec texts)}) "\n"))
+    (try
+      (let [{:keys [writer reader]} (or (when-let [s @state] (when (p/alive? (:proc s)) s))
+                                        (do (stop!) (start!)))
+            id (swap! next-id inc)]
+        (.write ^java.io.Writer writer (str (json/generate-string (assoc payload "id" id)) "\n"))
         (.flush ^java.io.Writer writer)
         (let [answer (future
                        (loop []
                          (when-let [line (.readLine ^java.io.BufferedReader reader)]
                            (let [m (try (json/parse-string line) (catch Exception _ nil))]
                              (if (and (map? m) (= id (get m "id"))) m (recur))))))
-              r (deref answer timeout-ms ::timeout)]
-          (if (or (= ::timeout r) (nil? r) (contains? r "error"))
-            (do (when (= ::timeout r) (future-cancel answer) (stop!)) nil)
-            r))
-        (catch Exception _ (stop!) nil)))))
+              r (deref answer default-timeout-ms ::timeout)]
+          (cond
+            (or (= ::timeout r) (nil? r)) (do (future-cancel answer) (stop!) nil)
+            (contains? r "error") nil
+            :else r)))
+      (catch Exception _ (stop!) nil))))
 
-(defn embedder
-  "`(fn [texts] [[float …] …])` when the adapter is active, else nil. The function answers
-   nil when the adapter fails, so a caller can fall back."
-  ([] (embedder {}))
-  ([{:keys [timeout-ms] :or {timeout-ms default-timeout-ms}}]
+(defn await-answer
+  "Calls `(ask)` every `interval-ms` while it answers `:pending` and `timeout-ms` has not
+   passed; answers the last answer. Giving up stops nothing: the adapter goes on."
+  [ask timeout-ms interval-ms]
+  (let [deadline (+ (System/nanoTime) (* 1000000 timeout-ms))]
+    (loop []
+      (let [r (ask)]
+        (if (and (:pending r) (< (System/nanoTime) deadline))
+          (do (Thread/sleep (long interval-ms)) (recur))
+          r)))))
+
+(defn scorer
+  "`(fn [query texts])` when the adapter is active, else nil. The function answers
+   `{:scores [float …]}` (cosine of the query and each text), `{:pending n}` when `n`
+   texts have no vector yet, or nil when the adapter fails. It answers at once; with
+   `:wait?` it waits up to `:timeout-ms` for the pending ones."
+  ([] (scorer {}))
+  ([{:keys [wait? timeout-ms] :or {timeout-ms default-timeout-ms}}]
    (when (active?)
-     (fn [texts]
-       (when (seq texts)
-         (some-> (request texts timeout-ms) (get "vectors")))))))
+     (fn [query texts]
+       (let [ask (fn []
+                   (when-let [r (request {"query" query "texts" (vec texts)})]
+                     (cond
+                       (get r "scores") {:scores (get r "scores")}
+                       (get r "pending") {:pending (get r "pending")})))]
+         (if wait? (await-answer ask timeout-ms poll-ms) (ask)))))))

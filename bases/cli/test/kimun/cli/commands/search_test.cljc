@@ -6,6 +6,7 @@
             [cheshire.core :as json]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [kimun.embeddings.interface :as embeddings]
             [kimun.service.in-process :as main]
             [kimun.http.core :as http]
             [kimun.http.routes :as routes]
@@ -39,6 +40,13 @@
         (is (contains? h :tags)))
       (is (some #(str/includes? (str (:id %)) "lmdbstore") hits)
           "the lmdbstore term is found without guessing its exact id"))))
+
+(deftest search-says-how-many-embeddings-are-missing
+  (with-redefs [embeddings/scorer (fn [_] (fn [_ texts] {:pending (count texts)}))]
+    (let [e (run-cli (project) "search" "lmdbstore")]
+      (is (true? (:ok e)) (pr-str e))
+      (is (= ["bm25"] (distinct (map :ranker (get-in e [:data :hits])))))
+      (is (some #(str/includes? % "embeddings are still being computed") (:warnings e)) (pr-str e)))))
 
 (deftest http-and-mcp-search-are-the-same-answer
   (let [dir (project)

@@ -8,6 +8,7 @@
             [kimun.graph.interface.db :as graph-db]
             [kimun.kernel.interface.err :as err]
             [kimun.embeddings.interface :as embeddings]
+            [kimun.envelope.interface :as env]
             [kimun.session.interface.session :as session]
             [kimun.links.interface.core :as links]
             [kimun.links.interface.recovery :as links-recovery]
@@ -100,24 +101,24 @@
             (get by-term hit-id))
       (term-title hit-id)))
 
-(defn search-terms-in-db
-  "Ranked lexical search over the graph's terms (K6): every term of `db`
-   becomes a BM25 document (its id, its ancestors, and the propositions that
-   mention it), so `corpus-rank` ranks terms, not files. Options: `:k` (10),
-   `:class` (keep terms that are the class, descend from it by
-   `rdfs:subClassOf`/dotted ancestors, or are instances of it or of a
-   descendant — membership by `isa`/`rdf:type`). Answers
-   `[{:id :title :score :tags}]` in rank order, `:title` the declared
-   title/label when there is one (else the id's last segment), `:tags` the
-   ancestors, `:ranker` which ranker scored it. Deterministic (ties by id).
-   Terms of imported vocabularies (`vocab.*`) are left out unless `:vocab? true`
-   or `:class` is itself a `vocab.*` class. Ranker (owner, 2026-12-16): when the optional embeddings adapter is active
-   (`bb embeddings-env`) the default fuses the BM25 and the embedding rankings
-   by reciprocal rank fusion, `:ranker \"hybrid\"` (on tutor_apoe's question
-   sets: MRR 0.90/0.92 against BM25 0.89/0.77 and embeddings alone 0.78/0.78);
-   without it, or if the adapter fails, BM25 and `\"bm25\"`. `:ranker` `:bm25`,
-   `:embedding` (cosine only) or `:hybrid` forces one (the last two raise
-   `semantic/embeddings-unavailable` when inactive); `:embed-fn` injects one."
+(defn- vector-scorer
+  "A scorer (`(fn [query texts] {:scores …})`) over `embed`, a `(fn [texts] vectors)` of
+   normalized vectors."
+  [embed]
+  (fn [query texts]
+    (let [vecs (embed (into [query] texts))]
+      (when (and (sequential? vecs) (= (count vecs) (inc (count texts))))
+        (let [q (first vecs)]
+          {:scores (mapv (fn [v] (reduce + 0.0 (map * q v))) (rest vecs))})))))
+
+(defn- pending-warning
+  "The warning of a search answered with BM25 because `n` texts have no embedding yet."
+  [n]
+  (str "ranked by bm25: " n " embeddings are still being computed; search is hybrid once they are done"))
+
+(defn- rank-terms
+  "`search-terms-in-db` without its warning: `{:hits [...] :pending n}`, `:pending` only
+   when the hits are BM25 because `n` embeddings are missing."
   [db query opts]
   (let [opts (or opts {})
         k (try (long (or (:k opts) 10)) (catch #?(:clj Exception :cljs :default) _ 10))
@@ -166,16 +167,20 @@
                           :ranker "bm25"}))
                      (text-search/corpus-rank docs (str query) {:limit (max 1 (or limit k))})))
         ranker (keyword (or (:ranker opts) :auto))
-        embed (when-not (= :bm25 ranker)
-                (or (:embed-fn opts) (embeddings/embedder)))
-        _ (when (and (#{:embedding :hybrid} ranker) (nil? embed))
+        by-hand? (contains? #{:embedding :hybrid} ranker)
+        ;; a ranker asked by hand waits for the missing vectors, the default does not
+        score (when-not (= :bm25 ranker)
+                (or (:score-fn opts)
+                    (some-> (:embed-fn opts) vector-scorer)
+                    (embeddings/scorer {:wait? by-hand?})))
+        _ (when (and by-hand? (nil? score))
             (err/raise :semantic/embeddings-unavailable
                        "the embeddings adapter is not active; create it with `bb embeddings-env`"
                        {:python (embeddings/python-path)}))
         ;; optional embeddings (owner, 2026-12-16): offered and used once active; a
         ;; failing adapter falls back to BM25 (the hits then say :ranker "bm25")
-        by-embedding
-        (when (and embed (seq kept) (not (str/blank? (str query))))
+        {:keys [by-embedding pending]}
+        (when (and score (seq kept) (not (str/blank? (str query))))
           (let [entries (mapv (fn [t]
                                 (let [title (resolve-title (:term t) titles by-source by-term)]
                                   {:t t :title title
@@ -191,14 +196,14 @@
                                                s (str/join " " (concat [title (:term t)] (:ancestors t) about))]
                                            (subs s 0 (min 2000 (count s))))}))
                               kept)
-                vecs (embed (into [(str query)] (map :text entries)))]
-            (when (and (sequential? vecs) (= (count vecs) (inc (count entries))))
-              (let [q (first vecs)
-                    dot (fn [a b] (reduce + 0.0 (map * a b)))]
-                (->> (map (fn [e v] (assoc e :score (dot q v))) entries (rest vecs))
-                     (sort-by (fn [e] [(- (:score e)) (:term (:t e))]))
-                     (mapv (fn [e] {:id (:term (:t e)) :title (:title e) :score (:score e)
-                                    :tags (vec (:ancestors (:t e))) :ranker "embedding"})))))))
+                {:keys [scores pending]} (score (str query) (mapv :text entries))]
+            (if (= (count scores) (count entries))
+              {:by-embedding
+               (->> (map (fn [e s] (assoc e :score s)) entries scores)
+                    (sort-by (fn [e] [(- (:score e)) (:term (:t e))]))
+                    (mapv (fn [e] {:id (:term (:t e)) :title (:title e) :score (:score e)
+                                   :tags (vec (:ancestors (:t e))) :ranker "embedding"})))}
+              {:pending pending})))
         ;; hybrid (default when embeddings are active): reciprocal rank fusion of the
         ;; BM25 and embedding rankings (k=60); measured on tutor_apoe's set it beats both
         fuse (fn [lex sem]
@@ -210,10 +215,39 @@
                       (sort-by (fn [h] [(- (:score h)) (:id h)]))
                       (take (max 1 k))
                       vec)))]
-    (cond
-      (nil? by-embedding) (bm25)
-      (= :embedding ranker) (vec (take (max 1 k) by-embedding))
-      :else (fuse (bm25 (count kept)) by-embedding))))
+    (cond-> {:hits (cond
+                     (nil? by-embedding) (bm25)
+                     (= :embedding ranker) (vec (take (max 1 k) by-embedding))
+                     :else (fuse (bm25 (count kept)) by-embedding))}
+      pending (assoc :pending pending))))
+
+(defn search-terms-in-db
+  "Ranked lexical search over the graph's terms (K6): every term of `db`
+   becomes a BM25 document (its id, its ancestors, and the propositions that
+   mention it), so `corpus-rank` ranks terms, not files. Options: `:k` (10),
+   `:class` (keep terms that are the class, descend from it by
+   `rdfs:subClassOf`/dotted ancestors, or are instances of it or of a
+   descendant — membership by `isa`/`rdf:type`). Answers
+   `[{:id :title :score :tags}]` in rank order, `:title` the declared
+   title/label when there is one (else the id's last segment), `:tags` the
+   ancestors, `:ranker` which ranker scored it. Deterministic (ties by id).
+   Terms of imported vocabularies (`vocab.*`) are left out unless `:vocab? true`
+   or `:class` is itself a `vocab.*` class. Ranker (owner, 2026-12-16): when the optional embeddings adapter is active
+   (`bb embeddings-env`) the default fuses the BM25 and the embedding rankings
+   by reciprocal rank fusion, `:ranker \"hybrid\"` (on tutor_apoe's question
+   sets: MRR 0.90/0.92 against BM25 0.89/0.77 and embeddings alone 0.78/0.78);
+   without it, or if the adapter fails, BM25 and `\"bm25\"`. While the adapter still has embeddings to
+   compute, the default answers BM25 at once with a warning saying how many are
+   missing, and is `\"hybrid\"` when they are done. `:ranker` `:bm25`,
+   `:embedding` (cosine only) or `:hybrid` forces one: the last two raise
+   `semantic/embeddings-unavailable` when inactive and wait for the missing
+   embeddings (BM25 and the warning if they are not done in time). `:embed-fn`
+   injects an embedder (`(fn [texts] vectors)`), `:score-fn` a scorer
+   (`(fn [query texts] {:scores …} | {:pending n})`)."
+  [db query opts]
+  (let [{:keys [hits pending]} (rank-terms db query opts)]
+    (when pending (env/notice! (pending-warning pending)))
+    hits))
 
 (defn- id-matches?
   "True when hit id `hit` names expected id `e`: equal, or `e` is its last
@@ -273,7 +307,9 @@
    `:depth`, default 20) give `:rank` (1-based position of the first expected
    id, nil when absent) and `:top` (the top `:k` ids). Questions with no
    expected ids are out of coverage: they report their `:max-score` (should be
-   low) and do not count. Aggregate `{:n :hit-at-1 :hit-at-k :mrr :tag-hit-at-k :k}`;
+   low) and do not count. Every question is ranked alike, `:ranker` saying how: when
+   embeddings are still being computed (`:pending` n, with a warning) or the adapter
+   fails halfway, the whole set is ranked by BM25. Aggregate `{:n :hit-at-1 :hit-at-k :mrr :tag-hit-at-k :k}`;
    `:tag-hit-at-k` over the questions that name expected tags. Options also
    pass `:class` to the search. Deterministic, like the search."
   [db questions opts]
@@ -282,14 +318,22 @@
         depth (max k (long (or (:depth opts) 20)))
         by-term (propositions-by-term (:propositions db))
         g (fn [q key] (or (get q key) (get q (name key))))
-        rows (vec (for [q questions
+        questions (vec questions)
+        search-all (fn [ranker]
+                     (let [o (cond-> (assoc (select-keys opts [:class :embed-fn :score-fn]) :k depth)
+                               ranker (assoc :ranker ranker))]
+                       (mapv #(rank-terms db (str (g % :question)) o) questions)))
+        ranked (search-all (:ranker opts))
+        rankers-of (fn [rs] (set (keep #(:ranker (first (:hits %))) rs)))
+        mixed? (< 1 (count (rankers-of ranked)))
+        pending (reduce max 0 (keep :pending ranked))
+        ranked (if mixed? (search-all :bm25) ranked)
+        _ (cond
+            (pos? pending) (env/notice! (pending-warning pending))
+            mixed? (env/notice! "ranked by bm25: the embeddings adapter failed on some questions"))
+        rows (vec (for [[q {:keys [hits]}] (map vector questions ranked)
                         :let [expected (vec (g q :expected_atom_ids))
                               tags (vec (g q :expected_tags))
-                              hits (search-terms-in-db db (str (g q :question))
-                                                       (cond-> {:k depth}
-                                                         (:class opts) (assoc :class (:class opts))
-                                                         (:ranker opts) (assoc :ranker (:ranker opts))
-                                                         (:embed-fn opts) (assoc :embed-fn (:embed-fn opts))))
                               rank (some (fn [[i h]] (when (some #(id-matches? (:id h) %) expected) (inc i)))
                                          (map-indexed vector hits))
                               topk (take k hits)]]
@@ -303,16 +347,19 @@
         n (count covered)
         ratio (fn [pred] (if (pos? n) (double (/ (count (filter pred covered)) n)) 0.0))
         tagged (filterv #(contains? % :tag-hit?) covered)]
-    {:k k
-     :aggregate {:n n
+    (cond->
+     {:k k
+      :ranker (first (rankers-of ranked))
+      :aggregate {:n n
                  :hit-at-1 (ratio #(= 1 (:rank %)))
                  :hit-at-k (ratio #(and (:rank %) (<= (:rank %) k)))
                  :mrr (if (pos? n) (/ (reduce + (map #(if (:rank %) (/ 1.0 (:rank %)) 0.0) covered)) n) 0.0)
                  :tag-hit-at-k (if (seq tagged)
                               (double (/ (count (filter :tag-hit? tagged)) (count tagged)))
                               nil)}
-     :questions (mapv #(dissoc % :covered?) covered)
-     :out-of-coverage (mapv #(select-keys % [:id :max-score :top]) (remove :covered? rows))}))
+      :questions (mapv #(dissoc % :covered?) covered)
+      :out-of-coverage (mapv #(select-keys % [:id :max-score :top]) (remove :covered? rows))}
+      (pos? pending) (assoc :pending pending))))
 
 (defn- link-lookup
   "The `kimun.links.resolver` lookup over the project files `files`: a

@@ -2,10 +2,10 @@
   "Public interface: delegates to the implementation of this component."
   (:require [kimun.embeddings.core :as impl]))
 
-(defn embedder
-  "Delegates to `kimun.embeddings.core/embedder`; see the component interface."
+(defn scorer
+  "Delegates to `kimun.embeddings.core/scorer`; see the component interface."
   [& args]
-  (apply impl/embedder args))
+  (apply impl/scorer args))
 
 (defn python-path
   "Delegates to `kimun.embeddings.core/python-path`; see the component interface."
