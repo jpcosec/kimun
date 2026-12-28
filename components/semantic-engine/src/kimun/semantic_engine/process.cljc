@@ -168,6 +168,19 @@
     (.waitFor ^Process (:proc proc) 5 java.util.concurrent.TimeUnit/SECONDS))
   nil)
 
+(defn- sparql!
+  "Asks `query` over `data` naming its text by SHA-256, and sends the text only when
+   the adapter does not hold it: it answers `unknown-data`, or the process that
+   held it is found dead."
+  [{:keys [text format]} query opts]
+  (let [ask (fn [data]
+              (request! "sparql" {:data (assoc data :format (name format)) :query query} opts))]
+    (try (ask {:sha256 (host/sha256-str text)})
+         (catch clojure.lang.ExceptionInfo e
+           (if (#{:semantic/unknown-data :semantic/process-died} (:type (ex-data e)))
+             (ask {:text text})
+             (throw e))))))
+
 (defrecord ProcessEngine [opts]
   engine/SemanticEngine
   (health [_] (request! "health" {} opts))
@@ -180,11 +193,7 @@
   (triples [_ text fmt]
     (let [r (request! "triples" {:text text :format (name fmt)} opts)]
       {:triples (vec (:triples r))}))
-  (sparql [_ data query]
-    (request! "sparql"
-              {:data {:text (:text data) :format (name (:format data))}
-               :query query}
-              opts))
+  (sparql [_ data query] (sparql! data query opts))
   (reason [_ data profile]
     (request! "reason" {:text (:text data) :format (name (:format data)) :profile (name (or profile :owlrl))} opts))
   (validate [_ data shapes]

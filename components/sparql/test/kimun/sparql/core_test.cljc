@@ -7,6 +7,7 @@
             [kimun.command.interface :as command]
             [kimun.test-sdk.interface :as test-sdk]
             [kimun.kernel.interface.err :as err]
+            [kimun.rdf.interface.turtle :as turtle]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.sparql.core :as sparql]
             [kimun.session.interface.session :as session]
@@ -90,6 +91,36 @@
         (is (= :sparql/query-error
                (:type (try (sparql/query db "SELECT ?x WHERE {") nil
                            (catch clojure.lang.ExceptionInfo e (ex-data e))))))))))
+
+(deftest an-unchanged-graph-is-not-exported-again
+  (when (available?)
+    (let [db (:db (session/snapshot (fixture-session)))
+          compile-db turtle/compile-db
+          exports (atom 0)]
+      (with-redefs [turtle/compile-db (fn [& args] (swap! exports inc) (apply compile-db args))]
+        (let [ask (fn [db & [opts]]
+                    (sparql/query db "SELECT ?x WHERE { ?x <demo.a/knows> ?y }" (or opts {})))
+              first-answer (ask db)
+              again (ask db)]
+          (is (= 1 @exports))
+          (is (= first-answer again) "same rows and the same :looked, :projected-at included")
+          (testing "other contexts are another export"
+            (is (= [] (:rows (ask db {:contexts ["demo.b"]}))))
+            (is (= 2 @exports))
+            (ask db {:contexts #{"demo.b"}})
+            (is (= 2 @exports)))
+          (testing "another value of db is exported, equal as it may be"
+            (ask (with-meta db {:another true}))
+            (is (= 3 @exports)))
+          (testing "a change in the graph is seen"
+            (is (= [] (:rows (ask (assoc db :propositions [])))))
+            (is (= 4 @exports)))
+          (testing "two queries at once over the same graph export it once"
+            (let [db2 (with-meta db {:parallel true})]
+              (reset! exports 0)
+              (let [rs (doall (map deref (doall (map (fn [_] (future (ask db2))) (range 2)))))]
+                (is (= 1 @exports))
+                (is (apply = rs))))))))))
 
 (deftest cli-sparql-and-sdk-eval
   (when (available?)

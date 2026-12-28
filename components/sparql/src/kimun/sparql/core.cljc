@@ -9,7 +9,8 @@
             [kimun.graph.interface.names :as names]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.rdf.interface.iri :as iri]
-            [kimun.rdf.interface.turtle :as turtle]))
+            [kimun.rdf.interface.turtle :as turtle])
+  (:import (java.lang.ref WeakReference)))
 
 (def default-limit
   "Default maximum row count returned by a SPARQL SELECT query."
@@ -101,9 +102,10 @@
   #"[^\s?$()|&=!{}:#<>\"']+")
 
 (defn- with-iris
-  "`text` with every `<name>` kimun shows written as its IRI."
-  [text db iris]
-  (let [shown (delay (shown-names db iris))]
+  "`text` with every `<name>` kimun shows written as its IRI; `names` answers
+   `shown-names` and is only called when `text` has something between angle brackets."
+  [text names]
+  (let [shown (delay (names))]
     (str/replace text token
                  (fn [[found inside]]
                    (if-not inside
@@ -128,6 +130,34 @@
        (sort-by (juxt (comp - :count) (comp str :what) (comp str :reason)))
        vec))
 
+(def ^:private last-export
+  "The last export made, or nil: `{:db :only :compiled :projected-at :iris :contexts :shown}`.
+   `:db` is weak, so keeping the export does not keep a db nobody else holds."
+  (atom nil))
+
+(def ^:private export-lock
+  "Serializes `export-of`: the service answers queries in parallel, and two of them
+   over the same graph must not export it twice."
+  (Object.))
+
+(defn- export-of
+  "The export of `db` under the contexts `only`: the last one when it was made of this
+   very value of `db` (a db is immutable) and the same contexts, else a new one."
+  [db only]
+  (locking export-lock
+    (let [e @last-export]
+      (if (and e (identical? db (.get ^WeakReference (:db e))) (= only (:only e)))
+        e
+        (let [new {:db (WeakReference. db)
+                   :only only
+                   :compiled (turtle/compile-db db (cond-> {:format :trig} only (assoc :contexts only)))
+                   :projected-at (str (java.time.Instant/now))
+                   :iris (iri/context-iris db)
+                   :contexts (included-contexts db only)
+                   :shown (atom nil)}]
+          (reset! last-export new)
+          new)))))
+
 (defn query
   "Runs read-only SPARQL `sparql-str` (SELECT, ASK, CONSTRUCT, DESCRIBE) over
    the TriG projection of `db` via `SemanticEngine/sparql`.
@@ -137,6 +167,8 @@
    - `:contexts`: collection/set of context strings to include (nil = all)
    - `:limit`: positive max row count for SELECT (default 1000)
    - `:engine`: `SemanticEngine` instance (default `(kimun.semantic-engine.process/engine)`)
+   The export of the last `db` and contexts asked is kept (`export-of`), so
+   `:projected-at` is when the graph was exported, not when it was asked.
    Returns `{:form ... :vars/:rows/:boolean/:triples :looked {...}}` (+ `:truncated true`
    when SELECT rows exceed `:limit`). `:looked` says what was asked: `:lost` how many
    parts of `db` have no RDF rule and are not in the graph the query ran on, and
@@ -151,11 +183,8 @@
          _ (when-not (and (integer? limit) (pos? limit))
              (err/raise :sparql/query-error (str "invalid :limit " (pr-str limit) "; expected positive integer") {:limit limit}))
          en (or (:engine opts) (semantic/engine))
-         compiled (turtle/compile-db db (cond-> {:format :trig} only (assoc :contexts only)))
-         projected-at (str (java.time.Instant/now))
-         iris (iri/context-iris db)
-         asked (with-iris sparql-str db iris)
-         contexts-used (included-contexts db only)
+         {:keys [compiled projected-at iris shown] contexts-used :contexts} (export-of db only)
+         asked (with-iris sparql-str #(or @shown (reset! shown (shown-names db iris))))
          res (try
                (semantic/sparql en {:text (:text compiled) :format :trig} asked)
                (catch clojure.lang.ExceptionInfo e

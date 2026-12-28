@@ -107,6 +107,31 @@
       (let [after (:pid (engine/health en))]
         (is (and after (not= before after)))))))
 
+(deftest sparql-sends-the-text-only-when-the-adapter-lacks-it
+  (when (available?)
+    (let [en (process/engine)
+          data {:text "<urn:a> <urn:b> <urn:c> .\n" :format :nt}
+          request! process/request!
+          sent (atom [])
+          ask (fn [data]
+                (reset! sent [])
+                (let [r (with-redefs [process/request! (fn [op args opts]
+                                                         (swap! sent conj (contains? (:data args) :text))
+                                                         (request! op args opts))]
+                          (engine/sparql en data "ASK { <urn:a> <urn:b> <urn:c> }"))]
+                  [(:boolean r) @sent]))]
+      (engine/close en)
+      (is (= [true [false true]] (ask data)) "a new process gets the text")
+      (is (= [true [false]] (ask data)) "the text it holds is not sent again")
+      (is (= [false [false true]] (ask (assoc data :text "<urn:a> <urn:b> <urn:d> .\n"))) "another graph is sent")
+      (let [before (process/running-pid)]
+        (process/kill!)
+        (is (= [true [false true]] (ask data)) "a killed process gets the text again, with no error")
+        (is (not= before (process/running-pid))))
+      (testing "errors of the query come through"
+        (is (= :semantic/query-error (:type (error-of #(engine/sparql en data "SELECT ?x WHERE {")))))
+        (is (= :semantic/read-only (:type (error-of #(engine/sparql en data "CLEAR ALL")))))))))
+
 (deftest unavailable-names-the-path-and-the-command
   (engine/close (process/engine))
   (with-redefs [process/python-path (constantly "/nonexistent/kimun-semantic/python")]
