@@ -1,0 +1,72 @@
+# revisión: r3 r3: el README se corrige: QA usa SAML
+
+$ kimun publications diff 2 3 --format text
+from publication 2 · 2026-12-28T17:40:44.963Z · commit 1223a84 · batch 1fa3b558
+to   publication 3 · 2026-12-28T17:44:22.741Z · commit 450986c · batch 8e5e3fdb
+files read whose content differs, which is what caused it: README.md
+declarations (kimun/*.clj) changed: no
+
+appeared (1) — said at 3, not at 2:
+  id            context  read from  declared at      statement
+  980be18c9aac  qa       README.md  kimun/qa.clj:17  (despliegue/dice (at "README.md" ["API de pagos" "QA"] {:type :paragraph, :n 1}) (despliegue/modo-de-autenticacion api-de-pagos SAML))
+
+disappeared (2) — said at 2, not at 3:
+  id            context  read from  declared at      statement
+  b2db2b871cde  qa       README.md  kimun/qa.clj:18  (despliegue/modo-de-autenticacion api-de-pagos OAuth)
+  93ab00b6b1cc  qa       README.md  kimun/qa.clj:17  (despliegue/dice (at "README.md" ["API de pagos" "QA"] {:type :paragraph, :n 1}) (despliegue/modo-de-autenticacion api-de-pagos OAuth))
+
+changed (1) — said at both, read from other files or declared at other places:
+  id            context  read from                  declared at                       what changed                                                        statement
+  9010cb56fe26  qa       README.md, config/qa.yaml  kimun/qa.clj:18, kimun/qa.clj:25  now also read from README.md; now also declared at kimun/qa.clj:18  (despliegue/modo-de-autenticacion api-de-pagos SAML)
+
+ids are shortened to 12 characters; `--proposition ID` and the forms of eval that take prop:ID take them so, and --format json has them whole
+[código 0]
+
+$ kimun publications show 2 --context qa --format text
+publication 2 · 2026-12-28T17:40:44.963Z · commit 1223a84 · batch 1fa3b558 — what the project said then
+only the statements of context qa
+
+9 statements:
+  id            context  read from       declared at      statement
+  0616b12dc4b7  qa       -               kimun/qa.clj:28  (vocab.rdf/type qa/ModoUnico vocab.sh/NodeShape)
+  225877a54427  qa       -               kimun/qa.clj:28  (vocab.sh/targetClass qa/ModoUnico despliegue/Servicio)
+  0a4d0ec40a16  qa       -               kimun/qa.clj:28  (vocab.sh/property qa/ModoUnico _aa8f3612e4faf016ead1)
+  0956e54aec92  qa       -               kimun/qa.clj:28  (vocab.sh/path _aa8f3612e4faf016ead1 despliegue/modo-de-autenticacion)
+  bbd4f546dc17  qa       -               kimun/qa.clj:28  (vocab.sh/maxCount _aa8f3612e4faf016ead1 1)
+  b2db2b871cde  qa       README.md       kimun/qa.clj:18  (despliegue/modo-de-autenticacion api-de-pagos OAuth)
+  93ab00b6b1cc  qa       README.md       kimun/qa.clj:17  (despliegue/dice (at "README.md" ["API de pagos" "QA"] {:type :paragraph, :n 1}) (despliegue/modo-de-autenticacion api-de-pagos OAuth))
+  9010cb56fe26  qa       config/qa.yaml  kimun/qa.clj:25  (despliegue/modo-de-autenticacion api-de-pagos SAML)
+  1dbe028b8cf8  qa       config/qa.yaml  kimun/qa.clj:24  (despliegue/dice (at "config/qa.yaml") (despliegue/modo-de-autenticacion api-de-pagos SAML))
+
+statements per context at this publication: despliegue 2 · kimun.hierarchy 21 · produccion 3 · qa 9 · vocab.dc 107 · vocab.dcterms 673 · vocab.foaf 556 · vocab.owl 449 · vocab.rdf 127 · vocab.rdfs 87 · vocab.sh 1116 · vocab.skos 248
+ids are shortened to 12 characters; `--proposition ID` and the forms of eval that take prop:ID take them so, and --format json has them whole
+[código 0]
+
+$ kimun eval (certainty "prop:b2db2b87") --format text
+backend: database
+root: /tmp/kimun-coherencia-f6Yk4z/ej/proyecto
+summary: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:ref "prop:b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add", :state :not-said, :statement "(despliegue/modo-de-autenticacion api-de-pagos OAuth)", :context "qa", :said-since {:n 1, :at "2026-12-28T17:35:29.036Z", :batch "a1ddc51a-b3a9-422b-b13a-43ecedc9195f", :commit "e399e110db15dd0d3712de188c4e81d611edf7fd"}, :last-said {:n 2, :at "2026-12-28T17:40:44.963Z", :batch "1fa3b558-fd4c-4a3a-8ea6-349b2b69f4a3", :commit "1223a8489812fcc9e2a8ec51809832b366b48add"}, :stopped-at {:n 3, :at "2026-12-28T17:44:22.741Z", :batch "8e5e3fdb-4da7-4c49-a419-13244af313e9", :commit "450986cca69795e3a1d2efea24f24b431ca1da5a"}, :history [{:publication {:n 1, :at "2026-12-28T17:35:29.036Z", :batch "a1ddc51a-b3a9-422b-b13a-43ecedc9195f", :commit "e399e110db15dd0d3712de188c4e81d611edf7fd"}, :said true, :sources ["README.md" "config/qa.yaml"]} {:publication {:n 2, :at "2026-12-28T17:40:44.963Z", :batch "1fa3b558-fd4c-4a3a-8ea6-349b2b69f4a3", :commit "1223a8489812fcc9e2a8ec51809832b366b48add"}, :said true, :sources ["README.md"]} {:publication {:n 3, :at "2026-12-28T17:44:22.741Z", :batch "8e5e3fdb-4da7-4c49-a419-13244af313e9", :commit "450986cca69795e3a1d2efea24f24b431ca1da5a"}, :said false}]}
+[código 0]
+
+$ kimun declare about --proposition b2db2b87 --format text
+kimun declare about --proposition b2db2b871cde — one statement, how it stands and what backs it
+
+statement   (despliegue/modo-de-autenticacion api-de-pagos OAuth)
+context     qa
+id          b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add
+stands      not said now: no source says it. That is not that it is false
+            said from publication 1 (commit e399e11) to publication 2 (commit 1223a84); it stopped at publication 3 (commit 450986c)
+history     one line per publication where that changed:
+            publication 1 (commit e399e11): said, read from README.md, config/qa.yaml
+            publication 2 (commit 1223a84): said, read from README.md
+            publication 3 (commit 450986c): not said
+
+backed by no source now
+
+what backed it at publication 2 (commit 1223a84), the last one that said it (part, lines and text as each file was at the commit of that publication):
+  README.md · API de pagos › QA › paragraph 1 · line 7 · as the file was at publication 2 (commit 1223a84)
+      | La API usa OAuth como modo de autenticación.
+
+ids are shortened to 12 characters; `--proposition ID` and the forms of eval that take prop:ID take them so, and --format json has them whole
+[código 0]

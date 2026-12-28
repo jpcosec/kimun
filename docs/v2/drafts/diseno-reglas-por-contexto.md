@@ -7,6 +7,12 @@ al: 2026-12-28
 
 # Qué hechos ve una regla declarada en un contexto (D9)
 
+> **Recomendación reemplazada (2026-12-28).** JP corrigió el planteo del que parte este borrador
+> («qué hechos ve una regla», «un contexto ve a otro», «adopta sus reglas»): está en
+> `desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md`, «Corrección de JP sobre el
+> contexto». Las medidas de aquí (§2 a §5, §7, §8 y §11) siguen valiendo; la recomendación y las
+> decisiones de §9 no. Las reemplaza `docs/v2/drafts/diseno-coherencia-por-contexto.md`.
+
 > Borrador de diseño (2026-12-28, `task-disenar-como-una-regla-de-un-contexto-se-evalua-sobre-los-hechos-de-ese-contexto`).
 > No es autoridad y no cambia código. Cubre el nodo D9 del plan
 > (`desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md`). Fuera: la jerarquía de

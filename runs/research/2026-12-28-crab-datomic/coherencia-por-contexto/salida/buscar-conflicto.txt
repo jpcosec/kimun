@@ -1,0 +1,57 @@
+# commit: 78525e48
+## líneas por componente (src/, sin tests)
+      5 bases/http
+      1 bases/mcp
+      1 components/action
+      5 components/command
+      1 components/contract
+      8 components/database
+     14 components/declaration
+      3 components/document-editor
+      6 components/errors
+      1 components/graph-store
+      2 components/include
+     12 components/journal
+      3 components/package-contract
+      2 components/pkg
+      4 components/project-writer
+      2 components/surface
+     12 components/text-edit
+     17 components/versioned-write
+      9 components/vocabulary
+## tipos de error o claves que contienen la palabra
+     12 :authoring/conflict
+      6 :conflict
+     11 :conflict?
+     26 :conflicts
+      5 :database/conflict
+      1 :db.error/unique-conflict
+      2 :declare/generated-conflict
+      1 :declare/relation-conflict
+      2 :include/conflict
+      1 :plan/conflict
+      1 :property-kind-conflict
+      6 :write/conflict
+## «contradic» en src/
+0
+## «:ambiguous» junto a «:candidates» (la forma de 14 §6) en src/
+     24 components/anchoring/src/kimun/anchoring/declared.cljc
+      2 components/anchoring/src/kimun/anchoring/marks.cljc
+      2 components/command/src/kimun/command/commands/evaluate.cljc
+      2 components/command/src/kimun/command/commands/pod.cljc
+      2 components/declaration/src/kimun/declaration/core.cljc
+      2 components/graph-analysis/src/kimun/graph_analysis/traversal.cljc
+      1 components/language-contract/src/kimun/language_contract/core.cljc
+      4 components/links/src/kimun/links/resolver.cljc
+      1 components/markdown/src/kimun/markdown/anchors.cljc
+      3 components/name-resolution/src/kimun/name_resolution/resolve.cljc
+      3 components/search/src/kimun/search/core.cljc
+      1 components/search/src/kimun/search/sdk.cljc
+      4 components/tree-sitter/src/kimun/tree_sitter/core.cljc
+## dónde se levanta cada tipo que no es de escritura de archivos (una línea por tipo)
+components/declaration/src/kimun/declaration/core.cljc:388:      (fail :declare/relation-conflict
+components/declaration/src/kimun/declaration/core.cljc:1454:                (fail :declare/generated-conflict
+components/database/src/kimun/database/interface.cljc:40:  "One publication on `conn`, in one transaction that moves the head from `:basis` to itself: `{:basis t :batch b :whole? w :head commit :files-root r :rules r :ops [op]}`; 
+components/errors/src/kimun/errors/errors.cljc:14:   :plan/conflict 4
+components/include/src/kimun/include/config.cljc:202:   Raises `:include/conflict` (exit 4) when two declared documents share a
+components/vocabulary/src/kimun/vocabulary/compiler.cljc:212:                     {:what :property-kind-conflict

@@ -1,0 +1,82 @@
+proyecto: /home/jp/proyectos/kimun/.worktrees/deskops-e-e93940752aa9
+proposiciones: 12398 | contextos con hechos: 20 | de ellos, vocabularios que kimun trae: 10 | calculados por kimun (kimun.*): 3 | del proyecto: 7 ["code.symbols" "desk" "sldb.addresses" "sldb.onto" "wiki.core" "wiki.docs" "work.flow"]
+
+## A. Un hecho, un contexto
+tipo del valor de :context en cada proposición: {"String" 12398}
+proposiciones cuyo :context es una colección: 0 | sin contexto (nil): 0
+el id sale de {:r :a :b :context}: de 200 proposiciones recalculadas con canon/digest, coinciden 200
+
+## B. La misma forma (R A B) en varios contextos, y el costo en ids
+proposiciones (ids de hoy): 12398 | formas (R A B) distintas: 12395 | formas dichas en más de un contexto: 3 | proposiciones que son una de esas formas: 6
+   (vocab.rdf/type "vocab.owl/Thing" "vocab.owl/Class") en [["vocab.owl" "5b4f84ff"] ["vocab.prov" "82971099"]]
+   (vocab.rdf/type "vocab.owl/versionInfo" "vocab.owl/AnnotationProperty") en [["vocab.owl" "1472b2b0"] ["vocab.prov" "024cb7f2"]]
+   (vocab.rdfs/label "vocab.owl/Thing" "Thing") en [["vocab.foaf" "55503af1"] ["vocab.owl" "65255c5a"]]
+un contexto escrito como colección de uno da otro id que el de hoy: true (a5100db6 / 34bec18f)
+| representación de un hecho que responde a k contextos | ids de hoy que cambian | proposiciones de hoy que se funden |
+|---|---|---|
+| k proposiciones, una por contexto (como hoy), unidas por un hecho que lo diga | 0 | 0 |
+| una proposición con un conjunto de contextos en su identidad; el conjunto de uno se escribe como hoy | 0 | 0 |
+| ídem, sin esa excepción (todo contexto es un conjunto) | 12398 | 0 |
+| la forma (R A B) con id propio y el contexto dicho de ella, al lado del id de hoy | 0 | 0 (se agregan 12395 ids de forma) |
+| la forma (R A B) con id propio y el id de la afirmación derivado del par (forma, contexto) | 12398 | 0 ( 3 formas pasan a tener más de una afirmación) |
+
+## C. El contexto como término
+contextos con hechos: 20 | con entrada en (:contexts db): 17 | claves de una entrada: [:at :by :context :how :iri]
+contextos del proyecto sin entrada en (:contexts db): []
+| contexto del proyecto | proposiciones dichas en él | proposiciones cuyo A o B es un término con ese nombre |
+|---|---|---|
+| code.symbols | 5215 | 0 |
+| desk | 402 | 0 |
+| sldb.addresses | 87 | 0 |
+| sldb.onto | 114 | 0 |
+| wiki.core | 294 | 0 |
+| wiki.docs | 98 | 0 |
+| work.flow | 158 | 0 |
+en todos los contextos con hechos: proposiciones cuyo A o B es un término con el nombre de un contexto: 0
+
+## D. De dónde podría salir hoy una taxonomía de contextos
+`(:require …)` de cada `ns` del proyecto (dato del archivo; no está en el db):
+   code.symbols -> ["vocab.dcterms" "vocab.rdf" "vocab.rdfs"]
+   desk -> ["vocab.dcterms" "vocab.prov" "vocab.rdf" "vocab.rdfs" "vocab.sh" "vocab.skos"]
+   sldb.addresses -> ["vocab.rdf" "vocab.rdfs" "vocab.sh"]
+   sldb.onto -> ["vocab.dcterms" "vocab.prov" "vocab.rdf" "vocab.rdfs" "vocab.sh" "vocab.skos"]
+   wiki.core -> ["vocab.dcterms" "vocab.prov" "vocab.rdf" "vocab.rdfs" "vocab.sh" "vocab.skos"]
+   wiki.docs -> ["vocab.dcterms" "vocab.prov" "vocab.sh" "wiki.core"]
+   work.flow -> ["vocab.dcterms" "vocab.prov" "vocab.rdf" "vocab.rdfs" "vocab.scxml" "vocab.sh" "vocab.skos"]
+nombre con puntos cuyo prefijo es otro contexto con hechos: []
+nombre con puntos cuyo prefijo no es ningún contexto: 19 de 20
+proposiciones subClassOf o skos:broader entre dos nombres de contexto: 0
+
+## E. Coherencia por discurso
+contextos donde se dice alguna regla (forma SHACL): ["desk" "kimun.architecture" "sldb.addresses" "sldb.onto" "wiki.core" "wiki.docs" "work.flow"]
+
+hoy (una corrida, todos los contextos juntos): 1 resultados
+   {:context :todos-juntos, :rule "PureNamespace.shape", :constraint "sh:PatternConstraintComponent", :facts [], :candidates []}
+
+taxonomía `sin`: una corrida por discurso D con alguna regla que valga en él
+| discurso D | discursos cuyos dichos valen en D | reglas dichas en | choques |
+|---|---|---|---|
+| desk | 1 ["desk"] | desk | 0 |
+| kimun.architecture | 1 ["kimun.architecture"] | kimun.architecture | 1 |
+| sldb.addresses | 1 ["sldb.addresses"] | sldb.addresses | 0 |
+| sldb.onto | 1 ["sldb.onto"] | sldb.onto | 0 |
+| wiki.core | 1 ["wiki.core"] | wiki.core | 0 |
+| wiki.docs | 1 ["wiki.docs"] | wiki.docs | 0 |
+| work.flow | 1 ["work.flow"] | work.flow | 0 |
+discursos con hechos donde no vale ninguna regla: 13 | choques distintos: 1 | de hoy que desaparecen: 0 | que aparecen: 0 | 7 validaciones en 634 ms
+   {:context "kimun.architecture", :kind :contradiction, :rule "PureNamespace.shape", :constraint "sh:PatternConstraintComponent", :facts [], :candidates []}
+
+taxonomía `req`: una corrida por discurso D con alguna regla que valga en él
+| discurso D | discursos cuyos dichos valen en D | reglas dichas en | choques |
+|---|---|---|---|
+| desk | 10  | desk | 0 |
+| kimun.architecture | 1 ["kimun.architecture"] | kimun.architecture | 1 |
+| sldb.addresses | 9  | sldb.addresses | 0 |
+| sldb.onto | 10  | sldb.onto | 0 |
+| wiki.core | 10  | wiki.core | 0 |
+| wiki.docs | 11  | wiki.core wiki.docs | 0 |
+| work.flow | 11  | work.flow | 0 |
+discursos con hechos donde no vale ninguna regla: 13 | choques distintos: 1 | de hoy que desaparecen: 0 | que aparecen: 0 | 7 validaciones en 2361 ms
+   {:context "kimun.architecture", :kind :contradiction, :rule "PureNamespace.shape", :constraint "sh:PatternConstraintComponent", :facts [], :candidates []}
+
+fin

@@ -1,0 +1,65 @@
+proyecto: /tmp/kimun-coherencia-f6Yk4z/ej/proyecto
+proposiciones: 3397 | contextos con hechos: 12 | de ellos, vocabularios que kimun trae: 8 | calculados por kimun (kimun.*): 1 | del proyecto: 3 ["despliegue" "produccion" "qa"]
+
+## A. Un hecho, un contexto
+tipo del valor de :context en cada proposición: {"String" 3397}
+proposiciones cuyo :context es una colección: 0
+el id sale de {:r :a :b :context}: de 200 proposiciones recalculadas con canon/digest, coinciden 200
+
+## B. La misma forma (R A B) en varios contextos, y el costo en ids
+proposiciones (ids de hoy): 3397 | formas (R A B) distintas: 3395 | formas dichas en más de un contexto: 2 | proposiciones que son una de esas formas: 4
+   (despliegue/modo-de-autenticacion "api-de-pagos" "OAuth") en [["produccion" "b915945a"] ["qa" "b2db2b87"]]
+   (vocab.rdfs/label "vocab.owl/Thing" "Thing") en [["vocab.foaf" "55503af1"] ["vocab.owl" "65255c5a"]]
+un contexto escrito como colección de uno da otro id que el de hoy: true (a5100db6 / 34bec18f)
+| representación de un hecho que responde a k contextos | ids de hoy que cambian | proposiciones de hoy que se funden |
+|---|---|---|
+| k proposiciones, una por contexto (como hoy), unidas por un hecho que lo diga | 0 | 0 |
+| una proposición con un conjunto de contextos en su identidad; el conjunto de uno se escribe como hoy | 0 | 0 |
+| ídem, sin esa excepción (todo contexto es un conjunto) | 3397 | 0 |
+| la forma (R A B) con id propio y el contexto dicho de ella, al lado del id de hoy | 0 | 0 (se agregan 3395 ids de forma) |
+| la forma (R A B) con id propio y el id de la afirmación derivado del par (forma, contexto) | 3397 | 0 ( 2 formas pasan a tener más de una afirmación) |
+
+## C. El contexto como término
+contextos con hechos: 12 | con entrada en (:contexts db): 8 | claves de una entrada: [:at :by :context :how :iri]
+contextos del proyecto sin entrada en (:contexts db): ["despliegue" "produccion" "qa"]
+| contexto del proyecto | proposiciones dichas en él | proposiciones cuyo A o B es un término con ese nombre |
+|---|---|---|
+| despliegue | 2 | 0 |
+| produccion | 3 | 0 |
+| qa | 8 | 0 |
+en todos los contextos con hechos: proposiciones cuyo A o B es un término con el nombre de un contexto: 0
+
+## D. De dónde podría salir hoy una taxonomía de contextos
+`(:require …)` de cada `ns` del proyecto (dato del archivo; no está en el db):
+   despliegue -> ["vocab.rdf" "vocab.rdfs"]
+   produccion -> ["despliegue"]
+   qa -> ["despliegue" "vocab.sh"]
+nombre con puntos cuyo prefijo es otro contexto con hechos: []
+nombre con puntos cuyo prefijo no es ningún contexto: 9 de 12
+proposiciones subClassOf o skos:broader entre dos nombres de contexto: 0
+
+## E. Coherencia por discurso
+contextos donde se dice alguna regla (forma SHACL): ["qa"]
+taxonomía `bajo` (escrita a mano para esta medida; no está en el grafo): {"qa" #{"despliegue"}, "produccion" #{"despliegue"}}
+
+hoy (una corrida, todos los contextos juntos): 0 resultados
+
+taxonomía `sin`: una corrida por discurso D con alguna regla que valga en él
+| discurso D | discursos cuyos dichos valen en D | reglas dichas en | choques |
+|---|---|---|---|
+| qa | 1 ["qa"] | qa | 0 |
+discursos con hechos donde no vale ninguna regla: 11 | choques distintos: 0 | de hoy que desaparecen: 0 | que aparecen: 0 | 1 validaciones en 8 ms
+
+taxonomía `bajo`: una corrida por discurso D con alguna regla que valga en él
+| discurso D | discursos cuyos dichos valen en D | reglas dichas en | choques |
+|---|---|---|---|
+| qa | 2 ["despliegue" "qa"] | qa | 0 |
+discursos con hechos donde no vale ninguna regla: 11 | choques distintos: 0 | de hoy que desaparecen: 0 | que aparecen: 0 | 1 validaciones en 8 ms
+
+taxonomía `req`: una corrida por discurso D con alguna regla que valga en él
+| discurso D | discursos cuyos dichos valen en D | reglas dichas en | choques |
+|---|---|---|---|
+| qa | 10  | qa | 0 |
+discursos con hechos donde no vale ninguna regla: 11 | choques distintos: 0 | de hoy que desaparecen: 0 | que aparecen: 0 | 1 validaciones en 262 ms
+
+fin
