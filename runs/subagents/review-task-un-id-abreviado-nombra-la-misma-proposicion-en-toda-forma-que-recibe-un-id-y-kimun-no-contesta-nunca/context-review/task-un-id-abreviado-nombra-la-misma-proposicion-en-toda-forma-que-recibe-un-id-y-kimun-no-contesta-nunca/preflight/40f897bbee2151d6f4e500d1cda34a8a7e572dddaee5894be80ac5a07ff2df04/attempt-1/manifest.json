@@ -1,0 +1,28 @@
+{
+  "key": "task-un-id-abreviado-nombra-la-misma-proposicion-en-toda-forma-que-recibe-un-id-y-kimun-no-contesta-nunca",
+  "kind": "preflight",
+  "input_sha256": "40f897bbee2151d6f4e500d1cda34a8a7e572dddaee5894be80ac5a07ff2df04",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-28T14:08:31+00:00",
+  "finished": "2026-12-28T14:08:45+00:00"
+}

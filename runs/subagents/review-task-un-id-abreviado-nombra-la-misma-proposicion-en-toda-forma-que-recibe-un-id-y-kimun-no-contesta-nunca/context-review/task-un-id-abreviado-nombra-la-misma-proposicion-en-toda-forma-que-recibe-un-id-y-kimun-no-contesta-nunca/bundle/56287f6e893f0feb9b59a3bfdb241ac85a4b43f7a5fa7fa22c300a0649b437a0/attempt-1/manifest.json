@@ -1,0 +1,33 @@
+{
+  "key": "task-un-id-abreviado-nombra-la-misma-proposicion-en-toda-forma-que-recibe-un-id-y-kimun-no-contesta-nunca",
+  "kind": "bundle",
+  "input_sha256": "56287f6e893f0feb9b59a3bfdb241ac85a4b43f7a5fa7fa22c300a0649b437a0",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-un-id-abreviado-nombra-la-misma-proposicion-en-toda-forma-que-recibe-un-id-y-kimun-no-contesta-nunca.md",
+      "sha256": "22cb4dae9aa8613e80946acba7dc8a30d8eda1791c7d220fd158764ce60decd7"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-28T14:09:13+00:00",
+  "finished": "2026-12-28T14:09:26+00:00"
+}

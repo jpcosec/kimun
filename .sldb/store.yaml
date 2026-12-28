@@ -304,6 +304,10 @@ include:
     name: review-task-kimun-contesta-que-dejaria-de-tener-respaldo-si-una-fuente-callara-y-sus-respuestas-en-texto-se-leen-preflight-1
   - path: desk/reviews/task-kimun-contesta-que-dejaria-de-tener-respaldo-si-una-fuente-callara-y-sus-respuestas-en-texto-se-leen/bundle-1.md
     name: review-task-kimun-contesta-que-dejaria-de-tener-respaldo-si-una-fuente-callara-y-sus-respuestas-en-texto-se-leen-bundle-1
+  - path: desk/reviews/task-un-id-abreviado-nombra-la-misma-proposicion-en-toda-forma-que-recibe-un-id-y-kimun-no-contesta-nunca/preflight-1.md
+    name: review-task-un-id-abreviado-nombra-la-misma-proposicion-en-toda-forma-que-recibe-un-id-y-kimun-no-contesta-nunca-preflight-1
+  - path: desk/reviews/task-un-id-abreviado-nombra-la-misma-proposicion-en-toda-forma-que-recibe-un-id-y-kimun-no-contesta-nunca/bundle-1.md
+    name: review-task-un-id-abreviado-nombra-la-misma-proposicion-en-toda-forma-que-recibe-un-id-y-kimun-no-contesta-nunca-bundle-1
 - model: AtomDoc
   paths:
   - desk/atoms/atom-la-base-publicada-no-guarda-formas-que-no-sabe-representar.md

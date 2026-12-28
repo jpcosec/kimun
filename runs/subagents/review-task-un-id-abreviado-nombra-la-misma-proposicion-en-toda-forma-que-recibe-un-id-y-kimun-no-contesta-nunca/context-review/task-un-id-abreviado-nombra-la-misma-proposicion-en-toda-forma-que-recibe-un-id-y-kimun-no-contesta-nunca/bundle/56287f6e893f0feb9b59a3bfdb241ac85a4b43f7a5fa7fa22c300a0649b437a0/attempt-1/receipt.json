@@ -1,0 +1,9 @@
+{
+  "key": "task-un-id-abreviado-nombra-la-misma-proposicion-en-toda-forma-que-recibe-un-id-y-kimun-no-contesta-nunca",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "56287f6e893f0feb9b59a3bfdb241ac85a4b43f7a5fa7fa22c300a0649b437a0",
+  "output_sha256": "4c30a5fbd4089eebe4aef50c23b644a4642451983ca5232816f8c87d25021c21",
+  "start": "2026-12-28T14:09:13+00:00",
+  "end": "2026-12-28T14:09:26+00:00"
+}
