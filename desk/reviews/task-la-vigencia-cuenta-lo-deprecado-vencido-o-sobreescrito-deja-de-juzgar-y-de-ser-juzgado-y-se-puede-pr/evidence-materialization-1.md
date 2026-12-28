@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T21:40:20Z'
+  at: '2026-12-28T23:44:35Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-un-hecho-se-indexa-al-escribirlo-kimun-trae-las-relaciones-que-faltan-y-contesta-todas-las-propiedad-evidence-atom-1
+id: review-task-la-vigencia-cuenta-lo-deprecado-vencido-o-sobreescrito-deja-de-juzgar-y-de-ser-juzgado-y-se-puede-pr-evidence-materialization-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: atom
+fact: materialization
 # kind evidence only: what the producer verified, one item per line
-value: atom-un-hecho-se-indexa-con-proposiciones-sobre-el-y-kimun-separa-lo-que-trae-de-lo-que-se-escribio
+value: ''
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-un-hecho-se-indexa-al-escribirlo-kimun-trae-las-relaciones-que-faltan-y-contesta-todas-las-propiedad@sha256:87e95c24b3e1c0830a44fc089d19621ce226eb8b00a3d2f416040eb3fdb8e2fc
+subject: doc:st/TaskCodeDoc/task-la-vigencia-cuenta-lo-deprecado-vencido-o-sobreescrito-deja-de-juzgar-y-de-ser-juzgado-y-se-puede-pr@sha256:e22e0c913f551cd46c2aadd90be7e458ce32f440c5fdf7aabf164bb68108a9e6
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -26,27 +26,27 @@ input_sha256: ''
 contract_sha256: ''
 output_sha256: ''
 # pending | accepted | rejected | incomplete
-verdict: accepted
-reason: verified
+verdict: rejected
+reason: not found
 # ISO 8601 timestamp
-created_at: '2026-12-28T21:40:20+00:00'
+created_at: '2026-12-28T23:44:34+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T21:40:20+00:00'
+disposed_at: '2026-12-28T23:44:34+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence atom of task-un-hecho-se-indexa-al-escribirlo-kimun-trae-las-relaciones-que-faltan-y-contesta-todas-las-propiedad
+# Closeout evidence materialization of task-la-vigencia-cuenta-lo-deprecado-vencido-o-sobreescrito-deja-de-juzgar-y-de-ser-juzgado-y-se-puede-pr
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked atom: atom-un-hecho-se-indexa-con-proposiciones-sobre-el-y-kimun-separa-lo-que-trae-de-lo-que-se-escribio
+closeout verify checked materialization: (nothing found)
 
 ## Disposition
 
 _Record the verdict rationale and who disposed of the review._
 
-Verdict accepted: verified
+Verdict rejected: not found
