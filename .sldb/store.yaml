@@ -284,6 +284,12 @@ include:
   paths:
   - path: desk/reviews/task-medir-miladb-con-las-proposiciones-reales-contra-database-sobre-datomic-local/preflight-1.md
     name: review-task-medir-miladb-con-las-proposiciones-reales-contra-database-sobre-datomic-local-preflight-1
+  - path: desk/reviews/task-disenar-la-bateria-de-lenguajes-formales-que-prueba-lo-que-crab-puede-expresar-y-ejecutar/preflight-1.md
+    name: review-task-disenar-la-bateria-de-lenguajes-formales-que-prueba-lo-que-crab-puede-expresar-y-ejecutar-preflight-1
+  - path: desk/reviews/task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte/preflight-1.md
+    name: review-task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte-preflight-1
+  - path: desk/reviews/task-disenar-y-medir-como-la-base-publicada-pasa-a-ser-el-grafo-lectura-tiempo-especulacion-y-esquema-cra/preflight-1.md
+    name: review-task-disenar-y-medir-como-la-base-publicada-pasa-a-ser-el-grafo-lectura-tiempo-especulacion-y-esquema-cra-preflight-1
 graph_backend: networkx
 policy: {}
 project_graph:

@@ -1,0 +1,28 @@
+{
+  "key": "task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte",
+  "kind": "preflight",
+  "input_sha256": "f2244d5cd730bb31474d5cd8c1cb834a8733b15f35ef1a7af8bb85a0571e7cac",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-28T04:28:26+00:00",
+  "finished": "2026-12-28T04:28:38+00:00"
+}
