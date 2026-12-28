@@ -1,0 +1,28 @@
+{
+  "key": "task-check-juzga-cada-regla-en-su-contexto-y-entrega-cada-choque-como-dato-pendiente-mientras-la-base-no",
+  "kind": "preflight",
+  "input_sha256": "960c9c9e4f1a38d65abe7a50db38d4748525609ca4222feac89dcbc318e4b787",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-28T23:46:36+00:00",
+  "finished": "2026-12-28T23:46:51+00:00"
+}

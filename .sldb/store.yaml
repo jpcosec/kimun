@@ -320,6 +320,10 @@ include:
     name: review-task-la-vigencia-cuenta-lo-deprecado-vencido-o-sobreescrito-deja-de-juzgar-y-de-ser-juzgado-y-se-puede-pr-preflight-1
   - path: desk/reviews/task-la-vigencia-cuenta-lo-deprecado-vencido-o-sobreescrito-deja-de-juzgar-y-de-ser-juzgado-y-se-puede-pr/bundle-1.md
     name: review-task-la-vigencia-cuenta-lo-deprecado-vencido-o-sobreescrito-deja-de-juzgar-y-de-ser-juzgado-y-se-puede-pr-bundle-1
+  - path: desk/reviews/task-check-juzga-cada-regla-en-su-contexto-y-entrega-cada-choque-como-dato-pendiente-mientras-la-base-no/preflight-1.md
+    name: review-task-check-juzga-cada-regla-en-su-contexto-y-entrega-cada-choque-como-dato-pendiente-mientras-la-base-no-preflight-1
+  - path: desk/reviews/task-check-juzga-cada-regla-en-su-contexto-y-entrega-cada-choque-como-dato-pendiente-mientras-la-base-no/bundle-1.md
+    name: review-task-check-juzga-cada-regla-en-su-contexto-y-entrega-cada-choque-como-dato-pendiente-mientras-la-base-no-bundle-1
 - model: AtomDoc
   paths:
   - desk/atoms/atom-la-base-publicada-no-guarda-formas-que-no-sabe-representar.md
