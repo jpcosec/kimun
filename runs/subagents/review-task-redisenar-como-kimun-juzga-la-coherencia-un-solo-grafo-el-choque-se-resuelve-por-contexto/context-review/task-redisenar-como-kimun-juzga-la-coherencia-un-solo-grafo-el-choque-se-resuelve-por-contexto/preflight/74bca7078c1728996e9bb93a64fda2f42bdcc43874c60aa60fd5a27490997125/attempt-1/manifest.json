@@ -1,0 +1,28 @@
+{
+  "key": "task-redisenar-como-kimun-juzga-la-coherencia-un-solo-grafo-el-choque-se-resuelve-por-contexto",
+  "kind": "preflight",
+  "input_sha256": "74bca7078c1728996e9bb93a64fda2f42bdcc43874c60aa60fd5a27490997125",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-28T17:30:09+00:00",
+  "finished": "2026-12-28T17:30:32+00:00"
+}

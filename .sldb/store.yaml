@@ -309,6 +309,8 @@ include:
     name: review-task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte-preflight-1
   - path: desk/reviews/task-disenar-y-medir-como-un-grafo-rdf-cualquiera-queda-escrito-en-kimun-y-vuelve-igual/preflight-1.md
     name: review-task-disenar-y-medir-como-un-grafo-rdf-cualquiera-queda-escrito-en-kimun-y-vuelve-igual-preflight-1
+  - path: desk/reviews/task-redisenar-como-kimun-juzga-la-coherencia-un-solo-grafo-el-choque-se-resuelve-por-contexto/preflight-1.md
+    name: review-task-redisenar-como-kimun-juzga-la-coherencia-un-solo-grafo-el-choque-se-resuelve-por-contexto-preflight-1
 - model: AtomDoc
   paths:
   - desk/atoms/atom-la-base-publicada-no-guarda-formas-que-no-sabe-representar.md
