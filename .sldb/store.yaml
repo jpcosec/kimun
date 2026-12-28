@@ -298,6 +298,9 @@ include:
     name: review-task-la-ayuda-de-kimun-se-lee-por-tarea-cada-grupo-explica-lo-suyo-y-lo-que-hoy-solo-esta-en-el-catalogo-preflight-1
   - path: desk/reviews/task-la-ayuda-de-kimun-se-lee-por-tarea-cada-grupo-explica-lo-suyo-y-lo-que-hoy-solo-esta-en-el-catalogo/bundle-1.md
     name: review-task-la-ayuda-de-kimun-se-lee-por-tarea-cada-grupo-explica-lo-suyo-y-lo-que-hoy-solo-esta-en-el-catalogo-bundle-1
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-kimun-corre-una-bateria-de-lenguajes-formales-y-dice-por-lenguaje-y-nivel-que-pasa-y-que-falta.md
 graph_backend: networkx
 policy: {}
 project_graph:
