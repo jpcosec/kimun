@@ -1,0 +1,38 @@
+{
+  "task_id": "task-la-vigencia-cuenta-lo-deprecado-vencido-o-sobreescrito-deja-de-juzgar-y-de-ser-juzgado-y-se-puede-pr",
+  "role": "executor",
+  "agent": "deskops-e-f113f1f9c508",
+  "branch": "deskops/deskops-e-f113f1f9c508",
+  "worktree": ".worktrees/deskops-e-f113f1f9c508",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "scripts/test_jvm.sh",
+      "kimun.cli",
+      "kimun.command",
+      "kimun.surface",
+      "kimun.sdk",
+      "kimun.shacl",
+      "kimun.proposition",
+      "kimun.declaration-files",
+      "kimun.doctor",
+      "kimun.graph",
+      "kimun.errors",
+      "kimun.service"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
