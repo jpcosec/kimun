@@ -5,8 +5,9 @@ cuando le toca (`deskops add task --from-drawer`).
 
 ## De dónde sale
 
-- Una conversación de JP sobre Datomic, CRAB y lenguajes formales (2026-12-28). No está en el repo
-  y no es autoridad: el asistente de esa conversación leyó el código sin correrlo.
+- La conversación de JP sobre Datomic, CRAB y lenguajes formales (2026-12-28):
+  `runs/research/2026-12-28-crab-datomic/conversacion-chatgpt.md`. No es autoridad: el asistente de
+  esa conversación leyó el código sin correrlo.
 - La propuesta de JP: `kimun-spec-grafo-contextual.md`.
 - Cómo usa kimun Datomic hoy, con `ruta:línea`: `runs/research/2026-12-28-crab-datomic/uso-actual-de-datomic.md`.
 - MilaDB quedó descartado como motor por ahora (`docs/v2/drafts/evaluacion-miladb.md`, en la rama
