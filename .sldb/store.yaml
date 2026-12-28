@@ -284,6 +284,8 @@ include:
     name: run-deskops-e-1ad211f572b7
   - path: runs/subagents/run-deskops-e-8aa8ac462ea8/run.md
     name: run-deskops-e-8aa8ac462ea8
+  - path: runs/subagents/run-deskops-e-3a205b29f364/run.md
+    name: run-deskops-e-3a205b29f364
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-medir-miladb-con-las-proposiciones-reales-contra-database-sobre-datomic-local/preflight-1.md

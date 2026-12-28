@@ -1,0 +1,29 @@
+{
+  "task_id": "task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte",
+  "role": "executor",
+  "agent": "deskops-e-3a205b29f364",
+  "branch": "deskops/deskops-e-3a205b29f364",
+  "worktree": ".worktrees/deskops-e-3a205b29f364",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "test",
+      "-f",
+      "docs/v2/drafts/spec-capa-g.md"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
