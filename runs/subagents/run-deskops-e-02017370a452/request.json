@@ -1,0 +1,24 @@
+{
+  "task_id": "task-disenar-y-medir-como-un-grafo-rdf-cualquiera-queda-escrito-en-kimun-y-vuelve-igual",
+  "role": "executor",
+  "agent": "deskops-e-02017370a452",
+  "branch": "deskops/deskops-e-02017370a452",
+  "worktree": ".worktrees/deskops-e-02017370a452",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
