@@ -1,0 +1,29 @@
+{
+  "task_id": "task-disenar-la-bateria-de-lenguajes-formales-que-prueba-lo-que-crab-puede-expresar-y-ejecutar",
+  "role": "executor",
+  "agent": "deskops-e-8aa8ac462ea8",
+  "branch": "deskops/deskops-e-8aa8ac462ea8",
+  "worktree": ".worktrees/deskops-e-8aa8ac462ea8",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "test",
+      "-f",
+      "docs/v2/drafts/bateria-lenguajes-formales.md"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
