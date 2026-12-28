@@ -294,6 +294,8 @@ include:
     name: review-task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte-preflight-1
   - path: desk/reviews/task-disenar-y-medir-como-la-base-publicada-pasa-a-ser-el-grafo-lectura-tiempo-especulacion-y-esquema-cra/preflight-1.md
     name: review-task-disenar-y-medir-como-la-base-publicada-pasa-a-ser-el-grafo-lectura-tiempo-especulacion-y-esquema-cra-preflight-1
+  - path: desk/reviews/task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio/preflight-1.md
+    name: review-task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio-preflight-1
 graph_backend: networkx
 policy: {}
 project_graph:

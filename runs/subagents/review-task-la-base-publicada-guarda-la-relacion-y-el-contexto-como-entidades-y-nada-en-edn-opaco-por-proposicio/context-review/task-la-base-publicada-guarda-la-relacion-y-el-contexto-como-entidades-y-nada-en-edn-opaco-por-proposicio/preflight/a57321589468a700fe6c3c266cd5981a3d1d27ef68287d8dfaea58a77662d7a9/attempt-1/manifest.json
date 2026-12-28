@@ -1,0 +1,28 @@
+{
+  "key": "task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio",
+  "kind": "preflight",
+  "input_sha256": "a57321589468a700fe6c3c266cd5981a3d1d27ef68287d8dfaea58a77662d7a9",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-28T04:57:26+00:00",
+  "finished": "2026-12-28T04:57:45+00:00"
+}
