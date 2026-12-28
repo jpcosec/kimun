@@ -1,0 +1,37 @@
+{
+  "task_id": "task-un-id-abreviado-nombra-la-misma-proposicion-en-toda-forma-que-recibe-un-id-y-kimun-no-contesta-nunca",
+  "role": "executor",
+  "agent": "deskops-e-8db079e1fa85",
+  "branch": "deskops/deskops-e-8db079e1fa85",
+  "worktree": ".worktrees/deskops-e-8db079e1fa85",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "scripts/test_jvm.sh",
+      "kimun.cli",
+      "kimun.command",
+      "kimun.surface",
+      "kimun.sdk",
+      "kimun.support",
+      "kimun.declaration-files",
+      "kimun.graph",
+      "kimun.shacl",
+      "kimun.errors",
+      "kimun.service"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
