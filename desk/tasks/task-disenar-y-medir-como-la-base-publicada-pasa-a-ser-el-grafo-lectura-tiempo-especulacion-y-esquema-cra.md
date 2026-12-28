@@ -1,21 +1,24 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T04:27:48Z'
+  at: '2026-12-28T04:55:32Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-disenar-y-medir-como-la-base-publicada-pasa-a-ser-el-grafo-lectura-tiempo-especulacion-y-esquema-cra
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
 - runs/research/2026-12-28-crab-datomic/uso-actual-de-datomic.md
 - runs/research/2026-12-28-crab-datomic/conversacion-chatgpt.md
 - docs/v2/drafts/diseno-database-datomic.md
 - kimun-spec-grafo-contextual.md
+- 279ef327
 depends_on: []
 pills: []
 files: []
