@@ -1,11 +1,11 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T20:28:09Z'
+  at: '2026-12-28T21:40:21Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento-evidence-materialization-1
+id: review-task-un-hecho-se-indexa-al-escribirlo-kimun-trae-las-relaciones-que-faltan-y-contesta-todas-las-propiedad-evidence-materialization-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
@@ -13,7 +13,7 @@ fact: materialization
 # kind evidence only: what the producer verified, one item per line
 value: ''
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento@sha256:8f932c1765a1d85c9ad764a23fac2c6e9d8e7ea8f1f527c52443c31097998108
+subject: doc:st/TaskCodeDoc/task-un-hecho-se-indexa-al-escribirlo-kimun-trae-las-relaciones-que-faltan-y-contesta-todas-las-propiedad@sha256:87e95c24b3e1c0830a44fc089d19621ce226eb8b00a3d2f416040eb3fdb8e2fc
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -29,15 +29,15 @@ output_sha256: ''
 verdict: rejected
 reason: not found
 # ISO 8601 timestamp
-created_at: '2026-12-28T20:28:09+00:00'
+created_at: '2026-12-28T21:40:20+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T20:28:09+00:00'
+disposed_at: '2026-12-28T21:40:20+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence materialization of task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento
+# Closeout evidence materialization of task-un-hecho-se-indexa-al-escribirlo-kimun-trae-las-relaciones-que-faltan-y-contesta-todas-las-propiedad
 
 ## Summary
 

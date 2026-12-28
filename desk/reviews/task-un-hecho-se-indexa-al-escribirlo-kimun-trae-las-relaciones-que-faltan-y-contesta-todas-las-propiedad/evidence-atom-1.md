@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T20:28:09Z'
+  at: '2026-12-28T21:40:20Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento-evidence-atom-1
+id: review-task-un-hecho-se-indexa-al-escribirlo-kimun-trae-las-relaciones-que-faltan-y-contesta-todas-las-propiedad-evidence-atom-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
 fact: atom
 # kind evidence only: what the producer verified, one item per line
-value: atom-kimun-doctor-es-de-la-instalacion-y-kimun-check-es-de-la-base-de-conocimiento
+value: atom-un-hecho-se-indexa-con-proposiciones-sobre-el-y-kimun-separa-lo-que-trae-de-lo-que-se-escribio
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento@sha256:8f932c1765a1d85c9ad764a23fac2c6e9d8e7ea8f1f527c52443c31097998108
+subject: doc:st/TaskCodeDoc/task-un-hecho-se-indexa-al-escribirlo-kimun-trae-las-relaciones-que-faltan-y-contesta-todas-las-propiedad@sha256:87e95c24b3e1c0830a44fc089d19621ce226eb8b00a3d2f416040eb3fdb8e2fc
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -29,21 +29,21 @@ output_sha256: ''
 verdict: accepted
 reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-28T20:28:08+00:00'
+created_at: '2026-12-28T21:40:20+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T20:28:08+00:00'
+disposed_at: '2026-12-28T21:40:20+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence atom of task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento
+# Closeout evidence atom of task-un-hecho-se-indexa-al-escribirlo-kimun-trae-las-relaciones-que-faltan-y-contesta-todas-las-propiedad
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked atom: atom-kimun-doctor-es-de-la-instalacion-y-kimun-check-es-de-la-base-de-conocimiento
+closeout verify checked atom: atom-un-hecho-se-indexa-con-proposiciones-sobre-el-y-kimun-separa-lo-que-trae-de-lo-que-se-escribio
 
 ## Disposition
 
