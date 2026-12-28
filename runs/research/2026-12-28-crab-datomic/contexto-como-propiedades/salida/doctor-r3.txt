@@ -1,0 +1,139 @@
+# revisión: r3 r3: el README se corrige: QA usa SAML
+
+$ kimun help doctor
+kimun doctor — one diagnosis of the project: declarations, anchors, rules (shapes), what git versions; exit 3 when it finds an error
+
+commands:
+  doctor [--strict] [--full] [--only expected|repairable|error]   unified project diagnostics classifying findings into expected, repairable, or error, one per cause (--full: one per case)
+
+options (the ones of every command: `kimun help all`):
+  --full            Inspect every node/anchor without scope filtering (stores sense, health, heartbeat); doctor: one finding per case
+  --only SEVERITY   Filter findings to expected, repairable, or error
+  --strict          Fail with exit code 3 when repairable findings are present
+
+an example that runs as written in a project (add --format text to read it):
+example: kimun doctor
+
+· its shape findings are those of `kimun eval '(validate-shapes)'`: every rule against the facts of all contexts together
+[código 0]
+
+$ kimun doctor --format text
+✗ doctor/failed: doctor found 1 error(s) from 1 cause(s) and 0 repairable issue(s)
+  by-severity: {:repairable [], :expected [{:severity :expected, :category :include, :code "include/absent", :doc nil, :detail "no kimun.include.edn at project root"}], :error [{:severity :error, :category :shapes, :code "shapes/Violation", :doc "api-de-pagos", :detail "class despliegue/Servicio, field despliegue/modo-de-autenticacion: expected sh:maxCount 1 (shape qa/ModoUnico): 1 case, e.g. api-de-pagos", :count 1, :examples ["api-de-pagos"]}]}
+  findings: [{:severity :error, :category :shapes, :code "shapes/Violation", :doc "api-de-pagos", :detail "class despliegue/Servicio, field despliegue/modo-de-autenticacion: expected sh:maxCount 1 (shape qa/ModoUnico): 1 case, e.g. api-de-pagos", :count 1, :examples ["api-de-pagos"]} {:severity :expected, :category :include, :code "include/absent", :doc nil, :detail "no kimun.include.edn at project root"}]
+  ok?: false
+  root: DIR/proyecto
+  summary: {:repairable 0, :expected 1, :error 1, :total 2, :groups {:repairable 0, :expected 1, :error 1, :total 2}}
+  verdict: error
+[código 3]
+
+$ kimun doctor --format edn
+{:ok false, :error {:type "doctor/failed", :message "doctor found 1 error(s) from 1 cause(s) and 0 repairable issue(s)", :data {:root "DIR/proyecto", :verdict "error", :ok? false, :summary {:repairable 0, :expected 1, :error 1, :total 2, :groups {:repairable 0, :expected 1, :error 1, :total 2}}, :by-severity {:repairable [], :expected [{:severity :expected, :category :include, :code "include/absent", :doc nil, :detail "no kimun.include.edn at project root"}], :error [{:severity :error, :category :shapes, :code "shapes/Violation", :doc "api-de-pagos", :detail "class despliegue/Servicio, field despliegue/modo-de-autenticacion: expected sh:maxCount 1 (shape qa/ModoUnico): 1 case, e.g. api-de-pagos", :count 1, :examples ["api-de-pagos"]}]}, :findings [{:severity :error, :category :shapes, :code "shapes/Violation", :doc "api-de-pagos", :detail "class despliegue/Servicio, field despliegue/modo-de-autenticacion: expected sh:maxCount 1 (shape qa/ModoUnico): 1 case, e.g. api-de-pagos", :count 1, :examples ["api-de-pagos"]} {:severity :expected, :category :include, :code "include/absent", :doc nil, :detail "no kimun.include.edn at project root"}]}}, :exit 3}
+[código 3]
+
+$ kimun doctor --full --format text
+✗ doctor/failed: doctor found 1 error(s) from 1 cause(s) and 0 repairable issue(s)
+  by-severity: {:repairable [], :expected [{:severity :expected, :category :include, :code "include/absent", :doc nil, :detail "no kimun.include.edn at project root"}], :error [{:severity :error, :category :shapes, :code "shapes/Violation", :doc "api-de-pagos", :detail "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion> (qa/ModoUnico)"}]}
+  findings: [{:severity :error, :category :shapes, :code "shapes/Violation", :doc "api-de-pagos", :detail "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion> (qa/ModoUnico)"} {:severity :expected, :category :include, :code "include/absent", :doc nil, :detail "no kimun.include.edn at project root"}]
+  ok?: false
+  root: DIR/proyecto
+  summary: {:repairable 0, :expected 1, :error 1, :total 2, :groups {:repairable 0, :expected 1, :error 1, :total 2}}
+  verdict: error
+[código 3]
+
+$ kimun help pod
+kimun pod — the tree-sitter pod kimun reads code with: where it is looked up, and how to install it
+
+commands:
+  pod install [--version V]   install the tree-sitter pod of release V (default: this kimun's) into ~/.kimun/pods/<version>/<platform>/, verified against SHA256SUMS and MANIFEST.edn; a project that vendors kimun runs this (or sets KIMUN_POD); --version is rewritten to --pod-version inside this group
+  pod path                    which pod the lookup resolves ($KIMUN_POD → user cache → checkout dev build → bundle lib/) and why
+
+options (the ones of every command: `kimun help all`):
+  --pod-version V   Release version to install the tree-sitter pod from (pod install --version V; default: this kimun's version)
+
+an example that runs as written in a project (add --format text to read it):
+example: kimun pod path
+[código 0]
+
+$ kimun help resident
+kimun resident — the service kimun leaves running per project so the next command answers fast
+
+commands:
+  resident [status|stop|start]  inspect, stop, or start the per-project resident session server
+             --root PATH --socket FILE --lock FILE --idle-ms MS   where the project root and the resident socket, lock and idle timeout are
+
+options (the ones of every command: `kimun help all`):
+  --idle-ms MS    Resident idle shutdown timeout in milliseconds (resident start)
+  --lock PATH     Lock file path for resident single-instance guard
+  --root PATH     Project root directory (resident start)
+  --socket PATH   Unix socket path for resident server
+
+an example that runs as written in a project (add --format text to read it):
+example: kimun resident status
+[código 0]
+
+$ kimun pod status --format text
+✗ cli/usage: unknown subcommand `pod status`; use `pod install [--version V]` or `pod path`
+  group: pod
+  subcommand: status
+[código 6]
+
+$ kimun resident status --format text
+root: DIR/proyecto
+running: false
+socket: /run/user/1000/kimun-resident/d98f08f0ad90e35d/s
+[código 0]
+
+$ kimun --version
+{
+  "ok" : true,
+  "command" : "version",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "version" : "2.0.0-alpha.3",
+    "kernel" : "sldb-v2",
+    "bb" : "1.13.231",
+    "git" : "dev"
+  },
+  "warnings" : [ ]
+}
+[código 0]
+
+# sin proyecto: VACIO (vacío, sin git, sin kimun/)
+
+$ kimun doctor --format text
+by-severity: {:repairable [], :expected [{:severity :expected, :category :include, :code "include/no-git", :doc nil, :detail "project is not inside a git repository; include boundary skipped"}], :error []}
+findings: [{:severity :expected, :category :include, :code "include/no-git", :doc nil, :detail "project is not inside a git repository; include boundary skipped"}]
+ok?: true
+root: VACIO
+summary: {:repairable 0, :expected 1, :error 0, :total 1, :groups {:repairable 0, :expected 1, :error 0, :total 1}}
+verdict: ok
+[código 0]
+
+$ kimun doctor --format edn
+{:ok true, :command "doctor", :store nil, :revision nil, :data {:root "VACIO", :verdict "ok", :ok? true, :summary {:repairable 0, :expected 1, :error 0, :total 1, :groups {:repairable 0, :expected 1, :error 0, :total 1}}, :by-severity {:repairable [], :expected [{:severity :expected, :category :include, :code "include/no-git", :doc nil, :detail "project is not inside a git repository; include boundary skipped"}], :error []}, :findings [{:severity :expected, :category :include, :code "include/no-git", :doc nil, :detail "project is not inside a git repository; include boundary skipped"}]}, :warnings []}
+[código 0]
+
+# sin el pod de tree-sitter ni el Python del motor semántico (variables apuntando a nada)
+
+$ kimun doctor --format text
+by-severity: {:repairable [], :expected [{:severity :expected, :category :include, :code "include/no-git", :doc nil, :detail "project is not inside a git repository; include boundary skipped"}], :error []}
+findings: [{:severity :expected, :category :include, :code "include/no-git", :doc nil, :detail "project is not inside a git repository; include boundary skipped"}]
+ok?: true
+root: VACIO
+summary: {:repairable 0, :expected 1, :error 0, :total 1, :groups {:repairable 0, :expected 1, :error 0, :total 1}}
+verdict: ok
+[código 0]
+
+# el proyecto de ejemplo, con las dos variables apuntando a nada
+
+$ kimun doctor --format text
+✗ doctor/failed: doctor found 1 error(s) from 1 cause(s) and 0 repairable issue(s)
+  by-severity: {:repairable [], :expected [{:severity :expected, :category :include, :code "include/absent", :doc nil, :detail "no kimun.include.edn at project root"}], :error [{:severity :error, :category :shapes, :code "shapes/engine-error", :doc nil, :detail "the semantic adapter has no interpreter at /no/existe/python; create it with `bb semantic-env` in a checkout, or point KIMUN_SEMANTIC_PYTHON at a Python with the packages of <repo>/adapters/semantic/requirements.txt"}]}
+  findings: [{:severity :error, :category :shapes, :code "shapes/engine-error", :doc nil, :detail "the semantic adapter has no interpreter at /no/existe/python; create it with `bb semantic-env` in a checkout, or point KIMUN_SEMANTIC_PYTHON at a Python with the packages of <repo>/adapters/semantic/requirements.txt"} {:severity :expected, :category :include, :code "include/absent", :doc nil, :detail "no kimun.include.edn at project root"}]
+  ok?: false
+  root: DIR/proyecto
+  summary: {:repairable 0, :expected 1, :error 1, :total 2, :groups {:repairable 0, :expected 1, :error 1, :total 2}}
+  verdict: error
+[código 3]

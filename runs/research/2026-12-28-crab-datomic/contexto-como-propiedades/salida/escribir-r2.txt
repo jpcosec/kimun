@@ -1,0 +1,106 @@
+# revisión: r2
+la regla qa/ModoUnico (la proposición que la dice): 0616b12dc4b709a027c6ec8bac5b4c69b067c4d6580e022a09d41ad505ccdb01
+OAuth en QA: b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add
+SAML en QA:  9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce
+api-de-pagos es un Servicio (despliegue): 0f96c9843ab8d36475191a6f1a70e272b0fd3cf1f7676b1af6b60ec8816d5bca
+
+$ kimun eval (summary) --format text
+backend: database
+root: DIR/proyecto
+summary: {:relations 401, :propositions 4364, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:relations 401, :propositions 4364, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+[código 0]
+
+# identificadores antes y después
+antes: 3398 | después: 4364 | de antes que ya no están (cambiaron o se fueron): 0 | nuevos: 966
+nuevos por contexto: {"contextos" 13, "kimun.hierarchy" 3, "vocab.prov" 950}
+
+$ kimun eval (mapv (fn [p] (dissoc p :id)) (q {:context "contextos"})) --format edn
+{:ok true, :command "eval", :store nil, :revision nil, :data {:root "DIR/proyecto", :backend :database, :value [{:r "vocab.skos/broader", :a {:term "qa"}, :b {:term "despliegue"}, :context "contextos", :at {:file "kimun/contextos.clj", :line 16}, :how :declared, :by nil} {:r "vocab.skos/broader", :a {:term "produccion"}, :b {:term "despliegue"}, :context "contextos", :at {:file "kimun/contextos.clj", :line 17}, :how :declared, :by nil} {:r "vocab.dcterms/subject", :a {:proposition "b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add"}, :b {:term "documentacion"}, :context "contextos", :at {:file "kimun/contextos.clj", :line 20}, :how :declared, :by "jp"} {:r "vocab.dcterms/subject", :a {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}, :b {:term "configuracion-desplegada"}, :context "contextos", :at {:file "kimun/contextos.clj", :line 21}, :how :declared, :by "jp"} {:r "contextos/canal", :a {:proposition "b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add"}, :b {:term "documento-leido"}, :context "contextos", :at {:file "kimun/contextos.clj", :line 22}, :how :declared, :by nil} {:r "vocab.dcterms/language", :a {:proposition "b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add"}, :b "es", :context "contextos", :at {:file "kimun/contextos.clj", :line 23}, :how :declared, :by nil} {:r "vocab.dcterms/isReplacedBy", :a {:proposition "b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add"}, :b {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}, :context "contextos", :at {:file "kimun/contextos.clj", :line 26}, :how :declared, :by nil} {:r "vocab.prov/invalidatedAtTime", :a {:proposition "b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add"}, :b {:literal "2026-12-02T12:00:00Z", :datatype "xsd:dateTime"}, :context "contextos", :at {:file "kimun/contextos.clj", :line 27}, :how :declared, :by nil} {:r "vocab.owl/deprecated", :a {:proposition "b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add"}, :b true, :context "contextos", :at {:file "kimun/contextos.clj", :line 28}, :how :declared, :by nil} {:r "contextos/vale-mientras", :a {:proposition "b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add"}, :b {:proposition "0f96c9843ab8d36475191a6f1a70e272b0fd3cf1f7676b1af6b60ec8816d5bca"}, :context "contextos", :at {:file "kimun/contextos.clj", :line 29}, :how :declared, :by nil} {:r "contextos/precede", :a {:anchor {:path "config/qa.yaml", :locator []}}, :b {:anchor {:path "README.md", :locator []}}, :context "contextos", :at {:file "kimun/contextos.clj", :line 33}, :how :declared, :by nil} {:r "contextos/absoluta", :a {:proposition "0616b12dc4b709a027c6ec8bac5b4c69b067c4d6580e022a09d41ad505ccdb01"}, :b true, :context "contextos", :at {:file "kimun/contextos.clj", :line 34}, :how :declared, :by nil} {:r "vocab.dcterms/subject", :a {:proposition "0616b12dc4b709a027c6ec8bac5b4c69b067c4d6580e022a09d41ad505ccdb01"}, :b {:term "configuracion-desplegada"}, :context "contextos", :at {:file "kimun/contextos.clj", :line 36}, :how :declared, :by nil}], :summary {:relations 401, :propositions 4364, :types 0, :type-bindings 0, :plugins 15, :commands 16}}, :warnings []}
+[código 0]
+
+$ kimun declare about qa --format text
+kimun declare about qa — the statements that name it or a more specific term
+
+1 statements:
+  id            context    read from  declared at             statement
+  391ee103c7ac  contextos  -          kimun/contextos.clj:16  (vocab.skos/broader qa despliegue)
+
+why one of them holds: `kimun declare about --proposition ID`
+
+ids are shortened to 12 characters; `--proposition ID` and the forms of eval that take prop:ID take them so, and --format json has them whole
+[código 0]
+
+$ kimun declare about --proposition b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add --format text
+kimun declare about --proposition b2db2b871cde — one statement, how it stands and what backs it
+
+statement   (despliegue/modo-de-autenticacion api-de-pagos OAuth)
+context     qa
+id          b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add
+declared at kimun/qa.clj:18
+read from   README.md
+stands      firm: every source that backs it is found now and unchanged · 1 backing · said since publication 1 (commit e399e11)
+
+backed by 1 source (lines counted from 1, the last one included):
+  README.md · API de pagos › QA › paragraph 1 · line 7 · found now, unchanged · said since publication 1 (commit e399e11)
+      | La API usa OAuth como modo de autenticación.
+
+8 statements name it (the ones that join it to its sources among them):
+  id            context    read from  declared at             statement
+  483327ec5e18  contextos  -          kimun/contextos.clj:20  (vocab.dcterms/subject (despliegue/modo-de-autenticacion api-de-pagos OAuth) documentacion)
+  3141209216b5  contextos  -          kimun/contextos.clj:22  (contextos/canal (despliegue/modo-de-autenticacion api-de-pagos OAuth) documento-leido)
+  03d165473cd1  contextos  -          kimun/contextos.clj:23  (vocab.dcterms/language (despliegue/modo-de-autenticacion api-de-pagos OAuth) "es")
+  446c7d46559f  contextos  -          kimun/contextos.clj:26  (vocab.dcterms/isReplacedBy (despliegue/modo-de-autenticacion api-de-pagos OAuth) (proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"))
+  3779b4fd31a7  contextos  -          kimun/contextos.clj:27  (vocab.prov/invalidatedAtTime (despliegue/modo-de-autenticacion api-de-pagos OAuth) "2026-12-02T12:00:00Z"^^xsd:dateTime)
+  a75be1c3e6e6  contextos  -          kimun/contextos.clj:28  (vocab.owl/deprecated (despliegue/modo-de-autenticacion api-de-pagos OAuth) true)
+  a9089d18b1b0  contextos  -          kimun/contextos.clj:29  (contextos/vale-mientras (despliegue/modo-de-autenticacion api-de-pagos OAuth) (proposition "0f96c9843ab8d36475191a6f1a70e272b0fd3cf1f7676b1af6b60ec8816d5bca"))
+  93ab00b6b1cc  qa         README.md  kimun/qa.clj:17         (despliegue/dice (at "README.md" ["API de pagos" "QA"] {:type :paragraph, :n 1}) (despliegue/modo-de-autenticacion api-de-pagos OAuth))
+
+if a source stopped saying it: `kimun declare without --path FILE --proposition b2db2b871cde`
+
+ids are shortened to 12 characters; `--proposition ID` and the forms of eval that take prop:ID take them so, and --format json has them whole
+[código 0]
+
+$ kimun eval (mapv (juxt :r :b :by :how) (q {:a {:proposition "b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add"}})) --format text
+backend: database
+root: DIR/proyecto
+summary: {:relations 401, :propositions 4364, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: [["vocab.dcterms/subject" {:term "documentacion"} "jp" :declared] ["contextos/canal" {:term "documento-leido"} nil :declared] ["vocab.dcterms/language" "es" nil :declared] ["vocab.dcterms/isReplacedBy" {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"} nil :declared] ["vocab.prov/invalidatedAtTime" {:literal "2026-12-02T12:00:00Z", :datatype "xsd:dateTime"} nil :declared] ["vocab.owl/deprecated" true nil :declared] ["contextos/vale-mientras" {:proposition "0f96c9843ab8d36475191a6f1a70e272b0fd3cf1f7676b1af6b60ec8816d5bca"} nil :declared]]
+[código 0]
+
+$ kimun eval (validate-shapes) --format text
+backend: database
+root: DIR/proyecto
+summary: {:relations 401, :propositions 4364, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:engine "pyshacl 0.40.2", :conforms false, :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]}
+[código 0]
+
+$ kimun check api-de-pagos --context qa --format text
+✗ check/violated: 3 of 12 facts about `api-de-pagos` break a rule of context qa (qa/ModoUnico), judged with the facts of every context together: More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>
+  anchors: []
+  facts: [{:id "0f96c9843ab8d36475191a6f1a70e272b0fd3cf1f7676b1af6b60ec8816d5bca", :r "vocab.rdf/type", :b {:term "despliegue/Servicio"}, :value :unknown, :shapes [], :results []} {:id "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd", :r "despliegue/modo-de-autenticacion", :b {:term "OAuth"}, :value :false, :shapes ["qa/ModoUnico"], :results [{:constraint "sh:MaxCountConstraintComponent", :path "despliegue/modo-de-autenticacion", :shape-context "qa", :source-shape "qa/ModoUnico", :value nil, :type "sh:ValidationResult", :severity "sh:Violation", :focus "api-de-pagos", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]} {:id "b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add", :r "despliegue/modo-de-autenticacion", :b {:term "OAuth"}, :value :false, :shapes ["qa/ModoUnico"], :results [{:constraint "sh:MaxCountConstraintComponent", :path "despliegue/modo-de-autenticacion", :shape-context "qa", :source-shape "qa/ModoUnico", :value nil, :type "sh:ValidationResult", :severity "sh:Violation", :focus "api-de-pagos", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]} {:id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :r "despliegue/modo-de-autenticacion", :b {:term "SAML"}, :value :false, :shapes ["qa/ModoUnico"], :results [{:constraint "sh:MaxCountConstraintComponent", :path "despliegue/modo-de-autenticacion", :shape-context "qa", :source-shape "qa/ModoUnico", :value nil, :type "sh:ValidationResult", :severity "sh:Violation", :focus "api-de-pagos", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]} {:id "483327ec5e1843c49064351d7fdc40ea67d192a8944b9c750c45f0a8c260572b", :r "vocab.dcterms/subject", :b {:term "documentacion"}, :value :unknown, :shapes [], :results []} {:id "b00412ebbd5e319ac7a075266ac8002a629126d3b5ee065b0f0d26d27f684e66", :r "vocab.dcterms/subject", :b {:term "configuracion-desplegada"}, :value :unknown, :shapes [], :results []} {:id "3141209216b5474d50d7805c8e7b45bcbcab8d284ef86a1895fd56bb589e5dd8", :r "contextos/canal", :b {:term "documento-leido"}, :value :unknown, :shapes [], :results []} {:id "03d165473cd17b85eb67f2e159838854331553702376b944c7870ad13053e569", :r "vocab.dcterms/language", :b "es", :value :unknown, :shapes [], :results []} {:id "446c7d46559f6359c7c591729b115ec57bbbc95ed4c206f96bee49e7f45e18f9", :r "vocab.dcterms/isReplacedBy", :b {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}, :value :unknown, :shapes [], :results []} {:id "3779b4fd31a7396286a39367ee95c9c0f45ed451c3350ec39050c9a6af6376b2", :r "vocab.prov/invalidatedAtTime", :b {:literal "2026-12-02T12:00:00Z", :datatype "xsd:dateTime"}, :value :unknown, :shapes [], :results []} {:id "a75be1c3e6e6c473e5e788ceec9fffdb62dd9f2fcd922af6e5348615a20653be", :r "vocab.owl/deprecated", :b true, :value :unknown, :shapes [], :results []} {:id "a9089d18b1b00b8ca7013da2cf85dff29805fe43db79db1c00693868d322f326", :r "contextos/vale-mientras", :b {:proposition "0f96c9843ab8d36475191a6f1a70e272b0fd3cf1f7676b1af6b60ec8816d5bca"}, :value :unknown, :shapes [], :results []}]
+  term: api-de-pagos
+[código 3]
+
+$ kimun doctor --format text
+✗ doctor/failed: doctor found 1 error(s) from 1 cause(s) and 0 repairable issue(s)
+  by-severity: {:repairable [], :expected [{:severity :expected, :category :include, :code "include/absent", :doc nil, :detail "no kimun.include.edn at project root"}], :error [{:severity :error, :category :shapes, :code "shapes/Violation", :doc "api-de-pagos", :detail "class despliegue/Servicio, field despliegue/modo-de-autenticacion: expected sh:maxCount 1 (shape qa/ModoUnico): 1 case, e.g. api-de-pagos", :count 1, :examples ["api-de-pagos"]}]}
+  findings: [{:severity :error, :category :shapes, :code "shapes/Violation", :doc "api-de-pagos", :detail "class despliegue/Servicio, field despliegue/modo-de-autenticacion: expected sh:maxCount 1 (shape qa/ModoUnico): 1 case, e.g. api-de-pagos", :count 1, :examples ["api-de-pagos"]} {:severity :expected, :category :include, :code "include/absent", :doc nil, :detail "no kimun.include.edn at project root"}]
+  ok?: false
+  root: DIR/proyecto
+  summary: {:repairable 0, :expected 1, :error 1, :total 2, :groups {:repairable 0, :expected 1, :error 1, :total 2}}
+  verdict: error
+[código 3]
+
+$ kimun publications --format text
+3 publications (a publication is what kimun saw each time the sources changed), oldest first:
+  n  when                      commit   batch
+  1  2026-12-28T18:33:01.251Z  e399e11  7288130b
+  2  2026-12-28T18:33:13.886Z  1223a84  3daa554c
+  3  2026-12-28T18:34:32.737Z  1223a84  93900914
+
+what the project said at one: `kimun publications show N --context C` · what changed between two: `kimun publications diff FROM TO`
+N is the number; the start of the commit or of the batch names it too
+[código 0]
+
+hechos del proyecto guardados en <repo>/runs/research/2026-12-28-crab-datomic/contexto-como-propiedades/salida/hechos-r2.edn: 27

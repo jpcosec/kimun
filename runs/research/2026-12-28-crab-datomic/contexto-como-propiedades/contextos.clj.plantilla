@@ -1,0 +1,36 @@
+(ns contextos
+  "Índices de contexto escritos a mano sobre hechos que ya están, y lo que esta base declara
+   para resolver sus choques. Es la medida de docs/v2/drafts/diseno-contexto-como-propiedades.md:
+   todo esto se escribe con el kimun de hoy; nada lo lee todavía al juzgar."
+  (:require [vocab.dcterms :as dcterms]
+            [vocab.owl :as owl]
+            [vocab.prov :as prov]
+            [vocab.skos :as skos]))
+
+(relation precede "Al resolver un choque, lo que tiene la propiedad A se sostiene sobre lo que tiene la propiedad B.")
+(relation absoluta "Si B es true, la regla que dice la proposición A no admite excepciones en las subpartes de donde vale: lo que la contradice ahí es una violación. Si es false, una subparte puede decir otra regla.")
+(relation vale-mientras "La proposición A está vigente mientras se diga la proposición B.")
+(relation canal "La proposición A llegó por el canal B.")
+
+;; 1. De un contexto se predica: QA y Producción son subpartes de despliegue.
+(skos/broader qa despliegue)
+(skos/broader produccion despliegue)
+
+;; 2. Un hecho indexa varios contextos: propiedades escritas sobre el hecho, con quién y cuándo.
+^{:by "jp" :at "2026-12-02T09:00:00Z"} (dcterms/subject prop:@OAUTH_QA@ documentacion)
+^{:by "jp"} (dcterms/subject prop:@SAML_QA@ configuracion-desplegada)
+(canal prop:@OAUTH_QA@ documento-leido)
+(dcterms/language prop:@OAUTH_QA@ "es")
+
+;; 3. La vigencia como índice.
+(dcterms/isReplacedBy prop:@OAUTH_QA@ prop:@SAML_QA@)
+(prov/invalidatedAtTime prop:@OAUTH_QA@ #xsd/dateTime "2026-12-02T12:00:00Z")
+(owl/deprecated prop:@OAUTH_QA@ true)
+(vale-mientras prop:@OAUTH_QA@ prop:@SERVICIO@)
+
+;; 4. Lo que la base declara para resolver: qué pesa más y qué regla es absoluta.
+;;    Una regla es un hecho: se predica de la proposición que la dice, igual que de cualquier otra.
+(precede (at "config/qa.yaml") (at "README.md"))
+(absoluta prop:@REGLA@ true)
+;; 5. La regla también indexa de qué habla: de lo desplegado, no de lo documentado.
+(dcterms/subject prop:@REGLA@ configuracion-desplegada)

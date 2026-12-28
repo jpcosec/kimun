@@ -1,0 +1,61 @@
+proyecto: <repo>
+proposiciones: 12397 | en contextos del proyecto: 6367 | en vocabularios que kimun trae: 4317 | en contextos kimun.*: 1713
+contextos del proyecto: ["code.symbols" "desk" "sldb.addresses" "sldb.onto" "wiki.core" "wiki.docs" "work.flow"]
+
+## A. Campos de una proposición
+campos que aparecen en alguna proposición (todas): [:a :at :b :by :context :how :id :r :source]
+origen (:how), todas: {:calculated 27, :declared 1015, :observed 11355} | del proyecto: {:declared 984, :observed 5383}
+| campo | en todas ( 12397 ) | en las del proyecto ( 6367 ) |
+|---|---|---|
+| :a | 12397 (100.0 %) | 6367 (100.0 %) |
+| :at | 12370 (99.8 %) | 6367 (100.0 %) |
+| :b | 12397 (100.0 %) | 6367 (100.0 %) |
+| :by | 12392 (100.0 %) | 6367 (100.0 %) |
+| :context | 12397 (100.0 %) | 6367 (100.0 %) |
+| :how | 12397 (100.0 %) | 6367 (100.0 %) |
+| :id | 12397 (100.0 %) | 6367 (100.0 %) |
+| :r | 12397 (100.0 %) | 6367 (100.0 %) |
+| :source | 7042 (56.8 %) | 5383 (84.5 %) |
+
+## B. Quién
+| :by | todas | del proyecto |
+|---|---|---|
+| un autor escrito | 5531 (44.6 %) | 1165 (18.3 %) |
+| un lector (reading archivo:línea) | 6861 (55.3 %) | 5202 (81.7 %) |
+| nadie (nil) | 5 (0.0 %) | 0 (0.0 %) |
+autores escritos distintos: ["DC ffb46b7a" "DCTERMS 13df4010" "Friend of a Friend (FOAF) vocabulary" "SKOS Vocabulary" "The OWL 2 Schema vocabulary (OWL 2) $Date: 2009/11/15 10:54:12 $" "The RDF Concepts Vocabulary (RDF)" "The RDF Schema vocabulary (RDFS)" "W3C PROVenance Interchange Ontology (PROV-O) Recommendation version 2013-04-30" "W3C Shapes Constraint Language (SHACL) Vocabulary 2017-07-20" "kimun" "kimun code" "kimun dotted-hierarchy" "projection ReviewDoc" "projection TaskDoc" "sldb"]
+:how por :by, del proyecto: {[:declared "un autor escrito"] 984, [:observed "un autor escrito"] 181, [:observed "un lector (reading archivo:línea)"] 5202}
+
+## C. De dónde
+con archivo y línea de la declaración (:at): 6367 (100.0 %)
+leídas de una fuente (:how :observed): 5383 | con la fuente nombrada (:source): 5383 | con más de una fuente (:sources): 0
+claves de una fuente (:source): [:path]
+con una parte anclada como A o B: 5383 | con localizador dentro del archivo (no el archivo entero): 4033 | archivos anclados distintos: 188
+claves de una parte anclada: [:locator :path]
+con huella de la parte leída (:fingerprint): 0
+escritas en más de un lugar (:also-at): 0 | claves de una entrada de :also-at: []
+
+## D. Cómo se dice
+campo de la proposición que nombre el lenguaje, el idioma o el canal de la fuente: ninguno (ver la lista de campos de A)
+extensión del archivo de la declaración (:at :file), del proyecto: {"clj" 6186, "md" 181}
+extensión de la fuente leída (:source/:sources), del proyecto: {"js" 851, "jsx" 589, "md" 181, "mjs" 603, "py" 3159}
+extensión del archivo de la parte anclada, del proyecto: {"js" 851, "jsx" 589, "md" 181, "mjs" 603, "py" 3159}
+valores literales: 1101 | con lengua (:lang): 895 {"en" 895} | del proyecto: 5 con lengua: 0
+
+## E. Cuándo
+campos de fecha en una proposición: ninguno (ver A); :at es {:file :line}: {[] 27, [:file :line] 12370}
+literales con tipo de fecha: {"xsd:date" 115, "xsd:dateTime" 5}
+relaciones cuyo nombre habla de vigencia (deprecat, valid, supersed, invalidat, replac, until, hasta, vigen, obsolet, expir, sobreescri), con sus usos: {"desk/validation" 11}
+de esos usos, en contextos del proyecto: 11 {["desk" "desk/validation"] 11}
+relaciones declaradas (no usos) con esos nombres: ["desk/validation" "vocab.dcterms/isReplacedBy" "vocab.dcterms/replaces" "vocab.dcterms/valid" "vocab.owl/deprecated" "vocab.prov/invalidated" "vocab.prov/invalidatedAtTime" "vocab.prov/qualifiedInvalidation" "vocab.prov/wasInvalidatedBy" "vocab.sh/nodeValidator" "vocab.sh/propertyValidator" "vocab.sh/validator"]
+proposiciones que reemplazan a otra (:replaces, propio o en :also-at): 0
+
+## F. Hechos sobre hechos y sobre contextos
+proposiciones cuyo A es otra proposición: 0 | cuyo B es otra proposición: 0 | del proyecto: 0
+relaciones de esas: {}
+proposiciones cuyo A o B es un término con el nombre de un contexto con hechos: 0
+
+## G. Lo que se guarda de un contexto
+contextos con hechos: 20 | con ficha en (:contexts db): 17 | claves de una ficha: [:at :by :context :how :iri]
+
+fin

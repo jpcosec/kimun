@@ -18,6 +18,15 @@ al: 2026-12-28
 > Este borrador no dice qué significa que algo sea verdadero. Esa decisión (J1 del plan: si
 > «verdadero» es «tiene respaldo» o es un valor aparte) sigue abierta y JP no la quiere cerrar.
 > Aquí se habla de cosas **dichas**, **respaldadas** por una fuente, **coherentes** o **en conflicto**.
+>
+> **Nota del 2026-12-28.** JP leyó §0 y las cinco preguntas y precisó el modelo
+> (`desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md`, «Segunda precisión de JP
+> sobre el contexto»): un contexto no es un nombre en una taxonomía de un solo eje, son propiedades
+> compartidas por una serie de hechos, y «lo general vale en lo fino» no es una regla fija de kimun.
+> `docs/v2/drafts/diseno-contexto-como-propiedades.md` reemplaza de este borrador el modelo (§0),
+> el hecho en varios contextos (§4), el conflicto (§5), las preguntas (§7, ya contestadas) y el
+> orden de cortes (§8). Siguen valiendo, y aquel las cita, las medidas de lo que kimun hace hoy al
+> juzgar (§2 y §3) y la tabla de comandos (§6, columna «Hoy»).
 
 ## 0. El modelo, en mis palabras
 

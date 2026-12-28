@@ -1,0 +1,423 @@
+# Ejemplo 1. La API de pagos (segunda publicación): 27 proposiciones de kimun; la regla qa/ModoUnico está dicha en qa ( 0616b12d )
+
+### 1a. La base no declara nada: el choque queda pendiente, con lo que distingue a los dos hechos
+{:regla "qa/ModoUnico",
+ :choques
+ [{:hechos
+   [{:id "b2db2b87",
+     :dice (despliegue/modo-de-autenticacion "api-de-pagos" "OAuth"),
+     :indices-libres
+     [[:declarado-en "kimun/qa.clj"]
+      [:dicho-en "qa"]
+      [:fuente "README.md"]
+      [:lector "reading kimun/qa.clj:10"]
+      [:lenguaje-de-la-fuente "md"]
+      [:origen :observed]],
+     :indices-escritos []}
+    {:id "9010cb56",
+     :dice (despliegue/modo-de-autenticacion "api-de-pagos" "SAML"),
+     :indices-libres
+     [[:declarado-en "kimun/qa.clj"]
+      [:dicho-en "qa"]
+      [:fuente "config/qa.yaml"]
+      [:lector "reading kimun/qa.clj:20"]
+      [:lenguaje-de-la-fuente "yaml"]
+      [:origen :observed]],
+     :indices-escritos []}],
+   :estado :pendiente,
+   :regla-habla-de [],
+   :sujeto "api-de-pagos",
+   :contexto "qa",
+   :difieren-en [:fuente :lector :lenguaje-de-la-fuente],
+   :incompatibilidad
+   "a lo más 1 de despliegue/modo-de-autenticacion; vigentes 2",
+   :regla-dicha-en "qa",
+   :regla "qa/ModoUnico",
+   :salidas
+   [:revisar-contextos :corregir :deprecar :declarar-precedencia]}],
+ :retirados []}
+PASA | esperado [["qa" :pendiente]] | obtenido [["qa" :pendiente]]
+
+### 1b. La base dice que qa y produccion son subpartes de despliegue: sigue pendiente; Producción no participa
+{:regla "qa/ModoUnico",
+ :choques
+ [{:hechos
+   [{:id "b2db2b87",
+     :dice (despliegue/modo-de-autenticacion "api-de-pagos" "OAuth"),
+     :indices-libres
+     [[:declarado-en "kimun/qa.clj"]
+      [:dicho-en "qa"]
+      [:fuente "README.md"]
+      [:lector "reading kimun/qa.clj:10"]
+      [:lenguaje-de-la-fuente "md"]
+      [:origen :observed]],
+     :indices-escritos []}
+    {:id "9010cb56",
+     :dice (despliegue/modo-de-autenticacion "api-de-pagos" "SAML"),
+     :indices-libres
+     [[:declarado-en "kimun/qa.clj"]
+      [:dicho-en "qa"]
+      [:fuente "config/qa.yaml"]
+      [:lector "reading kimun/qa.clj:20"]
+      [:lenguaje-de-la-fuente "yaml"]
+      [:origen :observed]],
+     :indices-escritos []}],
+   :estado :pendiente,
+   :regla-habla-de [],
+   :sujeto "api-de-pagos",
+   :contexto "qa",
+   :difieren-en [:fuente :lector :lenguaje-de-la-fuente],
+   :incompatibilidad
+   "a lo más 1 de despliegue/modo-de-autenticacion; vigentes 2",
+   :regla-dicha-en "qa",
+   :regla "qa/ModoUnico",
+   :salidas
+   [:revisar-contextos :corregir :deprecar :declarar-precedencia]}],
+ :retirados []}
+PASA | esperado [["qa" :pendiente]] | obtenido [["qa" :pendiente]]
+
+### 1c. Salida «declarar precedencia»: la base dice que config/qa.yaml pesa más que README.md
+{:regla "qa/ModoUnico",
+ :choques
+ [{:hechos
+   [{:id "b2db2b87",
+     :dice (despliegue/modo-de-autenticacion "api-de-pagos" "OAuth"),
+     :indices-libres
+     [[:declarado-en "kimun/qa.clj"]
+      [:dicho-en "qa"]
+      [:fuente "README.md"]
+      [:lector "reading kimun/qa.clj:10"]
+      [:lenguaje-de-la-fuente "md"]
+      [:origen :observed]],
+     :indices-escritos []}
+    {:id "9010cb56",
+     :dice (despliegue/modo-de-autenticacion "api-de-pagos" "SAML"),
+     :indices-libres
+     [[:declarado-en "kimun/qa.clj"]
+      [:dicho-en "qa"]
+      [:fuente "config/qa.yaml"]
+      [:lector "reading kimun/qa.clj:20"]
+      [:lenguaje-de-la-fuente "yaml"]
+      [:origen :observed]],
+     :indices-escritos []}],
+   :estado :resuelto-por-precedencia,
+   :por {:gana "9010cb56", :segun ["96464cdb"]},
+   :regla-habla-de [],
+   :sujeto "api-de-pagos",
+   :contexto "qa",
+   :difieren-en [:fuente :lector :lenguaje-de-la-fuente],
+   :incompatibilidad
+   "a lo más 1 de despliegue/modo-de-autenticacion; vigentes 2",
+   :regla-dicha-en "qa",
+   :regla "qa/ModoUnico"}],
+ :retirados []}
+PASA | esperado [["qa" :resuelto-por-precedencia]] | obtenido [["qa" :resuelto-por-precedencia]]
+
+### 1d. Salida «deprecar»: lo del README fue sobreescrito por lo de la configuración; no hay choque
+{:regla "qa/ModoUnico",
+ :choques [],
+ :retirados
+ [{:id "b2db2b87",
+   :no-vigente
+   {:por :sobreescrito-por, :nuevo "9010cb56", :segun "446c7d46"}}]}
+PASA | esperado [] | obtenido []
+
+### 1g. Salida «revisar contextos»: alguien escribe que lo del README habla de la documentación y lo de la configuración de lo desplegado, y que la regla habla de lo desplegado; lo del README no cae bajo la regla y no hay choque
+{:regla "qa/ModoUnico",
+ :choques [],
+ :retirados [],
+ :regla-habla-de
+ [["vocab.dcterms/subject" "configuracion-desplegada"]],
+ :fuera-del-contexto-de-la-regla
+ [{:id "b2db2b87",
+   :no-tiene [["vocab.dcterms/subject" "configuracion-desplegada"]]}]}
+PASA | esperado [] | obtenido []
+
+### 1h. Los mismos índices sobre los dos hechos, sin decir de qué habla la regla: el choque sigue, y ahora dice en qué difieren
+{:regla "qa/ModoUnico",
+ :choques
+ [{:hechos
+   [{:id "b2db2b87",
+     :dice (despliegue/modo-de-autenticacion "api-de-pagos" "OAuth"),
+     :indices-libres
+     [[:declarado-en "kimun/qa.clj"]
+      [:dicho-en "qa"]
+      [:fuente "README.md"]
+      [:lector "reading kimun/qa.clj:10"]
+      [:lenguaje-de-la-fuente "md"]
+      [:origen :observed]],
+     :indices-escritos [["vocab.dcterms/subject" "documentacion"]]}
+    {:id "9010cb56",
+     :dice (despliegue/modo-de-autenticacion "api-de-pagos" "SAML"),
+     :indices-libres
+     [[:declarado-en "kimun/qa.clj"]
+      [:dicho-en "qa"]
+      [:fuente "config/qa.yaml"]
+      [:lector "reading kimun/qa.clj:20"]
+      [:lenguaje-de-la-fuente "yaml"]
+      [:origen :observed]],
+     :indices-escritos
+     [["vocab.dcterms/subject" "configuracion-desplegada"]]}],
+   :estado :pendiente,
+   :regla-habla-de [],
+   :sujeto "api-de-pagos",
+   :contexto "qa",
+   :difieren-en
+   ["vocab.dcterms/subject" :fuente :lector :lenguaje-de-la-fuente],
+   :incompatibilidad
+   "a lo más 1 de despliegue/modo-de-autenticacion; vigentes 2",
+   :regla-dicha-en "qa",
+   :regla "qa/ModoUnico",
+   :salidas
+   [:revisar-contextos :corregir :deprecar :declarar-precedencia]}],
+ :retirados []}
+PASA | esperado [["qa" :pendiente]] | obtenido [["qa" :pendiente]]
+
+### 1e. Lo mismo, preguntado como estaba el 2026-12-01 con «vale hasta el 2026-12-02»: el choque estaba
+{:regla "qa/ModoUnico",
+ :choques
+ [{:hechos
+   [{:id "b2db2b87",
+     :dice (despliegue/modo-de-autenticacion "api-de-pagos" "OAuth"),
+     :indices-libres
+     [[:declarado-en "kimun/qa.clj"]
+      [:dicho-en "qa"]
+      [:fuente "README.md"]
+      [:lector "reading kimun/qa.clj:10"]
+      [:lenguaje-de-la-fuente "md"]
+      [:origen :observed]],
+     :indices-escritos
+     [["vocab.prov/invalidatedAtTime" "2026-12-02T12:00:00Z"]]}
+    {:id "9010cb56",
+     :dice (despliegue/modo-de-autenticacion "api-de-pagos" "SAML"),
+     :indices-libres
+     [[:declarado-en "kimun/qa.clj"]
+      [:dicho-en "qa"]
+      [:fuente "config/qa.yaml"]
+      [:lector "reading kimun/qa.clj:20"]
+      [:lenguaje-de-la-fuente "yaml"]
+      [:origen :observed]],
+     :indices-escritos []}],
+   :estado :pendiente,
+   :regla-habla-de [],
+   :sujeto "api-de-pagos",
+   :contexto "qa",
+   :difieren-en
+   ["vocab.prov/invalidatedAtTime"
+    :fuente
+    :lector
+    :lenguaje-de-la-fuente],
+   :incompatibilidad
+   "a lo más 1 de despliegue/modo-de-autenticacion; vigentes 2",
+   :regla-dicha-en "qa",
+   :regla "qa/ModoUnico",
+   :salidas
+   [:revisar-contextos :corregir :deprecar :declarar-precedencia]}],
+ :retirados []}
+PASA | esperado [["qa" :pendiente]] | obtenido [["qa" :pendiente]]
+
+### 1f. Y preguntado hoy: lo del README dejó de valer el 2026-12-02; no hay choque
+{:regla "qa/ModoUnico",
+ :choques [],
+ :retirados
+ [{:id "b2db2b87",
+   :no-vigente
+   {:por :vale-hasta,
+    :hasta "2026-12-02T12:00:00Z",
+    :segun "3779b4fd"}}]}
+PASA | esperado [] | obtenido []
+
+# Ejemplo 2. «No dejamos cosas hardcodeadas»: regla general en `codigo`; en la subparte `codigo.fixtures` hay otra regla
+
+### 2a. La base declara la regla absoluta: lo de cada subparte es una violación, aunque en una haya otra regla
+{:regla "codigo/SinHardcode",
+ :choques
+ [{:hechos
+   [{:id "bbbb0001",
+     :dice (codigo/hardcodea "fixtures/pago.json" "url-del-banco"),
+     :indices-libres
+     [[:dicho-en "codigo.fixtures"]
+      [:fuente "fixtures/pago.json"]
+      [:lector "reading kimun/codigo.clj:12"]
+      [:lenguaje-de-la-fuente "json"]
+      [:origen :observed]],
+     :indices-escritos []}],
+   :estado :violacion,
+   :por {:regla-absoluta "codigo/SinHardcode", :segun "cccc0001"},
+   :regla-habla-de [],
+   :sujeto "fixtures/pago.json",
+   :contexto "codigo.fixtures",
+   :difieren-en [],
+   :otra-regla "codigo.fixtures/DatosDePrueba",
+   :incompatibilidad "a lo más 0 de codigo/hardcodea; vigentes 1",
+   :regla-dicha-en "codigo",
+   :regla "codigo/SinHardcode",
+   :salidas [:corregir :revisar-contextos :deprecar-la-regla]}
+  {:hechos
+   [{:id "bbbb0002",
+     :dice (codigo/hardcodea "pagos/cliente.py" "url-del-banco"),
+     :indices-libres
+     [[:dicho-en "codigo.pagos"]
+      [:fuente "pagos/cliente.py"]
+      [:lector "reading kimun/codigo.clj:12"]
+      [:lenguaje-de-la-fuente "py"]
+      [:origen :observed]],
+     :indices-escritos []}],
+   :estado :violacion,
+   :por {:regla-absoluta "codigo/SinHardcode", :segun "cccc0001"},
+   :regla-habla-de [],
+   :sujeto "pagos/cliente.py",
+   :contexto "codigo.pagos",
+   :difieren-en [],
+   :incompatibilidad "a lo más 0 de codigo/hardcodea; vigentes 1",
+   :regla-dicha-en "codigo",
+   :regla "codigo/SinHardcode",
+   :salidas [:corregir :revisar-contextos :deprecar-la-regla]}],
+ :retirados []}
+PASA | esperado [["codigo.fixtures" :violacion] ["codigo.pagos" :violacion]] | obtenido [["codigo.fixtures" :violacion] ["codigo.pagos" :violacion]]
+
+### 2b. La base declara que admite excepciones: en `codigo.fixtures` rige la otra regla; `codigo.pagos` no tiene otra y sigue en choque
+{:regla "codigo/SinHardcode",
+ :choques
+ [{:hechos
+   [{:id "bbbb0002",
+     :dice (codigo/hardcodea "pagos/cliente.py" "url-del-banco"),
+     :indices-libres
+     [[:dicho-en "codigo.pagos"]
+      [:fuente "pagos/cliente.py"]
+      [:lector "reading kimun/codigo.clj:12"]
+      [:lenguaje-de-la-fuente "py"]
+      [:origen :observed]],
+     :indices-escritos []}],
+   :estado :pendiente,
+   :regla-habla-de [],
+   :sujeto "pagos/cliente.py",
+   :contexto "codigo.pagos",
+   :difieren-en [],
+   :incompatibilidad "a lo más 0 de codigo/hardcodea; vigentes 1",
+   :regla-dicha-en "codigo",
+   :regla "codigo/SinHardcode",
+   :salidas
+   [:revisar-contextos
+    :corregir
+    :deprecar
+    :declarar-precedencia
+    :declarar-la-regla-de-la-subparte]}],
+ :retirados []}
+PASA | esperado [["codigo.pagos" :pendiente]] | obtenido [["codigo.pagos" :pendiente]]
+
+### 2c. La base no declara nada: no se elige; el choque de la subparte queda pendiente y dice qué falta declarar
+{:regla "codigo/SinHardcode",
+ :choques
+ [{:hechos
+   [{:id "bbbb0001",
+     :dice (codigo/hardcodea "fixtures/pago.json" "url-del-banco"),
+     :indices-libres
+     [[:dicho-en "codigo.fixtures"]
+      [:fuente "fixtures/pago.json"]
+      [:lector "reading kimun/codigo.clj:12"]
+      [:lenguaje-de-la-fuente "json"]
+      [:origen :observed]],
+     :indices-escritos []}],
+   :falta
+   "declarar si codigo/SinHardcode es absoluta o admite excepciones",
+   :estado :pendiente,
+   :regla-habla-de [],
+   :sujeto "fixtures/pago.json",
+   :contexto "codigo.fixtures",
+   :difieren-en [],
+   :otra-regla "codigo.fixtures/DatosDePrueba",
+   :incompatibilidad "a lo más 0 de codigo/hardcodea; vigentes 1",
+   :regla-dicha-en "codigo",
+   :regla "codigo/SinHardcode",
+   :salidas
+   [:revisar-contextos
+    :corregir
+    :deprecar
+    :declarar-precedencia
+    :declarar-la-regla-de-la-subparte]}
+  {:hechos
+   [{:id "bbbb0002",
+     :dice (codigo/hardcodea "pagos/cliente.py" "url-del-banco"),
+     :indices-libres
+     [[:dicho-en "codigo.pagos"]
+      [:fuente "pagos/cliente.py"]
+      [:lector "reading kimun/codigo.clj:12"]
+      [:lenguaje-de-la-fuente "py"]
+      [:origen :observed]],
+     :indices-escritos []}],
+   :estado :pendiente,
+   :regla-habla-de [],
+   :sujeto "pagos/cliente.py",
+   :contexto "codigo.pagos",
+   :difieren-en [],
+   :incompatibilidad "a lo más 0 de codigo/hardcodea; vigentes 1",
+   :regla-dicha-en "codigo",
+   :regla "codigo/SinHardcode",
+   :salidas
+   [:revisar-contextos
+    :corregir
+    :deprecar
+    :declarar-precedencia
+    :declarar-la-regla-de-la-subparte]}],
+ :retirados []}
+PASA | esperado [["codigo.fixtures" :pendiente] ["codigo.pagos" :pendiente]] | obtenido [["codigo.fixtures" :pendiente] ["codigo.pagos" :pendiente]]
+
+# Ejemplo 3. «Las fechas se formatean con moment» (regla de `frontend`, dicha el 2025-03-10); el 2026-07-01 un componente usa date-fns
+
+### 3a. Sin índice de vigencia: el componente choca con la regla vieja
+{:regla "frontend/FechasConMoment",
+ :choques
+ [{:hechos
+   [{:id "dddd0002",
+     :dice (frontend/usa "calendario" "date-fns"),
+     :indices-libres
+     [[:dicho-desde "2026-07-01"]
+      [:dicho-en "frontend"]
+      [:fuente "src/Calendario.jsx"]
+      [:lector "reading kimun/frontend.clj:8"]
+      [:lenguaje-de-la-fuente "jsx"]
+      [:origen :observed]],
+     :indices-escritos []}],
+   :estado :pendiente,
+   :regla-habla-de [],
+   :sujeto "calendario",
+   :contexto "frontend",
+   :difieren-en [],
+   :incompatibilidad "a lo más 0 de frontend/usa date-fns; vigentes 1",
+   :regla-dicha-en "frontend",
+   :regla "frontend/FechasConMoment",
+   :salidas
+   [:revisar-contextos :corregir :deprecar :declarar-precedencia]}],
+ :retirados []}
+PASA | esperado [["frontend" :pendiente]] | obtenido [["frontend" :pendiente]]
+
+### 3b. «Vale mientras usemos moment», y moment dejó de usarse el 2026-06-01: la regla ya no rige
+{:regla "frontend/FechasConMoment",
+ :regla-no-vigente
+ {:por :vale-mientras, :ya-no-se-dice "dddd0001", :segun "ffff0002"},
+ :choques []}
+PASA | esperado [:regla-no-vigente] | obtenido [:regla-no-vigente]
+
+### 3c. «Vale hasta el 2026-06-01»: preguntado hoy, la regla ya no rige
+{:regla "frontend/FechasConMoment",
+ :regla-no-vigente
+ {:por :vale-hasta, :hasta "2026-06-01", :segun "ffff0003"},
+ :choques []}
+PASA | esperado [:regla-no-vigente] | obtenido [:regla-no-vigente]
+
+### 3d. La misma base, preguntada como estaba el 2026-05-01: la regla regía y nadie usaba date-fns todavía
+{:regla "frontend/FechasConMoment",
+ :choques [],
+ :retirados
+ [{:id "dddd0002",
+   :no-vigente {:por :todavia-no-dicho, :desde "2026-07-01"}}]}
+PASA | esperado [] | obtenido []
+
+### 3e. «Deprecada», sin fecha: no rige
+{:regla "frontend/FechasConMoment",
+ :regla-no-vigente {:por :deprecado, :segun "ffff0004"},
+ :choques []}
+PASA | esperado [:regla-no-vigente] | obtenido [:regla-no-vigente]
+
+TODOS LOS CASOS PASAN

@@ -1,0 +1,63 @@
+proyecto: DIR/proyecto
+proposiciones: 3398 | en contextos del proyecto: 14 | en vocabularios que kimun trae: 3363 | en contextos kimun.*: 21
+contextos del proyecto: ["despliegue" "produccion" "qa"]
+
+## A. Campos de una proposición
+campos que aparecen en alguna proposición (todas): [:a :also-at :at :b :by :context :how :id :r :source :sources]
+origen (:how), todas: {:calculated 21, :declared 7, :observed 3370} | del proyecto: {:declared 7, :observed 7}
+| campo | en todas ( 3398 ) | en las del proyecto ( 14 ) |
+|---|---|---|
+| :a | 3398 (100.0 %) | 14 (100.0 %) |
+| :also-at | 1 (0.0 %) | 1 (7.1 %) |
+| :at | 3377 (99.4 %) | 14 (100.0 %) |
+| :b | 3398 (100.0 %) | 14 (100.0 %) |
+| :by | 3391 (99.8 %) | 7 (50.0 %) |
+| :context | 3398 (100.0 %) | 14 (100.0 %) |
+| :how | 3398 (100.0 %) | 14 (100.0 %) |
+| :id | 3398 (100.0 %) | 14 (100.0 %) |
+| :r | 3398 (100.0 %) | 14 (100.0 %) |
+| :source | 7 (0.2 %) | 7 (50.0 %) |
+| :sources | 1 (0.0 %) | 1 (7.1 %) |
+
+## B. Quién
+| :by | todas | del proyecto |
+|---|---|---|
+| un autor escrito | 3384 (99.6 %) | 0 (0.0 %) |
+| un lector (reading archivo:línea) | 7 (0.2 %) | 7 (50.0 %) |
+| nadie (nil) | 7 (0.2 %) | 7 (50.0 %) |
+autores escritos distintos: ["DC ffb46b7a" "DCTERMS 13df4010" "Friend of a Friend (FOAF) vocabulary" "SKOS Vocabulary" "The OWL 2 Schema vocabulary (OWL 2) $Date: 2009/11/15 10:54:12 $" "The RDF Concepts Vocabulary (RDF)" "The RDF Schema vocabulary (RDFS)" "W3C Shapes Constraint Language (SHACL) Vocabulary 2017-07-20" "kimun dotted-hierarchy"]
+:how por :by, del proyecto: {[:declared "nadie (nil)"] 7, [:observed "un lector (reading archivo:línea)"] 7}
+
+## C. De dónde
+con archivo y línea de la declaración (:at): 14 (100.0 %)
+leídas de una fuente (:how :observed): 7 | con la fuente nombrada (:source): 7 | con más de una fuente (:sources): 1
+claves de una fuente (:source): [:path]
+con una parte anclada como A o B: 4 | con localizador dentro del archivo (no el archivo entero): 2 | archivos anclados distintos: 3
+claves de una parte anclada: [:locator :path]
+con huella de la parte leída (:fingerprint): 0
+escritas en más de un lugar (:also-at): 1 | claves de una entrada de :also-at: [:by :file :how :line]
+
+## D. Cómo se dice
+campo de la proposición que nombre el lenguaje, el idioma o el canal de la fuente: ninguno (ver la lista de campos de A)
+extensión del archivo de la declaración (:at :file), del proyecto: {"clj" 14}
+extensión de la fuente leída (:source/:sources), del proyecto: {"md" 4, "yaml" 4}
+extensión del archivo de la parte anclada, del proyecto: {"md" 2, "yaml" 2}
+valores literales: 897 | con lengua (:lang): 765 {"en" 765} | del proyecto: 0 con lengua: 0
+
+## E. Cuándo
+campos de fecha en una proposición: ninguno (ver A); :at es {:file :line}: {[] 21, [:file :line] 3377}
+literales con tipo de fecha: {"xsd:date" 115}
+relaciones cuyo nombre habla de vigencia (deprecat, valid, supersed, invalidat, replac, until, hasta, vigen, obsolet, expir, sobreescri), con sus usos: {}
+de esos usos, en contextos del proyecto: 0 {}
+relaciones declaradas (no usos) con esos nombres: ["vocab.dcterms/isReplacedBy" "vocab.dcterms/replaces" "vocab.dcterms/valid" "vocab.owl/deprecated" "vocab.sh/nodeValidator" "vocab.sh/propertyValidator" "vocab.sh/validator"]
+proposiciones que reemplazan a otra (:replaces, propio o en :also-at): 0
+
+## F. Hechos sobre hechos y sobre contextos
+proposiciones cuyo A es otra proposición: 0 | cuyo B es otra proposición: 4 | del proyecto: 4
+relaciones de esas: {"despliegue/dice" 4}
+proposiciones cuyo A o B es un término con el nombre de un contexto con hechos: 0
+
+## G. Lo que se guarda de un contexto
+contextos con hechos: 12 | con ficha en (:contexts db): 8 | claves de una ficha: [:at :by :context :how :iri]
+
+fin
