@@ -1,19 +1,24 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T05:52:26Z'
+  at: '2026-12-28T06:27:59Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - docs/v2/drafts/diseno-grafo-publicado-crab.md
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
 - runs/research/2026-12-28-crab-datomic/medir.clj
+- components/graph-store/test/kimun/graph_store/core_test.cljc
+- components/database/test/kimun/database/core_test.cljc
+- 3ceffa2a
 depends_on: []
 pills: []
 files: []
@@ -21,7 +26,8 @@ pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
-atoms: []
+atoms:
+- atom-una-publicacion-de-la-base-es-una-transaccion-con-la-cabeza-comprobada-adentro
 ---
 
 # Una publicación se escribe en una sola transacción, con la cabeza esperada comprobada adentro, y lo quitado no deja entidades a medias
