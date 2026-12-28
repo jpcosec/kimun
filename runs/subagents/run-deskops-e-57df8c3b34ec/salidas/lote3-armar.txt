@@ -1,0 +1,31 @@
+r1 e399e11 r1: el README y la configuración dicen OAuth en QA
+   backend: database
+   root: /tmp/kimun-agente-nuevo-UV1kpQ/proyecto
+   summary: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+   value: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+r2 1223a84 r2: la configuración de QA pasa a SAML; el README sigue diciendo OAuth
+   backend: database
+   root: /tmp/kimun-agente-nuevo-UV1kpQ/proyecto
+   summary: {:relations 332, :propositions 3398, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+   value: {:relations 332, :propositions 3398, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+r3 450986c r3: el README se corrige: QA usa SAML
+   backend: database
+   root: /tmp/kimun-agente-nuevo-UV1kpQ/proyecto
+   summary: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+   value: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+proyecto: /tmp/kimun-agente-nuevo-UV1kpQ/proyecto
+kimun:    /tmp/kimun-agente-nuevo-UV1kpQ/kimun
+encargo:  /tmp/kimun-agente-nuevo-UV1kpQ/encargo.md
+
+real	3m58.831s
+user	0m0.677s
+sys	0m0.493s
+[rc=0]
+#!/bin/sh
+# kimun sobre el proyecto de ejemplo, desde cualquier directorio (lo escribe armar.sh).
+cd /tmp/kimun-agente-nuevo-UV1kpQ/proyecto || exit 5
+export XDG_CACHE_HOME=/tmp/kimun-agente-nuevo-UV1kpQ/cache
+export KIMUN_POD=/home/jp/proyectos/kimun/pods/treesitter/target/release/pod-kimun-treesitter
+export KIMUN_SEMANTIC_PYTHON=/home/jp/proyectos/kimun/adapters/semantic/.venv/bin/python
+export LC_ALL=C.UTF-8
+exec timeout 900 flock /tmp/kimun-bb.lock /home/jp/bin/memcap 3 sh -c \"\$0\"\ \"\$@\"\;\ rc=\$\?\;\ \"\$0\"\ resident\ stop\ \>/dev/null\ 2\>\&1\;\ exit\ \$rc /home/jp/proyectos/kimun/.worktrees/deskops-e-57df8c3b34ec/bin/kimun "$@"

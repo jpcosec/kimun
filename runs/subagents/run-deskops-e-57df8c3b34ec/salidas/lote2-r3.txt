@@ -1,0 +1,231 @@
+
+$ kimun eval (sdk-catalog) --format edn
+{:ok true, :command "eval", :store nil, :revision nil, :data {:root "/tmp/kimun-agente-nuevo-u4cnYZ/proyecto", :backend :database, :value {:repl [{:form "(def-relation r doc)", :doc "Define a relation with a non-empty docstring."} {:form "(assert-prop r a b)", :doc "Assert a proposition (symbols become terms)."} {:form "(def-type name spec)", :doc "Register a universal type specification."} {:form "(type-of target type-name)", :doc "Bind a node/term to a type and assert an isa proposition."} {:form "(def-plugin name spec)", :doc "Register a governed plugin descriptor."} {:form "(def-command plugin name spec)", :doc "Register a command descriptor under a plugin."} {:form "(def-view name doc spec)", :doc "Declare a view: a spec with exactly one of :focus, :query or :hierarchy."} {:form "(q pattern & inputs)", :doc "Query propositions by {:r :a :b :context :exact} or Datomic [:find ... :where ...]."} {:form "(d-q query & inputs)", :doc "Evaluate a Datomic Datalog query against the kernel DB."} {:form "(d-pull pattern eid)", :doc "Pull attributes of an entity ID or [:entity/id ...] lookup ref."} {:form "(d-schema)", :doc "Return Kimun's canonical Datomic-style schema map."} {:form "(about target [opts])", :doc "Inspect a term or {:proposition id}."} {:form "(about-path path)", :doc "Inspect anchors, files patterns, generated paths, and sources for path."} {:form "(terms)", :doc "List all terms and implicit dotted ancestors."} {:form "(typed [opts])", :doc "List bound typed nodes, filtered by :type or :kind."} {:form "(types)", :doc "List registered universal type definitions."} {:form "(plugins)", :doc "List registered plugin descriptors."} {:form "(commands [plugin])", :doc "List registered command descriptors."} {:form "(relations)", :doc "List registered relations."} {:form "(views)", :doc "List declared views sorted by name."} {:form "(summary)", :doc "Return DB counts summary."} {:form "(do f1 f2 ...)", :doc "Evaluate forms sequentially, threading DB state."} {:form "(help)", :doc "List available REPL forms."}], :sdk [{:name "sdk-catalog", :signature "(sdk-catalog)", :category "meta", :read-only true, :doc "Return structured metadata for all Kernel REPL and SDK S-expression forms.", :example "(sdk-catalog)"} {:name "ref", :signature "(ref s) | (ref m)", :category "refs", :read-only true, :doc "Parse a canonical reference string (term, at:, doc:, files:, generated:, prop:, rel:, view:) into {:kind ...}, or render such a map back to its string.", :example "(ref \"at:src/kimun/kernel/graph/db.cljc#[{:ns \\\"kimun.kernel.graph.db\\\"}]\")"} {:name "list-files", :signature "(list-files) | (list-files pattern)", :category "files", :read-only true, :doc "List project files relative to root (git-tracked + untracked), optionally filtered by glob pattern.", :example "(list-files \"src/**/*.cljc\")"} {:name "grep", :signature "(grep pattern) | (grep pattern {:literal bool :ignore-case bool :glob glob-or-globs :context n :limit n})", :category "files", :rea
+[rc=0]
+
+$ kimun eval (map :name (:functions (first (sdk-catalog)))) --format text
+backend: database
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: []
+[rc=0]
+
+$ kimun declare about --proposition 9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce --format text
+files: []
+levels: 1
+proposition: 9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce
+proposition-record: {:r "despliegue/modo-de-autenticacion", :also-at [{:file "kimun/qa.clj", :line 25, :how :observed, :by "reading kimun/qa.clj:20"}], :sources [{:path "README.md"} {:path "config/qa.yaml"}], :source {:path "README.md"}, :id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :at {:file "kimun/qa.clj", :line 18}, :b {:term "SAML"}, :context "qa", :by "reading kimun/qa.clj:10", :how :observed, :a {:term "api-de-pagos"}}
+results: [{:via :proposition, :proposition {:r "despliegue/dice", :sources [{:path "README.md"}], :source {:path "README.md"}, :id "980be18c9aace24008041d0dc743c637b31a200f876b4b426dae71ef478959a4", :at {:file "kimun/qa.clj", :line 17}, :b {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}, :context "qa", :by "reading kimun/qa.clj:10", :how :observed, :a {:anchor {:path "README.md", :locator [["API de pagos" "QA"] {:type :paragraph, :n 1}]}}}, :side :b, :about "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :other {:anchor {:path "README.md", :locator [["API de pagos" "QA"] {:type :paragraph, :n 1}]}}} {:via :proposition, :proposition {:r "despliegue/dice", :sources [{:path "config/qa.yaml"}], :source {:path "config/qa.yaml"}, :id "1dbe028b8cf899ad1e0810f40a9bdbc3c9389950354f88571d5824937871e94b", :at {:file "kimun/qa.clj", :line 24}, :b {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}, :context "qa", :by "reading kimun/qa.clj:20", :how :observed, :a {:anchor {:path "config/qa.yaml", :locator []}}}, :side :b, :about "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :other {:anchor {:path "config/qa.yaml", :locator []}}}]
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:results 2}
+target-proposition: {:r "despliegue/modo-de-autenticacion", :also-at [{:file "kimun/qa.clj", :line 25, :how :observed, :by "reading kimun/qa.clj:20"}], :sources [{:path "README.md"} {:path "config/qa.yaml"}], :source {:path "README.md"}, :id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :at {:file "kimun/qa.clj", :line 18}, :b {:term "SAML"}, :context "qa", :by "reading kimun/qa.clj:10", :how :observed, :a {:term "api-de-pagos"}}
+[rc=0]
+
+$ kimun eval (certainty "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce") --format text
+backend: database
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:ref "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :state :firm, :supports [{:ref "at:README.md#[[\"API de pagos\" \"QA\"] {:type :paragraph, :n 1}]", :status :resolved} {:ref "at:config/qa.yaml", :status :resolved}]}
+[rc=0]
+
+$ kimun eval (operational-value "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce" {:context "qa"}) --format text
+backend: database
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:value :false, :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}], :shapes ["qa/ModoUnico"], :context "qa"}
+[rc=0]
+
+$ kimun graph node prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce --format text
+in: [{:node "at:README.md#[[\"API de pagos\" \"QA\"] {:type :paragraph, :n 1}]", :relation "despliegue/dice", :context "qa", :at {:file "kimun/qa.clj", :line 17}, :proposition "980be18c9aace24008041d0dc743c637b31a200f876b4b426dae71ef478959a4"} {:node "at:config/qa.yaml", :relation "despliegue/dice", :context "qa", :at {:file "kimun/qa.clj", :line 24}, :proposition "1dbe028b8cf899ad1e0810f40a9bdbc3c9389950354f88571d5824937871e94b"}]
+node: {:id "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :label "9010cb56fe", :kind "proposition", :semantics {:id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}, :types []}
+out: [{:node "api-de-pagos", :relation "vocab.rdf/subject", :context "qa", :at {:file "kimun/qa.clj", :line 18}, :proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"} {:node "despliegue/modo-de-autenticacion", :relation "vocab.rdf/predicate", :context "qa", :at {:file "kimun/qa.clj", :line 18}, :proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"} {:node "SAML", :relation "vocab.rdf/object", :context "qa", :at {:file "kimun/qa.clj", :line 18}, :proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}]
+[rc=0]
+
+$ kimun eval (q {:r "despliegue/modo-de-autenticacion" :context "qa"}) --format text
+backend: database
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: [{:r "despliegue/modo-de-autenticacion", :also-at [{:file "kimun/qa.clj", :line 18, :how :observed, :by "reading kimun/qa.clj:10"}], :sources [{:path "config/qa.yaml"} {:path "README.md"}], :source {:path "config/qa.yaml"}, :id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :at {:file "kimun/qa.clj", :line 25}, :b {:term "SAML"}, :context "qa", :by "reading kimun/qa.clj:20", :how :observed, :a {:term "api-de-pagos"}}]
+[rc=0]
+
+$ kimun declare about --proposition b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add --format text
+files: []
+levels: 1
+proposition: b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add
+proposition-record: nil
+results: []
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:results 0}
+target-proposition: nil
+[rc=0]
+
+$ kimun stores changed --since r2 --format text
+dirty: false
+files: [{:path "README.md", :anchors [{:role :a, :r "despliegue/dice", :proposition "75d1707f75e4e4cfde161e856145368c32b582d3de53432b8d46f55150503fb7", :hash "b73093931b7f5e8d641417672badc9889b23b0aaff5f0bb2ade77a67cf2acd4a", :ref "at:README.md#[[\"API de pagos\" \"Producción\"] {:type :paragraph, :n 1}]", :candidates [], :other {:proposition "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd"}, :other-ref "prop:b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd", :lines [10 11], :opened true, :declared-at {:file "kimun/produccion.clj", :line 16}, :status :anchored, :kind :block, :by "reading kimun/produccion.clj:9", :how :observed, :anchor {:path "README.md", :locator [["API de pagos" "Producción"] {:type :paragraph, :n 1}]}, :before "b73093931b7f5e8d641417672badc9889b23b0aaff5f0bb2ade77a67cf2acd4a"} {:role :a, :r "despliegue/dice", :proposition "980be18c9aace24008041d0dc743c637b31a200f876b4b426dae71ef478959a4", :hash "b1109d45f43be19e60b4459fd06ecabbf500c0a9c25944edcfc5ec1e65a0bb2c", :ref "at:README.md#[[\"API de pagos\" \"QA\"] {:type :paragraph, :n 1}]", :candidates [{:locator {:section [{:title "API de pagos", :n 0} {:title "QA", :n 0}], :type :paragraph, :n 0}, :reason :locator, :lines [6 7]} {:locator {:section [{:title "API de pagos", :n 0} {:title "Producción", :n 0}], :type :paragraph, :n 0}, :reason :hash, :lines [10 11]}], :other {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}, :other-ref "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :lines [6 7], :opened true, :declared-at {:file "kimun/qa.clj", :line 17}, :status :ambiguous, :kind :block, :by "reading kimun/qa.clj:10", :how :observed, :anchor {:path "README.md", :locator [["API de pagos" "QA"] {:type :paragraph, :n 1}]}, :before "b73093931b7f5e8d641417672badc9889b23b0aaff5f0bb2ade77a67cf2acd4a"}]}]
+head: 450986cca69795e3a1d2efea24f24b431ca1da5a
+since: 1223a8489812fcc9e2a8ec51809832b366b48add
+[rc=0]
+
+$ kimun declare anchors --since r2 --format text
+anchors: [{:role :a, :r "despliegue/dice", :proposition "75d1707f75e4e4cfde161e856145368c32b582d3de53432b8d46f55150503fb7", :hash "b73093931b7f5e8d641417672badc9889b23b0aaff5f0bb2ade77a67cf2acd4a", :ref "at:README.md#[[\"API de pagos\" \"Producción\"] {:type :paragraph, :n 1}]", :candidates [], :other {:proposition "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd"}, :other-ref "prop:b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd", :lines [10 11], :opened true, :declared-at {:file "kimun/produccion.clj", :line 16}, :status :anchored, :kind :block, :by "reading kimun/produccion.clj:9", :how :observed, :anchor {:path "README.md", :locator [["API de pagos" "Producción"] {:type :paragraph, :n 1}]}, :before "b73093931b7f5e8d641417672badc9889b23b0aaff5f0bb2ade77a67cf2acd4a"} {:role :a, :r "despliegue/dice", :proposition "08db32343e00965f5f9b29298c69eb93685b8c19db75380b0a00781bae37c593", :ref "at:config/produccion.yaml", :candidates [], :other {:proposition "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd"}, :other-ref "prop:b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd", :opened false, :declared-at {:file "kimun/produccion.clj", :line 23}, :status :anchored, :kind :file, :by "reading kimun/produccion.clj:19", :how :observed, :anchor {:path "config/produccion.yaml", :locator []}} {:role :a, :r "despliegue/dice", :proposition "980be18c9aace24008041d0dc743c637b31a200f876b4b426dae71ef478959a4", :hash "b1109d45f43be19e60b4459fd06ecabbf500c0a9c25944edcfc5ec1e65a0bb2c", :ref "at:README.md#[[\"API de pagos\" \"QA\"] {:type :paragraph, :n 1}]", :candidates [{:locator {:section [{:title "API de pagos", :n 0} {:title "QA", :n 0}], :type :paragraph, :n 0}, :reason :locator, :lines [6 7]} {:locator {:section [{:title "API de pagos", :n 0} {:title "Producción", :n 0}], :type :paragraph, :n 0}, :reason :hash, :lines [10 11]}], :other {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}, :other-ref "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :lines [6 7], :opened true, :declared-at {:file "kimun/qa.clj", :line 17}, :status :ambiguous, :kind :block, :by "reading kimun/qa.clj:10", :how :observed, :anchor {:path "README.md", :locator [["API de pagos" "QA"] {:type :paragraph, :n 1}]}, :before "b73093931b7f5e8d641417672badc9889b23b0aaff5f0bb2ade77a67cf2acd4a"} {:role :a, :r "despliegue/dice", :proposition "1dbe028b8cf899ad1e0810f40a9bdbc3c9389950354f88571d5824937871e94b", :ref "at:config/qa.yaml", :candidates [], :other {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}, :other-ref "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :opened false, :declared-at {:file "kimun/qa.clj", :line 24}, :status :anchored, :kind :file, :by "reading kimun/qa.clj:20", :how :observed, :anchor {:path "config/qa.yaml", :locator []}}]
+files: [{:file "kimun/despliegue.clj", :context "despliegue", :propositions [{:r "vocab.rdf/type", :a {:term "despliegue/Servicio"}, :b {:term "vocab.rdfs/Class"}, :context "despliegue", :at {:file "kimun/despliegue.clj", :line 9}, :id "6a729cf53ffaee8d480e853460a1d9b3bf298f0eab9d77ed693d015cfa21d2ec", :how :declared, :by nil} {:r "vocab.rdf/type", :a {:term "api-de-pagos"}, :b {:term "despliegue/Servicio"}, :context "despliegue", :at {:file "kimun/despliegue.clj", :line 10}, :id "0f96c9843ab8d36475191a6f1a70e272b0fd3cf1f7676b1af6b60ec8816d5bca", :how :declared, :by nil}]} {:file "kimun/produccion.clj", :context "produccion", :propositions []} {:file "kimun/qa.clj", :context "qa", :propositions [{:r "vocab.rdf/type", :a {:term "qa/ModoUnico"}, :b {:term "vocab.sh/NodeShape"}, :context "qa", :at {:file "kimun/qa.clj", :line 28}, :id "0616b12dc4b709a027c6ec8bac5b4c69b067c4d6580e022a09d41ad505ccdb01", :how :declared, :by nil} {:r "vocab.sh/targetClass", :a {:term "qa/ModoUnico"}, :b {:term "despliegue/Servicio"}, :context "qa", :at {:file "kimun/qa.clj", :line 28}, :id "225877a54427e2ece3a15cd7ee045e3d639828535158d14e2fdf3bdf461c8329", :how :declared, :by nil} {:r "vocab.sh/property", :a {:term "qa/ModoUnico"}, :b {:term "_aa8f3612e4faf016ead1"}, :context "qa", :at {:file "kimun/qa.clj", :line 28}, :id "0a4d0ec40a16c189e1ef0294427409d0ac1dfe438080cc7dc6a7b573f8bd184e", :how :declared, :by nil} {:r "vocab.sh/path", :a {:term "_aa8f3612e4faf016ead1"}, :b {:term "despliegue/modo-de-autenticacion"}, :context "qa", :at {:file "kimun/qa.clj", :line 28}, :id "0956e54aec921f1fb3a46b6ef1b662dd2a5fcded6952f783350567d960c21fa9", :how :declared, :by nil} {:r "vocab.sh/maxCount", :a {:term "_aa8f3612e4faf016ead1"}, :b 1, :context "qa", :at {:file "kimun/qa.clj", :line 28}, :id "bbd4f546dc17113544df4c7398c372a9ed0c74fc7d30b0a6811d8e6eeb160bb1", :how :declared, :by nil}]}]
+head: 450986cca69795e3a1d2efea24f24b431ca1da5a
+pointer: nil
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+since: 1223a8489812fcc9e2a8ec51809832b366b48add
+summary: {:files 3, :anchors 4, :opened 2, :by-status {:anchored 3, :ambiguous 1}}
+[rc=0]
+
+$ kimun stores seen --format text
+behind: false
+head: 450986cca69795e3a1d2efea24f24b431ca1da5a
+[rc=0]
+
+$ kimun eval (d-q (quote [:find ?id :where [?p :prop/id ?id] [?p :prop/context "qa"]])) --format text
+backend: database
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: #{["225877a54427e2ece3a15cd7ee045e3d639828535158d14e2fdf3bdf461c8329"] ["0a4d0ec40a16c189e1ef0294427409d0ac1dfe438080cc7dc6a7b573f8bd184e"] ["0956e54aec921f1fb3a46b6ef1b662dd2a5fcded6952f783350567d960c21fa9"] ["bbd4f546dc17113544df4c7398c372a9ed0c74fc7d30b0a6811d8e6eeb160bb1"] ["9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"] ["0616b12dc4b709a027c6ec8bac5b4c69b067c4d6580e022a09d41ad505ccdb01"] ["980be18c9aace24008041d0dc743c637b31a200f876b4b426dae71ef478959a4"] ["1dbe028b8cf899ad1e0810f40a9bdbc3c9389950354f88571d5824937871e94b"]}
+[rc=0]
+
+$ kimun eval (d-q (quote [:find ?p ?a ?v :where [?p :prop/id "b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add"] [?p ?a ?v]])) --format text
+backend: database
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: #{}
+[rc=0]
+
+$ kimun sparql SELECT ?modo WHERE { <api-de-pagos> <despliegue/modo-de-autenticacion> ?modo } --context qa --format text
+form: select
+looked: {:projected-at "2026-12-28T05:36:14.430867010Z", :contexts ["qa"], :triples 83, :engine "pyoxigraph 0.5.13", :lost 1}
+rows: [{:modo "SAML"}]
+vars: ["modo"]
+[rc=0]
+
+$ kimun sparql SELECT ?modo WHERE { <api-de-pagos> <despliegue/modo-de-autenticacion> ?modo } --context produccion --format text
+form: select
+looked: {:projected-at "2026-12-28T05:36:14.756580914Z", :contexts ["produccion"], :triples 37, :engine "pyoxigraph 0.5.13", :lost 1}
+rows: [{:modo "OAuth"}]
+vars: ["modo"]
+[rc=0]
+
+$ kimun sparql SELECT ?modo WHERE { <api-de-pagos> <despliegue/modo-de-autenticacion> ?modo } --format text
+form: select
+looked: {:projected-at "2026-12-28T05:36:15.609254347Z", :contexts ["despliegue" "kimun.hierarchy" "produccion" "qa" "vocab.dc" "vocab.dcterms" "vocab.foaf" "vocab.owl" "vocab.rdf" "vocab.rdfs" "vocab.sh" "vocab.skos"], :triples 34868, :engine "pyoxigraph 0.5.13", :lost 33}
+rows: [{:modo "SAML"} {:modo "OAuth"}]
+vars: ["modo"]
+[rc=0]
+
+$ kimun sparql SELECT ?g ?modo WHERE { GRAPH ?g { <api-de-pagos> <despliegue/modo-de-autenticacion> ?modo } } --format text
+form: select
+looked: {:projected-at "2026-12-28T05:36:16.454374995Z", :contexts ["despliegue" "kimun.hierarchy" "produccion" "qa" "vocab.dc" "vocab.dcterms" "vocab.foaf" "vocab.owl" "vocab.rdf" "vocab.rdfs" "vocab.sh" "vocab.skos"], :triples 34868, :engine "pyoxigraph 0.5.13", :lost 33}
+rows: [{:g {:kind :context, :name "qa"}, :modo "SAML"} {:g {:kind :context, :name "produccion"}, :modo "OAuth"}]
+vars: ["g" "modo"]
+[rc=0]
+
+$ kimun eval (export-rdf {:format :trig :contexts ["qa"]}) --format edn -o /tmp/kz0-out/qa-export.edn
+{:ok true, :command "eval", :store nil, :revision nil, :data {:root "/tmp/kimun-agente-nuevo-u4cnYZ/proyecto", :backend :database, :value {:format :trig, :text "@prefix dcterms: <http://purl.org/dc/terms/> .\n@prefix kimun: <urn:kimun:vocab:> .\n@prefix oa: <http://www.w3.org/ns/oa#> .\n@prefix prov: <http://www.w3.org/ns/prov#> .\n@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\nGRAPH <urn:kimun:context:kimun.provenance> {\n  <urn:kimun:activity:declare:kimun%2Fqa.clj%3A28>\n      rdf:type prov:Activity .\n  <urn:kimun:activity:reading>\n      rdf:type prov:Activity .\n  <urn:kimun:agent:reading%20kimun%2Fqa.clj%3A10>\n      rdf:type prov:Agent ;\n      rdfs:label \"reading kimun/qa.clj:10\" .\n  <urn:kimun:agent:reading%20kimun%2Fqa.clj%3A20>\n      rdf:type prov:Agent ;\n      rdfs:label \"reading kimun/qa.clj:20\" .\n  <urn:kimun:prop:0616b12dc4b709a027c6ec8bac5b4c69b067c4d6580e022a09d41ad505ccdb01>\n      rdf:object sh:NodeShape ;\n      rdf:predicate rdf:type ;\n      rdf:subject <urn:kimun:term:qa%2FModoUnico> ;\n      rdf:type rdf:Statement ;\n      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fqa.clj%3A28> ;\n      kimun:at \"kimun/qa.clj:28\" ;\n      kimun:context <urn:kimun:context:qa> ;\n      kimun:how kimun:declared .\n  <urn:kimun:prop:0956e54aec921f1fb3a46b6ef1b662dd2a5fcded6952f783350567d960c21fa9>\n      rdf:object <urn:kimun:term:despliegue%2Fmodo-de-autenticacion> ;\n      rdf:predicate sh:path ;\n      rdf:subject _:baa8f3612e4faf016ead1 ;\n      rdf:type rdf:Statement ;\n      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fqa.clj%3A28> ;\n      kimun:at \"kimun/qa.clj:28\" ;\n      kimun:context <urn:kimun:context:qa> ;\n      kimun:how kimun:declared .\n  <urn:kimun:prop:0a4d0ec40a16c189e1ef0294427409d0ac1dfe438080cc7dc6a7b573f8bd184e>\n      rdf:object _:baa8f3612e4faf016ead1 ;\n      rdf:predicate sh:property ;\n      rdf:subject <urn:kimun:term:qa%2FModoUnico> ;\n      rdf:type rdf:Statement ;\n      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fqa.clj%3A28> ;\n      kimun:at \"kimun/qa.clj:28\" ;\n      kimun:context <urn:kimun:context:qa> ;\n      kimun:how kimun:declared .\n  <urn:kimun:prop:1dbe028b8cf899ad1e0810f40a9bdbc3c9389950354f88571d5824937871e94b>\n      rdf:object <urn:kimun:prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce> ;\n      rdf:predicate <urn:kimun:term:despliegue%2Fdice> ;\n      rdf:subject <urn:kimun:ref:at%3Aconfig%2Fqa.yaml> ;\n      rdf:type rdf:Statement ;\n      prov:wasAttributedTo <urn:kimun:agent:reading%20kimun%2Fqa.clj%3A20> ;\n      prov:wasGeneratedBy <urn:kimun:activity:reading> ;\n      kimun:at \"kimun/qa.clj:24\" ;\n      kimun:context <urn:kimun:context:qa> ;\n      kimun:how kimun:observed .\n  <urn:kimun:prop:225877a54427e2ece3a15cd7ee045e3d639828535158d14e2fdf3bdf461c8329>\n      rdf:object <urn:kimun:term:despliegue%2FServicio> ;\n      rdf:predicate sh:targetClass ;\n      rdf:subject <urn:kimun:term:qa%2FModoUnico> ;\n      rdf:type rdf:Statement ;\n      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fqa.clj%3A28> ;\n      kimun:at \"kimun/qa.clj:28\" ;\n      kimun:context <urn:kimun:context:qa> ;\n      kimun:how kimun:declared .\n  <urn:kimun:prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce>\n      rdf:object <urn:kimun:term:SAML> ;\n      rdf:predicate <urn:kimun:term:despliegue%2Fmodo-de-autenticacion> ;\n      rdf:subject <urn:kimun:term:api-de-pagos> ;\n      rdf:type rdf:Statement ;\n      prov:wasAttributedTo <urn:kimun:agent:reading%20kimun%2Fqa.clj%3A20> ;\n      prov:wasGeneratedBy <urn:kimun:activity:reading> ;\n      kimun:at \"kimun/qa.clj:25\" ;\n      kimun:context <urn:kimun:context:qa> ;\n      kimun:how kimun:observed .\n  <urn:kimun:prop:980be18c9aace24008041d0dc743c637b31a200f876b4b426dae71ef478959a4>\n      rdf:object <urn:kimun:prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce> ;\n      rdf:predicate <urn:kimun:term:despliegue%2Fdice> ;\n      rdf:subject <urn:kimun:ref:at%3AREADME.md%23%5B%5B%22API%20de%20pagos%22%20%22QA%22%5D%20%7B%3Atype%20%3Aparagraph%2C%20%3An%201%7D%5D> ;\n      rdf:type rdf:Statement ;\n      prov:wasAttributedTo <urn:kimun:agent:reading%20kimun%2Fqa.clj%3A10> ;\n      prov:wasGeneratedBy <urn:kimun:activity:reading> ;\n      kimun:at \"kimun/qa.clj:17\" ;\n      kimun:context <urn:kimun:context:qa> ;\n      kimun:how kimun:observed .\n  <urn:kimun:prop:bbd4f546dc17113544df4c7398c372a9ed0c74fc7d30b0a6811d8e6eeb160bb1>\n      rdf:object \"1\"^^xsd:integer ;\n      rdf:predicate sh:maxCount ;\n      rdf:subject _:baa8f3612e4faf016ead1 ;\n      rdf:type rdf:Statement ;\n      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fqa.clj%3A28> ;\n      kimun:at \"kimun/qa.clj:28\" ;\n      kimun:context <urn:kimun:context:qa> ;\n      kimun:how kimun:declared .\n}\n\nGRAPH <urn:kimun:context:qa> {\n  <urn:kimun:ref:at%3AREADME.md%23%5B%5B%22API%20de%20pagos%22%20%22QA%22%5D%20%7B%3Atype%20%3Aparagraph%2C%20%3An%201%7D%5D>\n      rdf:type oa:SpecificResource ;\n      oa:hasSelector _:ac08351d6d4ebacb2 , _:aceee9d3ca2ebe2c9 ;\n      oa:hasSource <urn:kimun:ref:at%3AREADME.md> ;\n      <urn:kimun:term:despliegue%2Fdice> <urn:kimun:prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce> .\n  <urn:kimun:ref:at%3Aconfig%2Fqa.yaml>\n      <urn:kimun:term:despliegue%2Fdice> <urn:kimun:prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce> .\n  <urn:kimun:term:api-de-pagos>\n      <urn:kimun:term:despliegue%2Fmodo-de-autenticacion> <urn:kimun:term:SAML> .\n  <urn:kimun:term:qa%2FModoUnico>\n      rdf:type sh:NodeShape ;\n      sh:property _:baa8f3612e4faf016ead1 ;\n      sh:targetClass <urn:kimun:term:despliegue%2FServicio> .\n  _:ac08351d6d4ebacb2\n      rdf:type oa:TextQuoteSelector ;\n      oa:exact \"La API usa SAML como modo de autenticación.\\n\" .\n  _:aceee9d3ca2ebe2c9\n      dcterms:conformsTo <http://tools.ietf.org/rfc/rfc5147> ;\n      rdf:type oa:FragmentSelector ;\n      rdf:value \"line=6,7\" .\n  _:baa8f3612e4faf016ead1\n      sh:maxCount \"1\"^^xsd:integer ;\n      sh:path <urn:kimun:term:despliegue%2Fmodo-de-autenticacion> .\n}\n", :triples 90, :lost [{:what :also-at, :id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :reason "1 repeated position(s) with their own :how/:by; only the first :how/:by/:at is projected"}]}, :summary {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}}, :warnings []}
+[rc=0]
+
+$ kimun eval (export-rdf {:format :turtle :contexts ["qa"]}) --format text
+backend: database
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:format :turtle, :text "@prefix dcterms: <http://purl.org/dc/terms/> .\n@prefix kimun: <urn:kimun:vocab:> .\n@prefix oa: <http://www.w3.org/ns/oa#> .\n@prefix prov: <http://www.w3.org/ns/prov#> .\n@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\n<urn:kimun:activity:declare:kimun%2Fqa.clj%3A28>\n    rdf:type prov:Activity .\n<urn:kimun:activity:reading>\n    rdf:type prov:Activity .\n<urn:kimun:agent:reading%20kimun%2Fqa.clj%3A10>\n    rdf:type prov:Agent ;\n    rdfs:label \"reading kimun/qa.clj:10\" .\n<urn:kimun:agent:reading%20kimun%2Fqa.clj%3A20>\n    rdf:type prov:Agent ;\n    rdfs:label \"reading kimun/qa.clj:20\" .\n<urn:kimun:prop:0616b12dc4b709a027c6ec8bac5b4c69b067c4d6580e022a09d41ad505ccdb01>\n    rdf:object sh:NodeShape ;\n    rdf:predicate rdf:type ;\n    rdf:subject <urn:kimun:term:qa%2FModoUnico> ;\n    rdf:type rdf:Statement ;\n    prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fqa.clj%3A28> ;\n    kimun:at \"kimun/qa.clj:28\" ;\n    kimun:context <urn:kimun:context:qa> ;\n    kimun:how kimun:declared .\n<urn:kimun:prop:0956e54aec921f1fb3a46b6ef1b662dd2a5fcded6952f783350567d960c21fa9>\n    rdf:object <urn:kimun:term:despliegue%2Fmodo-de-autenticacion> ;\n    rdf:predicate sh:path ;\n    rdf:subject _:baa8f3612e4faf016ead1 ;\n    rdf:type rdf:Statement ;\n    prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fqa.clj%3A28> ;\n    kimun:at \"kimun/qa.clj:28\" ;\n    kimun:context <urn:kimun:context:qa> ;\n    kimun:how kimun:declared .\n<urn:kimun:prop:0a4d0ec40a16c189e1ef0294427409d0ac1dfe438080cc7dc6a7b573f8bd184e>\n    rdf:object _:baa8f3612e4faf016ead1 ;\n    rdf:predicate sh:property ;\n    rdf:subject <urn:kimun:term:qa%2FModoUnico> ;\n    rdf:type rdf:Statement ;\n    prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fqa.clj%3A28> ;\n    kimun:at \"kimun/qa.clj:28\" ;\n    kimun:context <urn:kimun:context:qa> ;\n    kimun:how kimun:declared .\n<urn:kimun:prop:1dbe028b8cf899ad1e0810f40a9bdbc3c9389950354f88571d5824937871e94b>\n    rdf:object <urn:kimun:prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce> ;\n    rdf:predicate <urn:kimun:term:despliegue%2Fdice> ;\n    rdf:subject <urn:kimun:ref:at%3Aconfig%2Fqa.yaml> ;\n    rdf:type rdf:Statement ;\n    prov:wasAttributedTo <urn:kimun:agent:reading%20kimun%2Fqa.clj%3A20> ;\n    prov:wasGeneratedBy <urn:kimun:activity:reading> ;\n    kimun:at \"kimun/qa.clj:24\" ;\n    kimun:context <urn:kimun:context:qa> ;\n    kimun:how kimun:observed .\n<urn:kimun:prop:225877a54427e2ece3a15cd7ee045e3d639828535158d14e2fdf3bdf461c8329>\n    rdf:object <urn:kimun:term:despliegue%2FServicio> ;\n    rdf:predicate sh:targetClass ;\n    rdf:subject <urn:kimun:term:qa%2FModoUnico> ;\n    rdf:type rdf:Statement ;\n    prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fqa.clj%3A28> ;\n    kimun:at \"kimun/qa.clj:28\" ;\n    kimun:context <urn:kimun:context:qa> ;\n    kimun:how kimun:declared .\n<urn:kimun:prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce>\n    rdf:object <urn:kimun:term:SAML> ;\n    rdf:predicate <urn:kimun:term:despliegue%2Fmodo-de-autenticacion> ;\n    rdf:subject <urn:kimun:term:api-de-pagos> ;\n    rdf:type rdf:Statement ;\n    prov:wasAttributedTo <urn:kimun:agent:reading%20kimun%2Fqa.clj%3A20> ;\n    prov:wasGeneratedBy <urn:kimun:activity:reading> ;\n    kimun:at \"kimun/qa.clj:25\" ;\n    kimun:context <urn:kimun:context:qa> ;\n    kimun:how kimun:observed .\n<urn:kimun:prop:980be18c9aace24008041d0dc743c637b31a200f876b4b426dae71ef478959a4>\n    rdf:object <urn:kimun:prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce> ;\n    rdf:predicate <urn:kimun:term:despliegue%2Fdice> ;\n    rdf:subject <urn:kimun:ref:at%3AREADME.md%23%5B%5B%22API%20de%20pagos%22%20%22QA%22%5D%20%7B%3Atype%20%3Aparagraph%2C%20%3An%201%7D%5D> ;\n    rdf:type rdf:Statement ;\n    prov:wasAttributedTo <urn:kimun:agent:reading%20kimun%2Fqa.clj%3A10> ;\n    prov:wasGeneratedBy <urn:kimun:activity:reading> ;\n    kimun:at \"kimun/qa.clj:17\" ;\n    kimun:context <urn:kimun:context:qa> ;\n    kimun:how kimun:observed .\n<urn:kimun:prop:bbd4f546dc17113544df4c7398c372a9ed0c74fc7d30b0a6811d8e6eeb160bb1>\n    rdf:object \"1\"^^xsd:integer ;\n    rdf:predicate sh:maxCount ;\n    rdf:subject _:baa8f3612e4faf016ead1 ;\n    rdf:type rdf:Statement ;\n    prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fqa.clj%3A28> ;\n    kimun:at \"kimun/qa.clj:28\" ;\n    kimun:context <urn:kimun:context:qa> ;\n    kimun:how kimun:declared .\n<urn:kimun:ref:at%3AREADME.md%23%5B%5B%22API%20de%20pagos%22%20%22QA%22%5D%20%7B%3Atype%20%3Aparagraph%2C%20%3An%201%7D%5D>\n    rdf:type oa:SpecificResource ;\n    oa:hasSelector _:ac08351d6d4ebacb2 , _:aceee9d3ca2ebe2c9 ;\n    oa:hasSource <urn:kimun:ref:at%3AREADME.md> ;\n    <urn:kimun:term:despliegue%2Fdice> <urn:kimun:prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce> .\n<urn:kimun:ref:at%3Aconfig%2Fqa.yaml>\n    <urn:kimun:term:despliegue%2Fdice> <urn:kimun:prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce> .\n<urn:kimun:term:api-de-pagos>\n    <urn:kimun:term:despliegue%2Fmodo-de-autenticacion> <urn:kimun:term:SAML> .\n<urn:kimun:term:qa%2FModoUnico>\n    rdf:type sh:NodeShape ;\n    sh:property _:baa8f3612e4faf016ead1 ;\n    sh:targetClass <urn:kimun:term:despliegue%2FServicio> .\n_:ac08351d6d4ebacb2\n    rdf:type oa:TextQuoteSelector ;\n    oa:exact \"La API usa SAML como modo de autenticación.\\n\" .\n_:aceee9d3ca2ebe2c9\n    dcterms:conformsTo <http://tools.ietf.org/rfc/rfc5147> ;\n    rdf:type oa:FragmentSelector ;\n    rdf:value \"line=6,7\" .\n_:baa8f3612e4faf016ead1\n    sh:maxCount \"1\"^^xsd:integer ;\n    sh:path <urn:kimun:term:despliegue%2Fmodo-de-autenticacion> .\n", :triples 90, :lost [{:what :also-at, :id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :reason "1 repeated position(s) with their own :how/:by; only the first :how/:by/:at is projected"} {:what :context-separation, :id nil, :reason "turtle no tiene grafos con nombre; usar TriG"}]}
+[rc=0]
+
+$ kimun eval (export-rdf-check {:format :trig :contexts ["qa"]}) --format text
+backend: database
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:isomorphic true, :triples 90, :only-turtle [], :only-reference [], :lost [{:what :also-at, :id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :reason "1 repeated position(s) with their own :how/:by; only the first :how/:by/:at is projected"}]}
+[rc=0]
+
+$ kimun help --format text
+kimun — content-addressed knowledge store (SLDB v2)
+
+usage: kimun <group> <command> [options]
+       kimun '<s-expr>' | eval '<s-expr>' | repl
+       kimun --version | --help
+       options anywhere: --format json|edn|text [--debug] · -o/--output FILE (write the result instead of printing) · -f/--file FILE (read the input/query from a file)
+
+getting started (there is no init: a project is its kimun/*.clj files):
+  start   in an existing project, with nothing written yet: `kimun grep PATTERN` and `kimun declare members 'docs/**/*.md'`;
+          then write kimun/NAME.clj with a (reading …) and run `kimun declare read` (README, «A project that already exists»)
+
+kernel & plugins:
+  eval [EXPR | -f FILE | --stdin] [--memory|--engine ENGINE] [--read-only] [--no-reading] [--tolerant]   evaluate Clojure / Datalog / SDK S-expressions over kernel DB; a bare '(...)' is eval
+  repl [--memory|--engine ENGINE]   stateful interactive Clojure S-expression REPL on stdin/stdout
+  plugins [list | show NAME]    list or inspect active baseline and project-governed plugins (`kimun/plugins/*.clj`)
+  types list | check [FILE…] | compact [PATH…] [--cluster] [--min-run N]  universal typing & AST compaction
+  pkg check [--ring N] | list [--ring N] | new --ring <1|2|3|4> <id> [--dir DIR] [--prefix P] [--iri I] [--quarantine --retire-when C] [--overwrite]   validate pkg.edn manifests, list in ring order, or scaffold per-ring package
+  pkg init <name> [--kind clj|ui] [--dir DIR] [--no-lean]   generate a complete governed plugin repository (packages/, kimun.lock.edn, formal/lean, CI, hook, AGENTS.md)
+             pkg init --kind clj|ui [--dir DIR] [--no-lean] [--lean] · pkg init --overwrite --quarantine --retire-when CRITERIA   refuse to overwrite, run the Lean proofs, mark generated, or set the retirement condition
+  doctor [--strict] [--full] [--only expected|repairable|error]   unified project diagnostics classifying findings into expected, repairable, or error, one per cause (--full: one per case)
+  vocab compile SOURCE --prefix P [--iri I] [--out F] | check [PREFIX]   compile a Turtle / RDF-XML vocabulary to a deterministic vocab.<P> context, or check sources and round trip
+             --author NAME --url URL --rdf-format turtle|xml   who the compiled vocabulary is attributed to, its source URL and its input format
+  sparql QUERY | -f|--file FILE [--context C] [--limit N]   read-only SPARQL query (SELECT/ASK/CONSTRUCT/DESCRIBE) over TriG projection
+             sparql 'SELECT ?a ?r ?b WHERE { ?a ?r ?b } LIMIT 5'   a name an answer shows goes between <>: { ?a <context/relation> <Term> }
+  view export --view NAME|EDN --notation ID [--out FILE]   specIR spec YAML of a view (statechart, uml-class, component, activity); FILE stays under the project root
+  graph data [--relation R] [--kind K] [--limit N]   the propositions as a node/link graph (the same `/api/graph` serves)
+  graph cycles [--relation R] [--limit N]   the cycles of the relations
+  graph node ID               one node with what leaves and reaches it
+  graph edges-from NODE       the propositions whose subject is NODE
+  graph edges-to NODE         the propositions whose object is NODE
+  graph neighbors NODE [--relation R]   the nodes joined to NODE
+  graph descendants NODE --relation R   the transitive closure of a relation from NODE
+  graph parent NODE --relation R   the nodes that reach NODE in one step over R
+  graph roots --relation R    the tops of R (nodes that reach another one and that nobody reaches)
+  graph find TEXT [--kind K] [--limit N]   the nodes whose ID or label holds TEXT, case insensitive, best match first
+  search QUERY… [--k N] [--class C] [--ranker bm25|embedding|hybrid]   ranked search over the graph's terms: [{:id :title :score :tags :ranker}]; hybrid (BM25 + embeddings) by default when the optional adapter is active (bb embeddings-env), else bm25; --class keeps terms that are, descend from, or are instances of C
+  search --eval FILE [--k N] [--class C]   evaluate the search against a YAML question set: {n hit-at-1 hit-at-k mrr tag-hit-at-k}
+  related A                   what A is joined to; symbols resolve to graph terms (exact name, else declared title/label; ambiguous exit 2, missing exit 1 with suggestions)
+  rel A B                     how A and B are related
+  common A B                  what A and B have in common
+  check A [--context C]       facts about A with their operational value (SHACL, against the shapes of context C)
+  next A [--advance [--event E]]   A's state in its SCXML machine and the events it accepts; --advance takes the transition (revertible with history revert)
+  anchors                     retired: answers cli/usage naming `declare anchors`
+  anchor add                  retired: answers cli/usage naming `declare add`
+  derive                      retired: answers cli/usage naming its replacement (generated)
+  graph path FROM TO [--relation R] [--directed]   shortest path
+  graph order [--relation R]  dependency layers
+  graph components [--relation R]   components and isolated nodes
+  graph similar ID [--relation R] [--limit N]   nodes sharing targets
+  graph export [-o FILE] [--relation R]   the whole graph as the portable node-link map (nodes/links: what a graph UI consumes), or write it under the project root
+  models list [--counts] | show NAME | check [NAME]   the (def-projection …) models the project declares (--counts adds how many documents each links and reads), the rules of one, or whether the documents they link round-trip
+  models add-field NAME TERM --key K --placement frontmatter|title|section [--title T]   make a projection read a field its shape already declares
+  models remove-field NAME TERM   stop a projection from reading a field (its shape keeps the property), rolled back if no one would read a required one
+
+groups:
+  stores health [--full]      verdict: ok | degraded (run: …) | needs-human (inspect: …); opens only what git says changed since the pointer
+  stores sense [--once] [--full]   one read-only observation: structured signals; opens only what git says changed since the pointer (--full: every document)
+  stores changed [--since COMMIT]   what git says changed since COMMIT (default: the pointer) and the state of the marks in those files; read-only
+  stores seen [--set COMMIT]   the pointer "looked up to this commit" (seen.edn): read it, or move it (COMMIT; HEAD is one); writes only seen.edn
+  stores heartbeat [--interval SECONDS] [--beats N] [--full]   repeat that observation; NDJSON stream on stdout, writes nothing
+  include check [--staged] · gitignore [--write] · hook --install|--uninstall
+                              what this repo versions in git, from kimun.include.edn
+  extract [MODEL] --input DOC.md [-o|--output FILE]   typed payload of a document (no store needed)
+  render [MODEL] --data PAYLOAD.json|yaml [-o|--output FILE]   Markdown of a payload
+  validate [MODEL] --input DOC.md | --data FILE [--mode render-validity|strict-roundtrip]
+                              MODEL (or --model): X.edn | def-projection NAME in kimun/
+  fields get DOC PATH · fields set|create|update DOC PATH VALUE
+                              read or write one field of a linked projection document
+  history list [--group G] [--actor A] [--path P] [--since ISO] · history show ID
+                              the provenance activities every write records (refs/kimun/activities)
+  history revert ID | --group G [--actor A] [--reason R]
+                              revert activities LIFO; a conflict writes nothing
+  edit FILE --edits EDN|-f FILE --expected-hash H [--actor A] [--reason R] [--group G]
+                              apply [{:old s :new s}] replacements to FILE atomically (hash-checked; an activity, revertable)
+  declare read [FILE…] [--declared-only]   evaluate declaration files (Clojure; none: the *.clj under kimun/) as one project and show their propositions, and the ones their (reading …) readers read from the project
+… [recortado: 12382 bytes]
+
+$ git status --short
+[fin]
+
+$ (desde /tmp) kimun --store DIR/proyecto declare about --path README.md
+files: []
+path: README.md
+results: []
+root: /tmp
+summary: {:results 0}
+[rc=0]

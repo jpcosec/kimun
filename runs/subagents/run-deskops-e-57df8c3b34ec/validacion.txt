@@ -1,0 +1,13 @@
+$ test -f docs/v2/tests/agente-nuevo/preguntas.md
+[rc=0]
+$ test -f docs/v2/tests/agente-nuevo/encargo.md
+[rc=0]
+$ timeout 900 flock /tmp/kimun-bb.lock env KIMUN_POD=… ~/bin/memcap 3 bb lint   (2026-12-28, antes del último ajuste de texto; se repite abajo)
+code ok: 386 files, 32 packages
+versions ok: every manifest matches versions.edn
+[rc=0]
+
+$ bb lint (final, con todos los archivos de la entrega)
+code ok: 386 files, 32 packages
+versions ok: every manifest matches versions.edn
+[rc=0]

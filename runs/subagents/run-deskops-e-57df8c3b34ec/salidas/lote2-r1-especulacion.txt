@@ -1,0 +1,95 @@
+
+$ kimun eval (what-if (quote (despliegue/modo-de-autenticacion api-de-pagos SAML))) --format text
+✗ session/eval: Unable to resolve symbol: what-if
+  column: 1
+  line: 1
+[rc=3]
+
+$ kimun eval --memory (do (assert-prop despliegue/modo-de-autenticacion api-de-pagos SAML) (validate-shapes)) --format text
+backend: memory
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:relations 332, :propositions 3398, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:engine "pyshacl 0.40.2", :conforms false, :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]}
+[rc=0]
+
+$ kimun eval --memory (do (assert-prop "despliegue/modo-de-autenticacion" api-de-pagos SAML) (q {:r "despliegue/modo-de-autenticacion"})) --format text
+backend: memory
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:relations 332, :propositions 3398, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: [{:r "despliegue/modo-de-autenticacion", :also-at [{:file "kimun/produccion.clj", :line 24, :how :observed, :by "reading kimun/produccion.clj:19"}], :sources [{:path "README.md"} {:path "config/produccion.yaml"}], :source {:path "README.md"}, :id "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd", :at {:file "kimun/produccion.clj", :line 17}, :b {:term "OAuth"}, :context "produccion", :by "reading kimun/produccion.clj:9", :how :observed, :a {:term "api-de-pagos"}} {:r "despliegue/modo-de-autenticacion", :also-at [{:file "kimun/qa.clj", :line 25, :how :observed, :by "reading kimun/qa.clj:20"}], :sources [{:path "README.md"} {:path "config/qa.yaml"}], :source {:path "README.md"}, :id "b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add", :at {:file "kimun/qa.clj", :line 18}, :b {:term "OAuth"}, :context "qa", :by "reading kimun/qa.clj:10", :how :observed, :a {:term "api-de-pagos"}} {:r "despliegue/modo-de-autenticacion", :a {:term "api-de-pagos"}, :b {:term "SAML"}, :context "kimun.session", :at nil, :id "116b070a045834809e792eb900841a310c8c5d0a26891608cb5703b71f88ebe6", :how :declared, :by nil}]
+[rc=0]
+
+$ kimun eval --memory --read-only (do (assert-prop "despliegue/modo-de-autenticacion" api-de-pagos SAML) (validate-shapes)) --format text
+✗ eval/read-only: expression attempted to mutate the DB in --read-only mode
+[rc=3]
+
+$ kimun eval (q {:r "despliegue/modo-de-autenticacion" :context "qa"}) --format text
+backend: database
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: [{:r "despliegue/modo-de-autenticacion", :also-at [{:file "kimun/qa.clj", :line 25, :how :observed, :by "reading kimun/qa.clj:20"}], :sources [{:path "README.md"} {:path "config/qa.yaml"}], :source {:path "README.md"}, :id "b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add", :at {:file "kimun/qa.clj", :line 18}, :b {:term "OAuth"}, :context "qa", :by "reading kimun/qa.clj:10", :how :observed, :a {:term "api-de-pagos"}}]
+[rc=0]
+
+$ kimun eval (validate-shapes) --format text
+backend: database
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:engine "pyshacl 0.40.2", :conforms true, :results []}
+[rc=0]
+
+$ git status --short
+[fin]
+
+$ kimun declare add --to kimun/qa.clj (modo-de-autenticacion api-de-pagos SAML) --format text
+activity: {:id "38815e76-a54a-4d15-80d4-7741c1f727e1", :actor "Juan Pablo Ruiz", :op :declare-add!, :at "2026-12-28T05:36:07.195632092Z", :entries [{:path "kimun/qa.clj", :before {:sha256 "75e75e4f0cc2d583d661a382d51d861a81a21d75e48c41f0d29d3940f1be3820", :git-blob "c8faa3c97b52fe05df983bf247450b4d3eb3888c"}, :after {:sha256 "4550b566fcf2c11bc4e359d27ca90787a6b2a9d371c2069096d832a15d7b873f", :git-blob "2b665437a40241b8ff34ce580adc7a74da79e43a"}, :created-dirs []}]}
+added: true
+by: Juan Pablo Ruiz
+declarations: []
+file: kimun/qa.clj
+propositions: [{:r "despliegue/modo-de-autenticacion", :a {:term "api-de-pagos"}, :b {:term "SAML"}, :context "qa", :at {:file "kimun/qa.clj", :line 31}, :id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :how :declared, :by "Juan Pablo Ruiz"}]
+relations: []
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+[rc=0]
+
+$ git status --short
+ M kimun/qa.clj
+[fin]
+
+$ kimun eval (validate-shapes) --format text
+backend: database
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:relations 332, :propositions 3398, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:engine "pyshacl 0.40.2", :conforms false, :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]}
+[rc=0]
+$ git checkout -- kimun/qa.clj
+
+$ git status --short
+[fin]
+
+$ kimun declare add --to kimun/produccion.clj (modo-de-autenticacion api-de-pagos SAML) --format text
+activity: {:id "0d1c4569-6da4-40b2-8469-352091211280", :actor "Juan Pablo Ruiz", :op :declare-add!, :at "2026-12-28T05:36:08.685541194Z", :entries [{:path "kimun/produccion.clj", :before {:sha256 "c323b3bd1cf41e22d0490ac941b4c81801ae2b77b58a9b08c779a969c048835b", :git-blob "d196f3d71472a300fe4d52a85317131bbcb2c2e6"}, :after {:sha256 "dd46d997c58f4538e73ad3d2d31fb250c5b21a8b1bab680e07fc1fd8becf720c", :git-blob "f9a7f38306cc15bec354c91b43fa134e4dc342c0"}, :created-dirs []}]}
+added: true
+by: Juan Pablo Ruiz
+declarations: []
+file: kimun/produccion.clj
+propositions: [{:r "despliegue/modo-de-autenticacion", :a {:term "api-de-pagos"}, :b {:term "SAML"}, :context "produccion", :at {:file "kimun/produccion.clj", :line 25}, :id "8a9a8cd1a8654e462bff796b1ba0a1df21822d2fcb5824c5abe8de5447a8e4a3", :how :declared, :by "Juan Pablo Ruiz"}]
+relations: []
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+[rc=0]
+
+$ kimun eval (validate-shapes) --format text
+backend: database
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+summary: {:relations 332, :propositions 3398, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:engine "pyshacl 0.40.2", :conforms false, :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]}
+[rc=0]
+$ git checkout -- kimun/produccion.clj
+
+$ git status --short
+[fin]
+
+$ kimun history list --format text
+activities: [{:id "38815e76-a54a-4d15-80d4-7741c1f727e1", :actor "Juan Pablo Ruiz", :op :declare-add!, :at "2026-12-28T05:36:07.195632092Z", :entries [{:path "kimun/qa.clj", :before {:sha256 "75e75e4f0cc2d583d661a382d51d861a81a21d75e48c41f0d29d3940f1be3820", :git-blob "c8faa3c97b52fe05df983bf247450b4d3eb3888c"}, :after {:sha256 "4550b566fcf2c11bc4e359d27ca90787a6b2a9d371c2069096d832a15d7b873f", :git-blob "2b665437a40241b8ff34ce580adc7a74da79e43a"}, :created-dirs []}]} {:id "0d1c4569-6da4-40b2-8469-352091211280", :actor "Juan Pablo Ruiz", :op :declare-add!, :at "2026-12-28T05:36:08.685541194Z", :entries [{:path "kimun/produccion.clj", :before {:sha256 "c323b3bd1cf41e22d0490ac941b4c81801ae2b77b58a9b08c779a969c048835b", :git-blob "d196f3d71472a300fe4d52a85317131bbcb2c2e6"}, :after {:sha256 "dd46d997c58f4538e73ad3d2d31fb250c5b21a8b1bab680e07fc1fd8becf720c", :git-blob "f9a7f38306cc15bec354c91b43fa134e4dc342c0"}, :created-dirs []}]}]
+count: 2
+root: /tmp/kimun-agente-nuevo-u4cnYZ/proyecto
+[rc=0]

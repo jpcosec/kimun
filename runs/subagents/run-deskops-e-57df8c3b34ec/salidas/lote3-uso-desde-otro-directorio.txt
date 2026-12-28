@@ -1,0 +1,52 @@
+
+$ (cwd /tmp) DIR/kimun declare about --path README.md --format text
+files: []
+path: README.md
+results: [{:via :anchor, :proposition {:r "despliegue/dice", :sources [{:path "README.md"}], :source {:path "README.md"}, :id "75d1707f75e4e4cfde161e856145368c32b582d3de53432b8d46f55150503fb7", :at {:file "kimun/produccion.clj", :line 16}, :b {:proposition "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd"}, :context "produccion", :by "reading kimun/produccion.clj:9", :how :observed, :a {:anchor {:path "README.md", :locator [["API de pagos" "Producción"] {:type :paragraph, :n 1}]}}}, :side :a, :locator [["API de pagos" "Producción"] {:type :paragraph, :n 1}], :other {:proposition "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd"}} {:via :anchor, :proposition {:r "despliegue/dice", :sources [{:path "README.md"}], :source {:path "README.md"}, :id "980be18c9aace24008041d0dc743c637b31a200f876b4b426dae71ef478959a4", :at {:file "kimun/qa.clj", :line 17}, :b {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}, :context "qa", :by "reading kimun/qa.clj:10", :how :observed, :a {:anchor {:path "README.md", :locator [["API de pagos" "QA"] {:type :paragraph, :n 1}]}}}, :side :a, :locator [["API de pagos" "QA"] {:type :paragraph, :n 1}], :other {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}} {:via :source, :proposition {:r "despliegue/modo-de-autenticacion", :also-at [{:file "kimun/produccion.clj", :line 24, :how :observed, :by "reading kimun/produccion.clj:19"}], :sources [{:path "README.md"} {:path "config/produccion.yaml"}], :source {:path "README.md"}, :id "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd", :at {:file "kimun/produccion.clj", :line 17}, :b {:term "OAuth"}, :context "produccion", :by "reading kimun/produccion.clj:9", :how :observed, :a {:term "api-de-pagos"}}} {:via :source, :proposition {:r "despliegue/modo-de-autenticacion", :also-at [{:file "kimun/qa.clj", :line 25, :how :observed, :by "reading kimun/qa.clj:20"}], :sources [{:path "README.md"} {:path "config/qa.yaml"}], :source {:path "README.md"}, :id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :at {:file "kimun/qa.clj", :line 18}, :b {:term "SAML"}, :context "qa", :by "reading kimun/qa.clj:10", :how :observed, :a {:term "api-de-pagos"}}}]
+root: /tmp/kimun-agente-nuevo-UV1kpQ/proyecto
+summary: {:results 4}
+[rc=0]
+
+$ (cwd /tmp) DIR/kimun eval (validate-shapes) --format text
+backend: database
+root: /tmp/kimun-agente-nuevo-UV1kpQ/proyecto
+summary: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:engine "pyshacl 0.40.2", :conforms false, :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]}
+[rc=0]
+
+$ (cwd /tmp) DIR/kimun sparql SELECT ?g ?modo WHERE { GRAPH ?g { <api-de-pagos> <despliegue/modo-de-autenticacion> ?modo } } --format text
+form: select
+looked: {:projected-at "2026-12-28T05:42:31.037085908Z", :contexts ["despliegue" "kimun.hierarchy" "produccion" "qa" "vocab.dc" "vocab.dcterms" "vocab.foaf" "vocab.owl" "vocab.rdf" "vocab.rdfs" "vocab.sh" "vocab.skos"], :triples 34868, :engine "pyoxigraph 0.5.13", :lost 33}
+rows: [{:g {:kind :context, :name "qa"}, :modo "SAML"} {:g {:kind :context, :name "produccion"}, :modo "OAuth"}]
+vars: ["g" "modo"]
+[rc=0]
+
+$ (cwd /tmp) DIR/kimun eval --memory (do (assert-prop "despliegue/modo-de-autenticacion" api-de-pagos OAuth) (validate-shapes)) --format text
+backend: memory
+root: /tmp/kimun-agente-nuevo-UV1kpQ/proyecto
+summary: {:relations 332, :propositions 3398, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:engine "pyshacl 0.40.2", :conforms false, :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]}
+[rc=0]
+
+$ (cwd /tmp) DIR/kimun resident status --format text
+root: /tmp/kimun-agente-nuevo-UV1kpQ/proyecto
+running: false
+socket: /run/user/1000/kimun-resident/3893d8cdd7a30d78/s
+[rc=0]
+
+$ git status --short; git log
+450986c  (HEAD -> main, tag: r3) r3: el README se corrige: QA usa SAML
+1223a84  (tag: r2) r2: la configuración de QA pasa a SAML; el README sigue diciendo OAuth
+e399e11  (tag: r1) r1: el README y la configuración dicen OAuth en QA
+
+$ armar.sh --avanzar DIR
+armar.sh: /tmp/kimun-agente-nuevo-UV1kpQ ya está en r3
+[rc=1]
+
+$ sin KIMUN_SEMANTIC_PYTHON: eval (validate-shapes)
+✗ semantic/unavailable: the semantic adapter has no interpreter at /home/jp/proyectos/kimun/.worktrees/deskops-e-57df8c3b34ec/adapters/semantic/.venv/bin/python; create it with `bb semantic-env` in a checkout, or point KIMUN_SEMANTIC_PYTHON at a Python with the packages of /home/jp/proyectos/kimun/.worktrees/deskops-e-57df8c3b34ec/adapters/semantic/requirements.txt
+  adapter: /home/jp/proyectos/kimun/.worktrees/deskops-e-57df8c3b34ec/adapters/semantic
+  create: bb semantic-env
+  missing: interpreter
+  python: /home/jp/proyectos/kimun/.worktrees/deskops-e-57df8c3b34ec/adapters/semantic/.venv/bin/python
+[rc=0]
