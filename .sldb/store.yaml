@@ -306,7 +306,6 @@ include:
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261228-023917-suggestion-hace-falta-el-rbol-merkle-con-git-datomic-y-huellas-por-pedazo.md
-  - desk/inbox/20261228-024209-suggestion-tarea-investigativa-medir-si-hace-falta-el-merkle-tree.md
 graph_backend: networkx
 policy: {}
 project_graph:

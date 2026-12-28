@@ -1,29 +1,44 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T05:42:40Z'
+  at: '2026-12-28T05:43:26Z'
   authority: generated
   via: create_document
-# unclear | suggestion | alert
-kind: suggestion
-# e.g., other_repo
-sender_project: kimun
-# e.g., target_repo
-target_project: kimun
-# ISO 8601 timestamp
-created_at: '2026-12-28T02:42:09'
-# open: the note is deleted on ack, never closed
-status: open
-# project identity that acknowledged the note
-# ISO 8601 timestamp, set when acknowledged
-# why the note was acknowledged; empty when no reason was given
-ack_reason: ''
-# conversation thread/message the note came from, e.g. #hilo/1234
+id: task-tarea-investigativa-medir-si-hace-falta-el-merkle-tree
+status: deferred
+summary: ''
+tags:
+- source:inbox
+current_node: ''
+history: []
+references: []
+depends_on: []
+pills: []
+files: []
+pointers: []
+task_type: ''
+inherits_from: []
+inherit_acceptance_context: false
+atoms: []
 ---
 
 # Tarea investigativa: medir si hace falta el Merkle tree
 
-_Describe the incoming message with enough evidence to triage._
+## Rationale
+
+_Explain why this task exists or the business driver behind it._
+
+Promoted from the inbox note `desk/inbox/20261228-024209-suggestion-tarea-investigativa-medir-si-hace-falta-el-merkle-tree.md`.
+
+## Goal
+
+_Describe the concrete result this task must produce._
+
+Triage and resolve the inbox message promoted from `desk/inbox/20261228-024209-suggestion-tarea-investigativa-medir-si-hace-falta-el-merkle-tree.md`.
+
+## Scope
+
+_State what is in scope and what is out of scope._
 
 **Es una tarea investigativa: se cierra con una respuesta medida, no con código.**
 
@@ -36,3 +51,21 @@ Origen: JP, 2026-12-28: «ahora con lo del grafo y datomic/sparqul y wea; será 
 **Qué medir.** En un repo grande: recorrer, armar el árbol y comparar, contra comparar las listas. Para D8: comparar dos revisiones de documentos largos con y sin árbol, y el espacio que ocupa cada opción.
 
 **Lista cuando** hay un informe con las medidas y una recomendación para cada pregunta, y la decisión de JP sobre D8 está anotada en el plan. Fuera: cambiar código o el plan. Si el árbol actual sobra, sacarlo es otra tarea.
+
+## Implementation Path
+
+_Outline the expected implementation route or affected surface._
+
+To be defined when the task is promoted.
+
+## Validation
+
+_List the checks required before this task can close._
+
+- 
+
+## Done When
+
+_Name the observable condition that makes the task complete._
+
+The message is resolved, answered, or promoted into active work.
