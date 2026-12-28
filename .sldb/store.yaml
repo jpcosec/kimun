@@ -329,6 +329,7 @@ include:
   paths:
   - desk/tasks/task-el-servicio-de-un-checkout-no-vuelve-a-compilar-el-codigo-en-cada-arranque.md
   - desk/tasks/task-una-consulta-sparql-sobre-un-grafo-que-no-cambio-no-lo-vuelve-a-exportar.md
+  - desk/tasks/task-la-vigencia-cuenta-lo-deprecado-vencido-o-sobreescrito-deja-de-juzgar-y-de-ser-juzgado-y-se-puede-pr.md
 graph_backend: networkx
 policy: {}
 project_graph:
