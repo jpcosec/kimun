@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T11:41:04Z'
+  at: '2026-12-28T13:50:53Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo-evidence-atom-1
+id: review-task-kimun-contesta-que-dejaria-de-tener-respaldo-si-una-fuente-callara-y-sus-respuestas-en-texto-se-leen-evidence-commit-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: atom
+fact: commit
 # kind evidence only: what the producer verified, one item per line
-value: atom-el-respaldo-de-un-hecho-se-contesta-entero-en-una-respuesta-con-la-publicacion-desde-la-que-vale
+value: dc434041
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo@sha256:9fcb8ad8bf834c869f109aeab342aa3e60f85e11f68735170fb454c2c54519b1
+subject: doc:st/TaskCodeDoc/task-kimun-contesta-que-dejaria-de-tener-respaldo-si-una-fuente-callara-y-sus-respuestas-en-texto-se-leen@sha256:871eed7d2258002358069bd6ea314722a06fa8f93bc258095def535054a75dbd
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -29,21 +29,21 @@ output_sha256: ''
 verdict: accepted
 reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-28T11:41:03+00:00'
+created_at: '2026-12-28T13:50:53+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T11:41:03+00:00'
+disposed_at: '2026-12-28T13:50:53+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence atom of task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo
+# Closeout evidence commit of task-kimun-contesta-que-dejaria-de-tener-respaldo-si-una-fuente-callara-y-sus-respuestas-en-texto-se-leen
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked atom: atom-el-respaldo-de-un-hecho-se-contesta-entero-en-una-respuesta-con-la-publicacion-desde-la-que-vale
+closeout verify checked commit: dc434041
 
 ## Disposition
 
