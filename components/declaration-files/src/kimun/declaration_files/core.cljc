@@ -306,6 +306,53 @@
     (try (:propositions (:db (session/snapshot s)))
          (finally (session/close! s)))))
 
+(defn- short-refs
+  "The `prop:` references of the text of a form whose id is not whole (hexadecimal, fewer
+   than 64 characters), outside its strings and comments: `[{:given id-start :from i :to j}]`,
+   `:from` and `:to` the place of the id in `text`."
+  [text]
+  (let [n (count text)
+        name-char? (fn [c] (or (Character/isLetterOrDigit ^char c) (contains? #{\_ \. \* \+ \! \? \< \> \= \/ \: \- \#} c)))]
+    (loop [i 0 in-string? false out []]
+      (if (>= i n)
+        out
+        (let [c (.charAt ^String text i)]
+          (cond
+            (= c \\) (recur (+ i 2) in-string? out)
+            in-string? (recur (inc i) (not= c \") out)
+            (= c \") (recur (inc i) true out)
+            (= c \;) (recur (or (some-> (str/index-of text "\n" i) inc) n) false out)
+            (and (str/starts-with? (subs text i) "prop:") (or (zero? i) (not (name-char? (.charAt ^String text (dec i))))))
+            (let [from (+ i 5)
+                  to (loop [j from] (if (and (< j n) (name-char? (.charAt ^String text j))) (recur (inc j)) j))
+                  given (subs text from to)]
+              (recur to false (cond-> out
+                                (and (re-matches #"[0-9a-f]+" given) (< (count given) 64)) (conj {:given given :from from :to to}))))
+            :else (recur (inc i) false out)))))))
+
+(defn- whole-refs
+  "The text of `form` with every `prop:` reference written with the start of an id
+   (`short-refs`) expanded to the whole id of the one statement of `ids` it names:
+   `{:form text :expanded [{:given :id}]}`. In a declaration file an id goes whole: a start
+   that names no statement the project says now is `proposition/names-none`, the start of
+   several `proposition/ambiguous`, and fewer than six characters `proposition/short-id`
+   (`kimun.proposition.core/whole-id`); nothing is written then."
+  [form ids]
+  (let [refs (short-refs form)
+        ids (when (seq refs) (ids))
+        whole (mapv (fn [{:keys [given] :as r}]
+                      (let [id (props/whole-id given ids)]
+                        (when (= id given)
+                          (err/raise :proposition/names-none
+                                     (str "`prop:" given "` names no statement the project says now: no id starts with it. In a declaration file an id goes "
+                                          "whole (64 characters), and `declare add` writes it whole from its start when it names exactly one statement; "
+                                          "the ids there are: `kimun declare about NAME`")
+                                     {:given given}))
+                        (assoc r :id id)))
+                    refs)]
+    {:form (reduce (fn [text {:keys [from to id]}] (str (subs text 0 from) id (subs text to))) form (reverse whole))
+     :expanded (mapv #(select-keys % [:given :id]) whole)}))
+
 (defn add-form!
   "`declare add --to FILE 'FORM' [--context NAME [--require NS]...]`: appends the text of FORM (one form, as
    given, on a new last line) to the declaration file FILE (relative to the working
@@ -321,8 +368,11 @@
    earlier value) is written, and that proposition counts among `:propositions`. The write is atomic and is the
    only one of the group. The form is signed `^{:by AUTHOR :at NOW} FORM` (principle 6: what an
    entry writes carries an explicit author): AUTHOR is `--by`, else $KIMUN_AUTHOR, else
-   `git config user.name`, else `kimun-<--entry>` (`kimun-cli` by default). Data `{:root
-   :file :added :propositions [new] :relations [new names] :declarations [{:kind :name}] :by}`."
+   `git config user.name`, else `kimun-<--entry>` (`kimun-cli` by default). A `prop:`
+   reference written with the start of an id is written with the id whole when it names one
+   statement the project says now, under `:expanded [{:given :id}]`, and refused otherwise
+   (`whole-refs`). Data `{:root :file :added :propositions [new] :relations [new names]
+   :declarations [{:kind :name}] :by}`."
   [args opts {:keys [cwd env] :as ctx}]
   (let [[form & more] args
         to (:to opts)
@@ -354,6 +404,8 @@
               (let [actual (:context (declare/header-of current rel))]
                 (when (not= context actual)
                   (usage! "add" (str "--context " context " does not match the `ns` of " rel " (" actual ")") {:file rel :context context :actual actual}))))
+          ;; a statement named by the start of its id is written with the id whole, or refused
+          {form :form expanded :expanded} (whole-refs form #(map :id (:propositions (gather rt [] ctx {}))))
           by (git/resolve-author (or (:by opts) (:actor opts)) env root (str "kimun-" (or (:entry opts) "cli")))
           appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n")
                         (declare/authored (str/trim form) by (git/now-iso)) "\n")
@@ -386,6 +438,7 @@
         (cond-> {:data (cond-> {:root (str root) :file rel :added added? :propositions (:propositions news) :relations (:relations news)
                                       :declarations (:declarations news) :by by
                                       :activity (:activity act-res)}
+                               (seq expanded) (assoc :expanded expanded)
                                (not added?) (assoc :reason "the form adds no proposition, no relation and no other declaration: it was already declared"))}
         (and added? (seq again))
         (vary-meta assoc :kimun.declare/restated true) ; not said by appending alone: reload
@@ -572,9 +625,12 @@
         data (cond-> data
                (:proposition data) (assoc :properties (props/properties ps {:proposition (:proposition data)}))
                (:term data) (assoc :properties (props/properties ps {:term (:term data)})))]
-    {:data (cond-> (assoc data :root (str (:root rt)) :files files :summary {:results (count (:results data))})
+    (with-meta
+      {:data (cond-> (assoc data :root (str (:root rt)) :files files :summary {:results (count (:results data))})
                      (seq required) (assoc :required required)
-                     (seq reading-errors) (assoc :reading-errors reading-errors))}))
+                     (seq reading-errors) (assoc :reading-errors reading-errors))}
+      ;; every statement of the project: which of them are in force is read over all of them
+      {:kimun.declare/all ps})))
 
 (defn sharing
   "`declare sharing NAME=VALUE…`: the statements of the project that have every one of those
@@ -597,7 +653,8 @@
                (seq required) (assoc :required required)
                (seq reading-errors) (assoc :reading-errors reading-errors))}
       ;; the statements the results name, to tell them written out
-      {:kimun.declare/named (filterv #(contains? named (:id %)) ps)})))
+      {:kimun.declare/named (filterv #(contains? named (:id %)) ps)
+       :kimun.declare/all ps})))
 
 (defn members
   "`declare members 'PATTERN'`: the project files a `(files PATTERN)` node reaches, expanded

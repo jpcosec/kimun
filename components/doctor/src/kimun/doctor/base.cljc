@@ -225,14 +225,20 @@
    declares shapes (`def-type` or `sh:NodeShape`), as `{:findings [..]}`. An
    `sh:Violation` is an `:error`; `sh:Warning` and `sh:Info` are `:expected` (reported,
    they do not block). A project without shapes yields nothing. When the rule engine is
-   not installed the rules were not judged: that is `:unchecked`, why, and no finding."
-  [sess db]
+   not installed the rules were not judged: that is `:unchecked`, why, and no finding.
+   `as-of` is the date asked (nil: today): the statements not in force then are left out,
+   and `:not-in-force` says which (`kimun.proposition.validity/left-out`, nil when none
+   was and no date was asked). A date that cannot be answered raises."
+  [sess db as-of]
   (if-not (str/includes? (str (shacl/shapes-graph db {:grammar-db (grammar/grammar-db)})) "NodeShape")
-    {:findings []}
+    ;; no rule to judge: a date asked is still answered, so that it is not taken in silence
+    (cond-> {:findings []}
+      as-of (assoc :not-in-force (:value (session/eval! sess (list 'not-in-force {:as-of as-of})))))
     (try
-      (let [{:keys [results]} (:value (session/eval! sess '(validate-shapes)))
+      (let [{:keys [results not-in-force]} (:value (session/eval! sess (if as-of (list 'validate-shapes {:as-of as-of}) '(validate-shapes))))
             idx (shacl-index (:propositions db))]
-        {:findings
+        {:not-in-force not-in-force
+         :findings
          (mapv (fn [r]
                  (let [sev (str (:severity r))
                        severity (if (str/ends-with? sev "Violation") :error :expected)]
@@ -246,6 +252,8 @@
                     ::headline (shape-headline idx r)}))
                results)})
       (catch Throwable e
+        (when (#{:cli/usage :publication/no-database} (:type (ex-data e)))
+          (throw e))
         (if-let [why (installation-lacks e)]
           {:findings [] :unchecked why}
           {:findings [{:severity :error
@@ -530,7 +538,9 @@
    says what could not be judged because the installation lacks it (`[{:part :why
    :see}]`): that is no finding. `:project?` is false when the directory has no
    declarations. Option `:only` filters `:findings` to one severity; `:sdk` is the SDK of
-   the session it reads (`project-session/with-read-session`)."
+   the session it reads (`project-session/with-read-session`); `:as-of` is the date asked
+   («as it was on»; today without it): the rules leave out the statements not in force
+   then, and `:not-in-force` says which, when any was or a date was asked."
   ([cwd] (check cwd {}))
   ([cwd opts]
    (let [only (normalize-only (:only opts))
@@ -558,7 +568,7 @@
                                :code (name-or-str (or (:kind e) "reading/error"))
                                :doc (:file e)
                                :detail (or (:message e) (pr-str e))}))
-             shapes (check-shapes sess db)
+             shapes (check-shapes sess db (:as-of opts))
              all-findings (mapv #(assoc % :part (part-of %))
                                 (concat decl-findings
                                         (check-anchors root (:propositions db) read-now
@@ -585,6 +595,7 @@
                        (pos? (:error summary)) "error"
                        (pos? (:repairable summary)) "repairable"
                        :else "ok")]
+         (cond->
          {:root (str root)
           :project? (project-session/has-project-sources? root)
           :verdict verdict
@@ -595,7 +606,8 @@
                        [{:part :rules :why why :see "kimun doctor"}]
                        [])
           :by-severity grouped
-          :findings filtered}))))))
+          :findings filtered}
+           (:not-in-force shapes) (assoc :not-in-force (:not-in-force shapes)))))))))
 
 (defn- wire-name [t]
   (if (keyword? t) (subs (str t) 1) (str t)))

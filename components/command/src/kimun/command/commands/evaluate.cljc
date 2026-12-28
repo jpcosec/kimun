@@ -84,20 +84,26 @@
    state of A's anchors (the existing `declare anchors`). When a fact is `:false` (a
    shape reports a violation on it) the answer is the failure `check/violated`, exit 3
    as `check` with no name, with the same data; a fact no shape covers or that could not be judged
-   does not fail it. The shapes are judged with the facts of every context together."
+   does not fail it. The shapes are judged with the facts of every context together,
+   except the statements not in force on the date `--as-of` (today without it): what was
+   left out is under `:not-in-force` and the answer has a `:report` (`shacl/term-judged`)."
   [args opts {:keys [cwd] :as ctx}]
   (arity! "check" args 1 "one symbol A")
   (let [{:keys [terms failure]} (resolve-all (:sdk opts) cwd args)]
     (or failure
         (let [a (first terms)
-              facts (shacl/term-facts (:sdk opts) cwd a (select-keys opts [:context]))
-              data {:term a :facts facts :anchors (ops-declare/anchors-about a ctx)}
+              {:keys [facts] :as judged} (shacl/term-judged (:sdk opts) cwd a (select-keys opts [:context :as-of]))
+              data (merge {:term a :facts facts :anchors (ops-declare/anchors-about a ctx)}
+                          (select-keys judged [:not-in-force :report]))
               broken (filter #(= :false (:value %)) facts)]
           (if (seq broken)
             (env/failure :check/violated
                          (str (count broken) " of " (count facts) " facts about `" a "` break a rule"
                               (when (:context opts) (str " of context " (:context opts)))
-                              " (" (str/join ", " (sort (distinct (mapcat :shapes broken)))) "), judged with the facts of every context together: "
+                              " (" (str/join ", " (sort (distinct (mapcat :shapes broken)))) "), judged with the facts of every context together"
+                              (when (pos? (get-in judged [:not-in-force :count] 0))
+                                (str " except " (get-in judged [:not-in-force :count]) " not in force"))
+                              ": "
                               (str/join "; " (distinct (keep :message (mapcat :results broken)))))
                          data 3)
             (env/ok "check" {:data data}))))))

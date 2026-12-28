@@ -58,6 +58,17 @@
                              when-said (conj {:property "said-since" :value (str (:n when-said)) :publication when-said}))))
         (update :written dated history))))
 
+(defn- left-out
+  "What the answer says of the statements among `shown` (their ids) that are not in force
+   on the date `as-of` (nil: today), read over `all`, every statement of the project
+   (`kimun.proposition.validity`): nil when none is out and no date was asked. Since which
+   publication each was said is read from the database the project already has."
+  [cwd all shown as-of]
+  (let [shown (set shown)]
+    (props/left-out all
+                    (props/validity all {:as-of as-of :history #(project-session/statement-history cwd %)})
+                    #(contains? shown (:id %)))))
+
 (defn about
   "`declare about`: the answer of `kimun.declaration-files.core/about` with what backs it. Of the whole project,
    `--proposition ID` also answers `:certainty`, the SDK `(certainty \"prop:ID\")` (how it
@@ -70,7 +81,9 @@
    the publications are read from the database the project already has
    (`project-session/statement-history`): this command writes nothing, so without a
    database there is no `:since`. `:properties` (of a statement or of a name) gains what
-   `properties-of` adds. `:report` is the answer as text (`kimun.out.report`),
+   `properties-of` adds. `:not-in-force` (`left-out`) says which of the statements of the
+   answer are not in force on the date `--as-of` (today without it) and why; it is absent
+   when none is out and no date was asked. `:report` is the answer as text (`kimun.out.report`),
    what `--format text` prints, and `:lines-counted` how its lines are counted."
   [argv opts {:keys [cwd] :as ctx}]
   (let [{:keys [data] :as said} (core/about argv opts (assoc ctx :statement-ids #(project-session/statement-ids cwd %)))
@@ -102,10 +115,15 @@
                           dated (project-session/statement-history cwd (map :id (get-in data [:properties :written]))))
 
                :else said)
+        left (left-out cwd (:kimun.declare/all (meta said))
+                       (cond-> (map (comp :id :proposition) (:results (:data said))) id (conj id))
+                       (:as-of opts))
+        said (cond-> said left (assoc-in [:data :not-in-force] left))
         data (:data said)
         statements (told data)
         target (first (filter #(= id (:id %)) statements))
-        text (report/about (assoc data :statements statements :target target))]
+        text (report/about (assoc data :statements statements :target target
+                                  :left-lines (props/left-out-lines left (fn [i] (some #(when (= i (:id %)) (:statement %)) statements)))))]
     (when (and (:path data) (empty? (:results data)))
       (env/notice! (str "nothing in the declarations of " (:root data) " names or reaches " (:path data))))
     (update said :data #(cond-> (assoc % :report text)
@@ -116,8 +134,10 @@
    (`kimun.declaration-files.core/sharing`), with `:statements`, each told as a statement,
    and `:report`, the answer as text. `said-since=N`, the publication since which a
    statement is said, is answered from the database the project already has, as `about`
-   answers it: without one no statement has it, which a notice says. It reads and counts:
-   it writes nothing, runs no rule and says nothing of whether a statement holds."
+   answers it: without one no statement has it, which a notice says. `:not-in-force`
+   (`left-out`) says which of them are not in force on the date `--as-of` (today without
+   it): they are still answered, marked. It reads and counts: it writes nothing, runs no
+   rule and says nothing of whether a statement holds."
   [argv opts {:keys [cwd] :as ctx}]
   (let [specs (mapv props/property-spec argv)
         when? #(= "said-since" (:property %))
@@ -127,14 +147,16 @@
         said? (fn [p] (let [own (get h (:id p))]
                         (every? #(and (:said-now own) (= (:value %) (str (get-in own [:said-since :n])))) asked)))
         results (cond->> (get-in base [:data :results]) (seq asked) (filterv said?))
+        left (left-out cwd (:kimun.declare/all (meta base)) (map :id results) (:as-of opts))
         data (-> (:data base)
                  (update :properties into asked)
                  (assoc :results results :summary {:results (count results)}
                         :statements (subvec (graph-store/told-statements (into (vec results) (:kimun.declare/named (meta base))))
-                                            0 (count results))))]
+                                            0 (count results)))
+                 (cond-> left (assoc :not-in-force left)))]
     (when (and (seq asked) (nil? h))
       (env/notice! "said-since is answered from the database of the project, and it has none that can be read now: no statement is answered"))
-    {:data (report/with data :report (report/sharing data))}))
+    {:data (report/with data :report (report/sharing (assoc data :left-lines (props/left-out-lines left (fn [i] (some #(when (= i (:id %)) (:statement %)) (:statements data)))))))}))
 
 (defn without
   "`declare without --path PATH [--part EDN] [--proposition ID]`: if that source stopped

@@ -3,6 +3,7 @@
 ;; 2026-12-28: `language-battery`, the battery of formal languages (`kimun languages`).
 ;; 2026-12-28: `backing-without`, what would be left if a source went silent; `backing` takes :publication; `export-rdf` says how it counts lines; `language-battery` says :missing-first.
 ;; 2026-12-28: `language-battery` names pyshacl among its reference implementations (the SHACL rows run).
+;; 2026-12-28: validity counts: `not-in-force`; `validate-shapes`, `operational-value` and `(q …)` take :as-of and say what was left out.
 {:repl
  [{:form "(def-relation r doc)" :doc "Define a relation with a non-empty docstring."}
  {:form "(assert-prop r a b)" :doc "Assert a proposition (symbols become terms)."}
@@ -11,7 +12,7 @@
  {:form "(def-plugin name spec)" :doc "Register a governed plugin descriptor."}
  {:form "(def-command plugin name spec)" :doc "Register a command descriptor under a plugin."}
  {:form "(def-view name doc spec)" :doc "Declare a view: a spec with exactly one of :focus, :query or :hierarchy."}
- {:form "(q pattern & inputs)" :doc "Query propositions by {:r :a :b :context :exact} or Datomic [:find ... :where ...]."}
+ {:form "(q pattern & inputs)" :doc "Query propositions by {:r :a :b :context :exact :as-of} or Datomic [:find ... :where ...]. A statement that is not in force today (or on the date :as-of, 2026-06-01) is still answered, with why under :not-in-force: it is deprecated, expired or replaced, not deleted and not false; see (not-in-force)."}
  {:form "(d-q query & inputs)" :doc "Evaluate a Datomic Datalog query against the kernel DB."}
  {:form "(d-pull pattern eid)" :doc "Pull attributes of an entity ID or [:entity/id ...] lookup ref."}
  {:form "(d-schema)" :doc "Return Kimun's canonical Datomic-style schema map."}
@@ -183,10 +184,10 @@
   :doc "Rank project documents by Okapi BM25 combined with neighbor score propagation along Kernel DB graph edges."
   :example "(corpus-rank \"database publication\" {:limit 10})"}
  {:name "operational-value"
-  :signature "(operational-value prop-id) | (operational-value prop-id {:context c})"
+  :signature "(operational-value prop-id) | (operational-value prop-id {:context c :as-of DATE})"
   :category "query"
   :read-only true
-  :doc "G's operational value of a fact (D-G, 2026-12-15): a SHACL-derived index, never asserted. :true when a shape of the context covers (R A B) (targets A, has sh:property with sh:path R) and pySHACL reports no sh:Violation on it; :false with any violation; :unknown when no shape covers it. Answers {:value :results :shapes :context}. :context chooses the shapes, not the facts: they are judged with the facts of every context together, so :context \"qa\" in the answer names whose shapes judged, not a judgement inside qa. `kimun eval` exits 0 with :value :false: the verdict is the value; `kimun check NAME --context C` exits 3 on it. prop-id is the id whole or the start of it (six characters or more, with or without prop:), as in certainty. Each result says under :shape-context the context that declares its shape: with :value :unknown and :shapes [], :results are those of the shapes of other contexts on the same term and relation, which did not judge the fact in this one."
+  :doc "G's operational value of a fact (D-G, 2026-12-15): a SHACL-derived index, never asserted. :true when a shape of the context covers (R A B) (targets A, has sh:property with sh:path R) and pySHACL reports no sh:Violation on it; :false with any violation; :unknown when no shape covers it. Answers {:value :results :shapes :context}. :context chooses the shapes, not the facts: they are judged with the facts of every context together, so :context \"qa\" in the answer names whose shapes judged, not a judgement inside qa. `kimun eval` exits 0 with :value :false: the verdict is the value; `kimun check NAME --context C` exits 3 on it. prop-id is the id whole or the start of it (six characters or more, with or without prop:), as in certainty. Each result says under :shape-context the context that declares its shape: with :value :unknown and :shapes [], :results are those of the shapes of other contexts on the same term and relation, which did not judge the fact in this one. Validity is read first: a fact that is not in force on the date asked (:as-of, a date or an instant; today without it) is not judged and answers :value :not-in-force with why under :not-in-force and, in one sentence, :because; not in force is not false. A rule that is not in force does not judge: the rules of the context left out are under :rules-not-in-force, each with why."
   :example "(operational-value \"prop:0d19…\")"}
  {:name "resolve-symbol"
   :signature "(resolve-symbol \"Task\")"
@@ -413,11 +414,17 @@
   :doc "Mark a :calculated proposition prop-id (its id whole, or the start of it as in certainty) as corrected in kimun/corrections.clj via (correction prop:<id> reason) so subsequent (reason) runs exclude it. Fails with action/no-reason, action/unknown-proposal, or action/not-calculated."
   :example "(correct! (:id p) \"false positive\")"}
  {:name "validate-shapes"
-  :signature "(validate-shapes) | (validate-shapes shape-name)"
+  :signature "(validate-shapes) | (validate-shapes shape-name) | (validate-shapes {:as-of DATE}) | (validate-shapes shape-name {:as-of DATE})"
   :category "semantic"
   :read-only true
-  :doc "Validate the live session's def-type and direct sh:NodeShape constraints against resolved anchors and targets using pySHACL via the semantic adapter, returning {:engine :conforms :results [{:type \"sh:ValidationResult\" :focus :path :value :severity :source-shape :constraint :message}]}. Every shape is judged with the facts of all contexts together. `kimun eval` exits 0 with :conforms false: eval exits by whether the form ran and the verdict is the value, which plugins, guards and `kimun check` read; a command that exits 3 on a violation: `kimun check NAME --context C` (one term) or `kimun check` (the whole base)."
+  :doc "Validate the live session's def-type and direct sh:NodeShape constraints against resolved anchors and targets using pySHACL via the semantic adapter, returning {:engine :conforms :results [{:type \"sh:ValidationResult\" :focus :path :value :severity :source-shape :constraint :message}]}. Every shape is judged with the facts of all contexts together, except the statements that are not in force on the date asked (:as-of, a date such as 2026-06-01 or an instant; today without it): a deprecated, expired or replaced fact is not counted and a rule that is not in force does not judge. When any was left out, or a date was asked, the answer says which under :not-in-force {:as-of :at :count :rules :statements}, each with :why (the property, who wrote it, where, since which publication) and :because, the same in one sentence. `kimun eval` exits 0 with :conforms false: eval exits by whether the form ran and the verdict is the value, which plugins, guards and `kimun check` read; a command that exits 3 on a violation: `kimun check NAME --context C` (one term) or `kimun check` (the whole base)."
   :example "(validate-shapes)"}
+ {:name "not-in-force"
+  :signature "(not-in-force) | (not-in-force {:as-of DATE})"
+  :category "query"
+  :read-only true
+  :doc "The statements that are not in force today, or on the date asked (:as-of, a date such as 2026-06-01, the whole day in UTC, or an instant): {:as-of :at :count :rules :statements}, and :not-yet-said {:count :ids} for the ones kimun saw only after that date, :unread for the validity properties somebody wrote that are not read, each with why. A statement is not in force when somebody wrote about it (owl/deprecated S true), since the publication where kimun saw that; (prov/invalidatedAtTime S DATE), once the date asked reaches DATE; (dcterms/isReplacedBy S NEW), while NEW is in force; or (kimun/validWhile S OTHER), when OTHER is not in force or not said. :rules are the ones that say a rule (a SHACL shape), which then does not judge; each row is {:id :rule :statement :why :because}, :why with the property, who wrote it, where and since which publication. Nothing is deleted and not in force is not false: the statement is still said and (q …) still answers it, marked with :not-in-force. With a date, kimun judges what the project says now with the validity of that date; what it said then and no longer says is in (publication N)."
+  :example "(not-in-force {:as-of \"2026-06-01\"})"}
  {:name "certainty"
   :signature "(certainty) | (certainty ref)"
   :category "support"

@@ -6,7 +6,8 @@
    or one somebody WROTE about it: one more statement whose A is that statement (or the name
    of a context), with its own author and place. Pure, and it never interprets the name of
    a relation: which relation says what is the project's to choose. Nothing here says
-   whether a statement holds, and nothing here is read when kimun judges."
+   whether a statement holds. The one place that reads some of them when kimun judges is
+   `kimun.proposition.validity`: the four that say until when a statement counts."
   (:require [clojure.string :as str]
             [kimun.kernel.interface.err :as err]))
 

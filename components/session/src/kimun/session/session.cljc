@@ -212,6 +212,14 @@
    the handlers and hooks of the project files may name one that has no use yet."
   [state host extra-fns allow-writes? asked?]
   (let [validate-shapes (get extra-fns 'validate-shapes)
+        ;; a statement that is not in force is still answered, and says so: the SDK function
+        ;; `statement-validity`, when the session has it, knows which ones and why
+        marked (fn [rows as-of]
+                 (let [validity (get extra-fns 'statement-validity)
+                       out (when validity (:statements (validity (cond-> {} as-of (assoc :as-of as-of)))))]
+                   (if (empty? out)
+                     rows
+                     (mapv #(if-let [why (get out (:id %))] (assoc % :not-in-force why) %) rows))))
         datalog (fn [query & inputs]
                   (when asked?
                     (check-relations! (:db @state) (literal-relations query inputs)))
@@ -234,17 +242,18 @@
                         {:backend (backend state)
                          :propositions (count (:propositions db))})))
      'q          (fn
-                   ([] (db/q (:db @state) nil))
+                   ([] (marked (db/q (:db @state) nil) nil))
                    ([pattern & inputs]
                     (if (datalog? pattern)
                       (apply datalog pattern inputs)
                       (let [db (:db @state)
-                            resolved (resolve/resolve-query-pattern db nil pattern)
+                            as-of (when (map? pattern) (:as-of pattern))
+                            resolved (resolve/resolve-query-pattern db nil (cond-> pattern (map? pattern) (dissoc :as-of)))
                             answer (db/q db resolved)
                             r (:r resolved)]
                         (when (and asked? r (not (#{:_ '_} r)))
                           (check-relations! db [(if (keyword? r) (subs (str r) 1) (str r))]))
-                        answer))))
+                        (marked answer as-of)))))
      'd-q        datalog
      'd-pull     (fn [pattern eid] (graph-query/pull (view-of state) pattern eid))
      'about      (fn ([target] (db/about (:db @state) (if (symbol? target) (str target) target)))

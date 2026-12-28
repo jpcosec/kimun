@@ -9,11 +9,13 @@
             [kimun.doctor.base :as base]
             [kimun.doctor.installation :as installation]
             [kimun.envelope.interface :as env]
-            [kimun.kernel.interface.err :as err]))
+            [kimun.kernel.interface.err :as err]
+            [kimun.proposition.interface :as props]))
 
 (def spec
   "Options of `kimun check` with no name (merged by `kimun.surface.interface`)."
   {:strict {:desc "check: exit with 3 also when there are repairable findings" :coerce :boolean}
+   :as-of {:ref "DATE" :desc "check, declare about, declare sharing: as it was on DATE, 2026-06-01 (the whole day, UTC) or an instant 2026-06-01T12:00:00Z: which statements were in force then (default: today)"}
    :only {:ref "SEVERITY" :desc "check: only the findings of one severity: expected, repairable, or error"}
    :full {:desc "Inspect every node/anchor without scope filtering (stores sense, health, heartbeat); check: one finding per case" :coerce :boolean}})
 
@@ -89,7 +91,7 @@
 
 (defn- base-report
   "The text of the diagnosis `rep` of the knowledge base: its findings by part."
-  [{:keys [root project? verdict summary findings unchecked]}]
+  [{:keys [root project? verdict summary findings unchecked not-in-force]}]
   (let [{:keys [error repairable expected]} summary]
     (str/join
      "\n"
@@ -106,7 +108,10 @@
                    (for [{:keys [why see]} lacking]
                      (str "  not checked: " why ". The installation lacks it: `" see "`"))
                    (mapcat finding-lines fs)
-                   (when (and (empty? fs) (empty? lacking)) ["  nothing found"]))))
+                   (when (and (empty? fs) (empty? lacking)) ["  nothing found"])
+                   ;; what the rules did not count, said where the rules are: never in silence
+                   (when (= :rules part)
+                     (map #(str "  " %) (props/left-out-lines not-in-force))))))
               base/parts)
       [""
        (str (case verdict
@@ -117,8 +122,10 @@
             (when (seq unchecked) (str "; " (count unchecked) " part(s) not checked")))]))))
 
 (defn check
-  "Runs `kimun check` with no name `[--strict] [--full] [--only expected|repairable|error]`:
-   the whole knowledge base. `--context` belongs to `check NAME`."
+  "Runs `kimun check` with no name `[--strict] [--full] [--only expected|repairable|error]
+   [--as-of DATE]`: the whole knowledge base. `--context` belongs to `check NAME`. The rules
+   leave out the statements not in force on DATE (today without it); the answer says which
+   under `:not-in-force` and in its text."
   [opts {:keys [cwd]}]
   (when (contains? opts :context)
     (err/raise :cli/usage
@@ -129,6 +136,7 @@
   (let [rep (base/check (or cwd ".") (cond-> {}
                                        (:sdk opts) (assoc :sdk (:sdk opts))
                                        (:only opts) (assoc :only (:only opts))
+                                       (:as-of opts) (assoc :as-of (:as-of opts))
                                        (:full opts) (assoc :full true)))
         data (with-report rep (base-report rep))
         {:keys [error repairable groups]} (:summary rep)]

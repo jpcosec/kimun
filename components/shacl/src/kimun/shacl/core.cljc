@@ -190,20 +190,39 @@
 
       :else raw)))
 
+(defn in-force
+  "`db` with only the statements in force by `validity` (an answer of
+   `kimun.proposition.validity/not-in-force`): a statement that is not in force is not
+   judged and, when it is the one that says a rule (`(rdf/type S sh/NodeShape)`), that rule
+   does not judge. Which contexts go in does not change: every one of them, as before."
+  [db validity]
+  (if (empty? (:statements validity))
+    db
+    (update db :propositions #(vec (props/in-force % validity)))))
+
 (defn validate-shapes
   "Validates `db` against its SHACL shapes (`def-type` + direct `sh:NodeShape`)
    using `SemanticEngine/validate`, returning
    `{:engine :conforms :results [{:type \"sh:ValidationResult\" :focus :path
    :value :severity :source-shape :constraint :message}]}`.
    `opts`: `:read-now`, `:paths` (the project files, see `data-graph`), `:shape`,
-   `:engine`, `:grammar-db` (the grammar vocabularies, required)."
+   `:engine`, `:grammar-db` (the grammar vocabularies, required), and `:validity`, which
+   statements are not in force (`kimun.proposition.validity/not-in-force`; without it, the
+   ones not in force now, with nothing known of the publications). Those are taken out of
+   the data and of the shapes before the engine sees them (`in-force`), and the answer says
+   so under `:not-in-force` (`kimun.proposition.validity/left-out`): absent when none was
+   left out and no date was asked, so an answer never loses a statement in silence."
   ([host db opts] (validate-shapes host db (or (:engine opts) (semantic/engine)) opts))
   ([host db eng opts]
    (let [g-db (or (:grammar-db opts) (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.vocabulary.grammar/grammar-db) is required" {}))
+         validity (or (:validity opts) (props/not-in-force (:propositions db) {}))
+         left (props/left-out (:propositions db) validity)
+         db (in-force db validity)
          iris (iri/context-iris (update db :contexts #(merge (:contexts g-db) %)))
          data-ttl (data-graph host db opts)
          shapes-ttl (shapes-graph db opts)
          res (semantic/validate eng {:text data-ttl :format :turtle} {:text shapes-ttl :format :turtle})]
+     (cond->
      {:engine (:engine res)
       :conforms (boolean (:conforms res))
       :results (mapv (fn [r]
@@ -215,4 +234,5 @@
                         :source-shape (decode-n3 iris (:source_shape r))
                         :constraint (decode-n3 iris (:constraint_component r))
                         :message (:message r)})
-                     (:results res))})))
+                     (:results res))}
+       left (assoc :not-in-force left)))))

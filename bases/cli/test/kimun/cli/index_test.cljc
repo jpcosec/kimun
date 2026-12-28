@@ -88,6 +88,7 @@
                                 [["prop:ID" (str "prop:" fact)] ["prop:NEW-ID" (str "prop:" other)] ["prop:OTHER-ID" (str "prop:" other)]
                                  ["prop:RULE-ID" (str "prop:" rule)] ["TOPIC" "documentacion"] ["CHANNEL" "documento-leido"]
                                  ["THIS" "configuracion"] ["THAT" "documentacion"]]))
+        validity? #(boolean (re-find #"^\((owl/deprecated|prov/invalidatedAtTime|dcterms/isReplacedBy|kimun/validWhile) " %))
         add (fn [form & more] (apply run "declare" "add" "--to" "kimun/indices.clj" "--by" "jp" (mine form) more))]
     (is (every? string? [fact other rule]))
     (testing "the help gives one form per property, each with the vocabulary that has its relation"
@@ -98,7 +99,12 @@
       (let [first-one (add (first forms) "--context" "indices" "--require" "vocab.dcterms" "--require" "vocab.kimun"
                            "--require" "vocab.owl" "--require" "vocab.prov" "--require" "vocab.skos")]
         (is (true? (get-in first-one [:data :added])) (pr-str (:error first-one)))
-        (doseq [form (rest forms) :let [e (add form)]]
+        ;; the ones of validity last: they are the ones kimun reads when it judges
+        (doseq [form (remove validity? (rest forms)) :let [e (add form)]]
+          (is (true? (get-in e [:data :added])) (str form " -> " (pr-str (:error e)))))
+        (testing "of what it speaks, its language, its channel and what the base declares change nothing of what kimun judges"
+          (is (= judged-before (judged))))
+        (doseq [form (filter validity? forms) :let [e (add form)]]
           (is (true? (get-in e [:data :added])) (str form " -> " (pr-str (:error e)))))))
     (testing "the four relations no vocabulary has are kimun's own, each with its label and its comment"
       (doseq [r ["channel" "validWhile" "outweighs" "absolute"]
@@ -109,8 +115,10 @@
       (let [after (ids)]
         (is (empty? (remove after before)))
         (is (= (count forms) (count (value "(q {:context \"indices\"})"))))))
-    (testing "nothing of what kimun judges reads them yet"
-      (is (= judged-before (judged))))
+    (testing "the ones of validity are read: the fact written as deprecated is left out, and the answer says so (kimun.cli.validity-test)"
+      (let [v (value "(validate-shapes)")]
+        (is (= [fact] (map :id (get-in v [:not-in-force :statements]))))
+        (is (= :deprecated (keyword (get-in v [:not-in-force :statements 0 :why :reason]))))))
     (testing "about --proposition answers what it brings apart from what was written about it"
       (let [e (run "declare" "about" "--proposition" (subs fact 0 12))
             {:keys [brought written shortened]} (get-in e [:data :properties])
@@ -145,8 +153,8 @@
         (is (not (re-find #"(?i)\b(true|false)\b(?! +jp)|\bvisible\b|\bscope\b" (subs report (str/index-of report "its properties")
                                                                                       (str/index-of report "statements name it"))))
             "said, backed, in force: never true or false")))
-    (testing "an id written shortened in a declaration file names no statement, and about says so"
-      (is (true? (get-in (add (str "(dcterms/subject prop:" (subs fact 0 12) " corta)")) [:data :added])))
+    (testing "an id written shortened in a declaration file by hand names no statement, and about says so (`declare add` writes it whole: kimun.cli.validity-test)"
+      (spit (str (fs/path *p* "kimun" "indices.clj")) (str "(dcterms/subject prop:" (subs fact 0 12) " corta)\n") :append true)
       (let [e (run "declare" "about" "--proposition" fact)]
         (is (= [["vocab.dcterms/subject" "corta" (subs fact 0 12)]]
                (map (juxt :property :value :given) (get-in e [:data :properties :shortened]))))
@@ -187,9 +195,9 @@
 
 (deftest the-first-screen-says-how-to-index-a-statement
   (is (re-find #"(?m)^  index a statement +`kimun declare about --proposition ID`   its properties too: .*apart from the ones written about it, each with who wrote it · what is said about a context: `kimun declare about C`$" surface/usage))
-  (is (re-find #"(?m)^ +`kimun declare sharing context=C source=README\.md`   the statements that share a set of properties \(a context is the properties a series of statements share\) · write one: `kimun declare add --to kimun/FILE\.clj --by YOU '\(dcterms/subject prop:ID TOPIC\)'` \(ID whole\); .*`kimun help declare`$" surface/usage))
+  (is (re-find #"(?m)^ +`kimun declare sharing context=C source=README\.md`   the statements that share a set of properties \(a context is the properties a series of statements share\) · write one: `kimun declare add --to kimun/FILE\.clj --by YOU '\(dcterms/subject prop:ID TOPIC\)'` \(ID whole or its start\); .*`kimun help declare`$" surface/usage))
   (let [help (surface/help ["help" "declare"])]
     (is (re-find #"(?m)^  declare sharing NAME=VALUE…" help))
     (is (str/includes? help "when it was said is never written: it is the publication where kimun saw it (said-since)"))
-    (is (str/includes? help "not yet: none of these is read when kimun judges"))
+    (is (str/includes? help "read when kimun judges: deprecated, holds until, replaced by and holds while"))
     (is (not (re-find #"(?i)\bvisible\b|\bscope\b" help)))))

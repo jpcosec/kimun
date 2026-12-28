@@ -191,3 +191,21 @@
     (testing "usage: no --to"
       (is (= :cli/usage (err-of #(d/add-form! ["(tagged widget X)"] {} c))))
       (is (= :cli/usage (err-of #(d/remove-form! ["(tagged widget X)"] {} c)))))))
+
+(deftest a-statement-named-by-the-start-of-its-id-is-written-whole-or-refused
+  (let [a (apply str "9010cb56fe26" (repeat 52 "a"))
+        b (apply str "9010cb56ffff" (repeat 52 "b"))
+        c (apply str "b2db2b871cde" (repeat 52 "c"))
+        whole #(#'d/whole-refs % (constantly [a b c]))
+        why #(try (whole %) nil (catch Exception e (:type (ex-data e))))]
+    (testing "the start of the id of one statement is written whole, wherever the form names it"
+      (is (= {:form (str "(dcterms/isReplacedBy prop:" c " prop:" a ")")
+              :expanded [{:given "b2db2b87" :id c} {:given "9010cb56fe" :id a}]}
+             (whole "(dcterms/isReplacedBy prop:b2db2b87 prop:9010cb56fe)"))))
+    (testing "an id that is whole, a placeholder, a string and a comment are left as they are, and the statements are not even asked"
+      (let [form (str "(owl/deprecated prop:" a " true) ; prop:9010cb56\n(rdfs/comment x \"see prop:b2db2b87\") (f prop:ID) (g xprop:9010cb56fe)")]
+        (is (= {:form form :expanded []} (#'d/whole-refs form #(throw (ex-info "asked" {})))))))
+    (testing "the start of several, of none, and one too short to name any are refused, each saying why"
+      (is (= :proposition/ambiguous (why "(owl/deprecated prop:9010cb56 true)")))
+      (is (= :proposition/names-none (why "(owl/deprecated prop:0123456789ab true)")))
+      (is (= :proposition/short-id (why "(owl/deprecated prop:9010 true)"))))))

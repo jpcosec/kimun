@@ -125,6 +125,17 @@
 (defn- places [declared-at]
   (str/join ", " declared-at))
 
+(declare statement-table)
+
+(defn- marked-table
+  "`statement-table` of `statements` with one more column, `in force`, when `out` (the ids
+   of the ones that are not: the `:not-in-force` of the answer) names any of them."
+  [statements {:keys [rules not-yet-said] sts :statements}]
+  (let [out (into (set (:ids not-yet-said)) (map :id) (concat rules sts))]
+    (if (some #(contains? out (:id %)) statements)
+      (statement-table statements "in force" #(if (contains? out (:id %)) "no" "yes"))
+      (statement-table statements))))
+
 (defn- statement-table
   "The lines of the table of `statements` (`{:statement :context :sources :declared-at
    :id}`), with what `extra` says of each in one more column named `extra-header`."
@@ -187,7 +198,7 @@
    --proposition`): what it brings by how it was said apart from what was written about it."
   [{:keys [brought written shortened]} certainty]
   (concat
-   ["" "its properties (a context is the properties a series of statements share; no rule reads them yet):"
+   ["" "its properties (a context is the properties a series of statements share; the rules read the ones of validity: deprecated, until, replaced by, while):"
     ""
     "brought by how it was said (read from the statement itself; nobody wrote them):"]
    (if (seq brought)
@@ -226,7 +237,7 @@
 (defn sharing
   "The text of the answer of `declare sharing` (`data`, with `:statements` the results told
    as statements)."
-  [{:keys [properties statements]}]
+  [{:keys [properties statements not-in-force left-lines]}]
   (str/join
    "\n"
    (concat
@@ -239,8 +250,9 @@
      ""]
     (if (seq statements)
       (cons (str (count statements) (if (= 1 (count statements)) " statement has them:" " statements share them:"))
-            (statement-table statements))
+            (marked-table statements not-in-force))
       ["no statement has them all"])
+    (when (seq left-lines) (cons "" left-lines))
     ["" "the properties of one statement: `kimun declare about --proposition ID`" "" id-note])))
 
 ;; ---------------------------------------------------------------------------
@@ -278,7 +290,7 @@
 (defn about
   "The text of the answer of `declare about` (`data`, with `:statements` the results told
    as statements)."
-  [{:keys [term path proposition results statements backing certainty last-backing target properties] :as data}]
+  [{:keys [term path proposition results statements backing certainty last-backing target properties not-in-force left-lines] :as data}]
   (let [by-id (into {} (map (juxt :id identity)) statements)
         backs (fn [row]
                 (let [id (some-> (:of row) (str/replace-first #"^prop:" ""))
@@ -299,6 +311,11 @@
          (when (seq (:declared-at target)) [(str "declared at " (places (:declared-at target)))])
          (when (seq (:sources target)) [(str "read from   " (str/join ", " (:sources target)))])
          (stands-lines certainty)
+         (when-let [row (some #(when (= proposition (:id %)) %) (concat (:rules not-in-force) (:statements not-in-force)))]
+           [(str "in force    no" (when-let [on (:as-of not-in-force)] (str ", on " on)) ": " (:because row))
+            "            it is still said, with its sources; it is not counted when kimun judges. Not in force is not false"])
+         (when (some #{proposition} (:ids (:not-yet-said not-in-force)))
+           [(str "in force    no, on " (:as-of not-in-force) ": kimun had not seen it yet")])
          [""]
          (if (seq backing)
            (concat
@@ -316,7 +333,8 @@
          (when properties (statement-properties properties certainty))
          (when (seq statements)
            (concat ["" (str (count results) " statements name it (the ones that join it to its sources and the ones written about it among them):")]
-                   (statement-table (remove #(= proposition (:id %)) statements))))
+                   (marked-table (remove #(= proposition (:id %)) statements) not-in-force)))
+         (when (seq left-lines) (cons "" left-lines))
          (when (seq backing)
            ["" (str "if a source stopped saying it: `kimun declare without --path FILE --proposition " (short-id proposition) "`")]))
 
@@ -345,8 +363,9 @@
          (name-properties term properties)
          (if (seq statements)
            (concat [(str (count statements) " statements:")]
-                   (statement-table statements))
+                   (marked-table statements not-in-force))
            ["no statement names it; the names there are: `kimun declare terms`"])
+         (when (seq left-lines) (cons "" left-lines))
          ["" "why one of them holds: `kimun declare about --proposition ID`"]))
       ["" id-note]))))
 

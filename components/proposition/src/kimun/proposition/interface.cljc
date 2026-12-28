@@ -1,7 +1,22 @@
 (ns kimun.proposition.interface
   "Public interface of the `declare` component sub-namespace `propositions`: delegating wrappers over `kimun.proposition.core` for the vars used outside the component; callers require only this namespace."
   (:require [kimun.proposition.core :as impl]
-            [kimun.proposition.properties :as properties]))
+            [kimun.proposition.properties :as properties]
+            [kimun.proposition.validity :as validity]))
+
+(defn validity "Delegates to `kimun.proposition.validity/validity`: the statements that are not in force on the date asked, each with why." [& args] (apply validity/validity args))
+
+(defn not-in-force "Delegates to `kimun.proposition.validity/not-in-force`: the same, from an instant and what the publications say." [& args] (apply validity/not-in-force args))
+
+(defn in-force "Delegates to `kimun.proposition.validity/in-force`: the statements a validity leaves in." [& args] (apply validity/in-force args))
+
+(defn left-out "Delegates to `kimun.proposition.validity/left-out`: what an answer says of the statements left out." [& args] (apply validity/left-out args))
+
+(defn left-out-lines "Delegates to `kimun.proposition.validity/left-out-lines`: the same as lines of text." [& args] (apply validity/left-out-lines args))
+
+(defn why-text "Delegates to `kimun.proposition.validity/why-text`: why a statement is not in force, in one sentence." [& args] (apply validity/why-text args))
+
+(defn rule-name "Delegates to `kimun.proposition.validity/rule-name`: the name of the rule a statement says there is." [& args] (apply validity/rule-name args))
 
 (defn properties "Delegates to `kimun.proposition.properties/properties`: what a statement brings and what was written about it or about a name." [& args] (apply properties/properties args))
 
