@@ -268,9 +268,6 @@ include:
 - model: TaskDocsDoc
   paths:
   - desk/tasks/task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-la-ayuda-de-kimun-se-lee-por-tarea-cada-grupo-explica-lo-suyo-y-lo-que-hoy-solo-esta-en-el-catalogo.md
 - model: RunDoc
   paths:
   - path: runs/subagents/run-deskops-e-72afd53bf471/run.md
