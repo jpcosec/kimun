@@ -1,25 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T05:47:44Z'
+  at: '2026-12-28T06:28:17Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual-evidence-document-1
+id: review-task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu-evidence-tests-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: document
+fact: tests
 # kind evidence only: what the producer verified, one item per line
-value: 'desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
+value: 'components/graph-store/test/kimun/graph_store/core_test.cljc
 
-  kimun-spec-grafo-contextual.md
-
-  docs/v2/drafts/diseno-grafo-publicado-crab.md
-
-  docs/v2/tests/agente-nuevo/preguntas.md'
+  components/database/test/kimun/database/core_test.cljc'
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskDocsDoc/task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual@sha256:e4e330c9d0de5d5e8bbd1ccde7b7a28a13d25989df1a4154d52cb87a9d9335ba
+subject: doc:st/TaskCodeDoc/task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu@sha256:a3d3e17904148a601b1200d578b52e21fd594f84a399e99bd53ab6c395107534
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -35,21 +31,21 @@ output_sha256: ''
 verdict: accepted
 reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-28T05:47:43+00:00'
+created_at: '2026-12-28T06:28:08+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T05:47:43+00:00'
+disposed_at: '2026-12-28T06:28:08+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence document of task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual
+# Closeout evidence tests of task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked document: desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md, kimun-spec-grafo-contextual.md, docs/v2/drafts/diseno-grafo-publicado-crab.md, docs/v2/tests/agente-nuevo/preguntas.md
+closeout verify checked tests: components/graph-store/test/kimun/graph_store/core_test.cljc, components/database/test/kimun/database/core_test.cljc
 
 ## Disposition
 

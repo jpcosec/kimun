@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T05:47:43Z'
+  at: '2026-12-28T06:28:18Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual-evidence-commit-1
+id: review-task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu-evidence-atom-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: commit
+fact: atom
 # kind evidence only: what the producer verified, one item per line
-value: 1890625f
+value: atom-una-publicacion-de-la-base-es-una-transaccion-con-la-cabeza-comprobada-adentro
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskDocsDoc/task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual@sha256:e4e330c9d0de5d5e8bbd1ccde7b7a28a13d25989df1a4154d52cb87a9d9335ba
+subject: doc:st/TaskCodeDoc/task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu@sha256:a3d3e17904148a601b1200d578b52e21fd594f84a399e99bd53ab6c395107534
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -29,21 +29,21 @@ output_sha256: ''
 verdict: accepted
 reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-28T05:47:34+00:00'
+created_at: '2026-12-28T06:28:18+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T05:47:34+00:00'
+disposed_at: '2026-12-28T06:28:18+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence commit of task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual
+# Closeout evidence atom of task-una-publicacion-se-escribe-en-una-sola-transaccion-con-la-cabeza-esperada-comprobada-adentro-y-lo-qu
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked commit: 1890625f
+closeout verify checked atom: atom-una-publicacion-de-la-base-es-una-transaccion-con-la-cabeza-comprobada-adentro
 
 ## Disposition
 
