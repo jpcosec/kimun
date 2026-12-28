@@ -1,20 +1,23 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T04:28:01Z'
+  at: '2026-12-28T04:39:38Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-disenar-la-bateria-de-lenguajes-formales-que-prueba-lo-que-crab-puede-expresar-y-ejecutar
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
 - runs/research/2026-12-28-crab-datomic/conversacion-chatgpt.md
 - docs/v2/17-estandares.md
 - docs/v2/14-juego-del-lenguaje.md
+- 484cedad
 depends_on: []
 pills: []
 files: []
