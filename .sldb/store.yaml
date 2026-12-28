@@ -268,6 +268,7 @@ include:
 - model: TaskDocsDoc
   paths:
   - desk/tasks/task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte.md
+  - desk/tasks/task-disenar-como-una-regla-de-un-contexto-se-evalua-sobre-los-hechos-de-ese-contexto.md
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-un-valor-que-no-se-puede-volver-a-leer-se-rechaza-al-declararlo-y-no-deja-el-proyecto-sin-abrir.md
