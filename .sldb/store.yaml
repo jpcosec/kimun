@@ -309,6 +309,9 @@ include:
   - desk/atoms/atom-una-publicacion-es-lo-que-kimun-vio-del-proyecto-cada-vez-que-sus-fuentes-cambiaron.md
   - desk/atoms/atom-la-ayuda-de-kimun-se-ordena-por-lo-que-se-quiere-hacer-y-dice-lo-que-todavia-no-se-puede.md
   - desk/atoms/atom-una-fila-de-la-bateria-de-lenguajes-no-dice-passed-sin-haber-corrido-contra-su-oraculo.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-kimun-contesta-que-dejaria-de-tener-respaldo-si-una-fuente-callara-y-sus-respuestas-en-texto-se-leen.md
 graph_backend: networkx
 policy: {}
 project_graph:
