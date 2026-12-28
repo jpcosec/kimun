@@ -1,6 +1,15 @@
 (ns kimun.proposition.interface
   "Public interface of the `declare` component sub-namespace `propositions`: delegating wrappers over `kimun.proposition.core` for the vars used outside the component; callers require only this namespace."
-  (:require [kimun.proposition.core :as impl]))
+  (:require [kimun.proposition.core :as impl]
+            [kimun.proposition.properties :as properties]))
+
+(defn properties "Delegates to `kimun.proposition.properties/properties`: what a statement brings and what was written about it or about a name." [& args] (apply properties/properties args))
+
+(defn sharing "Delegates to `kimun.proposition.properties/sharing`: the statements that have every property asked for." [& args] (apply properties/sharing args))
+
+(defn property-spec "Delegates to `kimun.proposition.properties/spec`: the property a NAME=VALUE names." [& args] (apply properties/spec args))
+
+(def brought-names "`kimun.proposition.properties/brought-names`: the names of the properties a statement brings." properties/brought-names)
 
 (defn about "Delegates to `kimun.proposition.core/about`; see the component interface." [& args] (apply impl/about args))
 

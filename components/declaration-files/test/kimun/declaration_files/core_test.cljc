@@ -104,6 +104,38 @@
       (is (= :cli/usage (err-of #(d/about [] {:path "docs/n.md" :exact true} c))))
       (is (= :cli/usage (err-of #(d/about [] {} c)))))))
 
+(deftest about-answers-the-properties-and-sharing-the-statements-that-share-them
+  ;; a context is the properties a series of statements share (JP, 2026-12-29)
+  (let [dir (project! {"kimun/app.clj" reader-app
+                       "docs/n.md" "---\nid: nota-1\n---\n\n# Título\n\nCuerpo.\n"})
+        c (ctx dir)
+        id (-> (d/about ["Note"] {} c) :data :results first :proposition :id)
+        _ (spit (str (fs/path dir "kimun/idx.clj"))
+                (str "(ns idx (:require [vocab.dcterms :as dcterms] [vocab.kimun :as kimun]))\n"
+                     "^{:by \"ana\"} (dcterms/subject prop:" id " notas)\n"
+                     "(kimun/channel prop:" id " documento-leido)\n"
+                     "(kimun/outweighs app idx)\n"))
+        again (-> (d/about ["Note"] {} c) :data :results first :proposition :id)]
+    (is (= id again) "writing about a statement does not change its id")
+    (testing "of a statement: what it brings apart from what was written about it, each with who wrote it"
+      (let [{:keys [brought written]} (:properties (:data (d/about [] {:proposition id} c)))]
+        (is (= [["context" "app"] ["how" "observed"] ["reader" "kimun/app.clj:10"] ["declared-at" "kimun/app.clj"]
+                ["source" "docs/n.md"] ["source-language" "Markdown"]]
+               (mapv (juxt :property :value) brought)))
+        (is (= [["vocab.dcterms/subject" "notas" "ana"] ["vocab.kimun/channel" "documento-leido" nil]]
+               (mapv (juxt :property :value :by) written)))))
+    (testing "of a name: what is said about it, and that statements were written under it"
+      (let [p (:properties (:data (d/about ["app"] {} c)))]
+        (is (= [["vocab.kimun/outweighs" "idx"]] (mapv (juxt :property :value) (:written p))))
+        (is (= ["kimun/app.clj"] (get-in p [:origin :files])))))
+    (testing "sharing: every property asked for, brought or written"
+      (let [ids (fn [& specs] (mapv :id (:results (:data (d/sharing (vec specs) {} c)))))]
+        (is (= [id] (ids "context=app" "kimun/channel=documento-leido")))
+        (is (= [id] (ids "dcterms/subject=notas" "source=docs/n.md")))
+        (is (= [] (ids "context=idx" "dcterms/subject=notas")))
+        (is (= :cli/usage (err-of #(d/sharing [] {} c))))
+        (is (= :cli/usage (err-of #(d/sharing ["nothing"] {} c))))))))
+
 (deftest members-expands-a-pattern-now-and-takes-one-pattern
   (let [dir (project! {"kimun/app.clj" good "docs/a.md" "# A\n" "docs/b.md" "# B\n"} :git? true)
         c (ctx dir)]

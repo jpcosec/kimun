@@ -33,6 +33,31 @@
   (let [ps (distinct (remove nil? (concat (map :proposition (:results data)) [(:proposition-record data)])))]
     (graph-store/told-statements (vec ps))))
 
+(defn- dated
+  "The property `rows` with `:since`, the publication since which `history` says the
+   statement that writes each one (its `:id`), where it does."
+  [rows history]
+  (mapv #(dissoc % :proposition) (support/dated-supports (mapv #(assoc % :proposition (:id %)) rows) (or history {}))))
+
+(defn- properties-of
+  "The `:properties` of an answer of `about` with what only the backing and the database of
+   the project know: under each `source` it brings, `:parts`, the parts of that file that
+   back it (`{:part :lines :since}` of `backing`); `said-since`, the publication since
+   which it is said (`certainty`): the when of a statement is the publication where kimun
+   saw it, never a date written by hand; and under each written one, `:since`."
+  [{:keys [properties backing certainty]} history]
+  (let [parts (group-by :file backing)
+        ;; of a statement the project says now: one it stopped saying has its story in :certainty
+        when-said (when (contains? #{:firm :moved :loose} (:state certainty)) (:said-since certainty))]
+    (-> properties
+        (update :brought (fn [rows]
+                           (cond-> (mapv #(if-let [ps (and (= "source" (:property %)) (seq (get parts (:value %))))]
+                                            (assoc % :parts (mapv (fn [b] (select-keys b [:part :lines :since])) ps))
+                                            %)
+                                         rows)
+                             when-said (conj {:property "said-since" :value (str (:n when-said)) :publication when-said}))))
+        (update :written dated history))))
+
 (defn about
   "`declare about`: the answer of `kimun.declaration-files.core/about` with what backs it. Of the whole project,
    `--proposition ID` also answers `:certainty`, the SDK `(certainty \"prop:ID\")` (how it
@@ -44,7 +69,8 @@
    the files as they were at its commit. The forms run in a read-only session in memory and
    the publications are read from the database the project already has
    (`project-session/statement-history`): this command writes nothing, so without a
-   database there is no `:since`. `:report` is the answer as text (`kimun.out.report`),
+   database there is no `:since`. `:properties` (of a statement or of a name) gains what
+   `properties-of` adds. `:report` is the answer as text (`kimun.out.report`),
    what `--format text` prints, and `:lines-counted` how its lines are counted."
   [argv opts {:keys [cwd] :as ctx}]
   (let [{:keys [data] :as said} (core/about argv opts (assoc ctx :statement-ids #(project-session/statement-ids cwd %)))
@@ -54,21 +80,26 @@
                (and whole? id)
                (let [node (str "prop:" id)
                      [c ss] (project-session/eval-ro (:sdk opts) cwd (list 'certainty node) (list 'backing {:node node}))
-                     h (project-session/statement-history cwd (cons id (map :proposition ss)))
+                     h (project-session/statement-history cwd (concat [id] (map :proposition ss) (map :id (get-in data [:properties :written]))))
                      c (cond
                          (nil? h) c
                          (= :not-said (:state c)) (support/unsaid (:ref c) id h)
                          c (support/dated-certainty c id (into {} (map (juxt :ref :proposition)) ss) h))
                      before (when (and (= :not-said (:state c)) (map? (:last-said c)))
                               (last-backing cwd (:root data) id (:last-said c)))]
-                 (update said :data #(cond-> (assoc % :backing (support/dated-supports ss (or h {})))
-                                       c (assoc :certainty c)
-                                       before (assoc :last-backing before))))
+                 (update said :data #(as-> (cond-> (assoc % :backing (support/dated-supports ss (or h {})))
+                                             c (assoc :certainty c)
+                                             before (assoc :last-backing before))
+                                           d (assoc d :properties (properties-of d h)))))
 
                (and whole? (:path data))
                (let [[ss] (project-session/eval-ro (:sdk opts) cwd (list 'backing {:path (:path data)}))
                      h (project-session/statement-history cwd (map :proposition ss))]
                  (update said :data assoc :backing (support/dated-supports ss (or h {}))))
+
+               (and whole? (seq (get-in data [:properties :written])))
+               (update-in said [:data :properties :written]
+                          dated (project-session/statement-history cwd (map :id (get-in data [:properties :written]))))
 
                :else said)
         data (:data said)
@@ -79,6 +110,31 @@
       (env/notice! (str "nothing in the declarations of " (:root data) " names or reaches " (:path data))))
     (update said :data #(cond-> (assoc % :report text)
                           (contains? % :backing) (assoc :lines-counted report/lines-counted)))))
+
+(defn sharing
+  "`declare sharing NAME=VALUE…`: the statements that have every one of those properties
+   (`kimun.declaration-files.core/sharing`), with `:statements`, each told as a statement,
+   and `:report`, the answer as text. `said-since=N`, the publication since which a
+   statement is said, is answered from the database the project already has, as `about`
+   answers it: without one no statement has it, which a notice says. It reads and counts:
+   it writes nothing, runs no rule and says nothing of whether a statement holds."
+  [argv opts {:keys [cwd] :as ctx}]
+  (let [specs (mapv props/property-spec argv)
+        when? #(= "said-since" (:property %))
+        asked (filter when? specs)
+        base (core/sharing argv opts ctx)
+        h (when (seq asked) (project-session/statement-history cwd (map :id (get-in base [:data :results]))))
+        said? (fn [p] (let [own (get h (:id p))]
+                        (every? #(and (:said-now own) (= (:value %) (str (get-in own [:said-since :n])))) asked)))
+        results (cond->> (get-in base [:data :results]) (seq asked) (filterv said?))
+        data (-> (:data base)
+                 (update :properties into asked)
+                 (assoc :results results :summary {:results (count results)}
+                        :statements (subvec (graph-store/told-statements (into (vec results) (:kimun.declare/named (meta base))))
+                                            0 (count results))))]
+    (when (and (seq asked) (nil? h))
+      (env/notice! "said-since is answered from the database of the project, and it has none that can be read now: no statement is answered"))
+    {:data (report/with data :report (report/sharing data))}))
 
 (defn without
   "`declare without --path PATH [--part EDN] [--proposition ID]`: if that source stopped

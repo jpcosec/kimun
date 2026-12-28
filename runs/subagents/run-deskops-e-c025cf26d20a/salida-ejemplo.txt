@@ -1,0 +1,146 @@
+# ejemplo: docs/v2/tests/agente-nuevo en r3, más kimun/indices.clj escrito con declare add
+
+$ cat kimun/indices.clj
+(ns indices
+  (:require [vocab.dcterms :as dcterms]
+            [vocab.kimun :as kimun]
+            [vocab.skos :as skos]))
+^{:by "jp" :at "2026-12-28T20:42:03Z"} (dcterms/subject prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce documentacion)
+^{:by "jp" :at "2026-12-28T20:42:12Z"} (kimun/channel prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce documento-leido)
+^{:by "jp" :at "2026-12-28T20:42:21Z"} (skos/broader qa despliegue)
+
+$ kimun publications --format text
+4 publications (a publication is what kimun saw each time the sources changed), oldest first:
+  n  when                      commit   batch
+  1  2026-12-28T20:35:42.266Z  e399e11  045f2c0a
+  2  2026-12-28T20:35:54.170Z  1223a84  f4741861
+  3  2026-12-28T20:36:06.286Z  450986c  2e3886a2
+  4  2026-12-28T20:42:55.066Z  450986c  9b9bea7f
+
+what the project said at one: `kimun publications show N --context C` · what changed between two: `kimun publications diff FROM TO`
+N is the number; the start of the commit or of the batch names it too
+[código 0]
+
+$ kimun declare about --proposition 9010cb56fe26 --format text
+kimun declare about --proposition 9010cb56fe26 — one statement, how it stands and what backs it
+
+statement   (despliegue/modo-de-autenticacion api-de-pagos SAML)
+context     qa
+id          9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce
+declared at kimun/qa.clj:18, kimun/qa.clj:25
+read from   README.md, config/qa.yaml
+stands      firm: every source that backs it is found now and unchanged · 2 backings · said since publication 2 (commit 1223a84)
+
+backed by 2 sources (lines counted from 1, the last one included):
+  README.md · API de pagos › QA › paragraph 1 · line 7 · found now, unchanged · said since publication 3 (commit 450986c)
+      | La API usa SAML como modo de autenticación.
+  config/qa.yaml · whole file · lines 1-2 · found now, unchanged · said since publication 2 (commit 1223a84)
+      | auth:
+      |   mode: saml
+
+its properties (a context is the properties a series of statements share; no rule reads them yet):
+
+brought by how it was said (read from the statement itself; nobody wrote them):
+  property         value
+  context          qa               its context of origin: the declaration file it was written in
+  how              observed         a reader read it from a source
+  reader           kimun/qa.clj:10  the (reading …) that read it: declaration file and line
+  reader           kimun/qa.clj:20  the (reading …) that read it: declaration file and line
+  declared-at      kimun/qa.clj     lines 18, 25
+  source           README.md        API de pagos › QA › paragraph 1 · line 7
+  source           config/qa.yaml   whole file · lines 1-2
+  source-language  Markdown         deduced from .md
+  source-language  YAML             deduced from .yaml
+  said-since       2                publication 2 (commit 1223a84) · 2026-12-28T20:35:54.170Z: the when of a statement is the publication where kimun saw it
+
+written about it (2; each one is a statement of its own, with who wrote it):
+  property               value            written by  declared at          said since                      id
+  vocab.dcterms/subject  documentacion    jp          kimun/indices.clj:5  publication 4 (commit 450986c)  9d3254c93513
+  vocab.kimun/channel    documento-leido  jp          kimun/indices.clj:6  publication 4 (commit 450986c)  5fb86f3cf688
+
+the statements that share them: `kimun declare sharing context=qa source=README.md vocab.dcterms/subject=documentacion`
+
+4 statements name it (the ones that join it to its sources and the ones written about it among them):
+  id            context  read from       declared at          statement
+  9d3254c93513  indices  -               kimun/indices.clj:5  (vocab.dcterms/subject (despliegue/modo-de-autenticacion api-de-pagos SAML) documentacion)
+  5fb86f3cf688  indices  -               kimun/indices.clj:6  (vocab.kimun/channel (despliegue/modo-de-autenticacion api-de-pagos SAML) documento-leido)
+  980be18c9aac  qa       README.md       kimun/qa.clj:17      (despliegue/dice (at "README.md" ["API de pagos" "QA"] {:type :paragraph, :n 1}) (despliegue/modo-de-autenticacion api-de-pagos SAML))
+  1dbe028b8cf8  qa       config/qa.yaml  kimun/qa.clj:24      (despliegue/dice (at "config/qa.yaml") (despliegue/modo-de-autenticacion api-de-pagos SAML))
+
+if a source stopped saying it: `kimun declare without --path FILE --proposition 9010cb56fe26`
+
+ids are shortened to 12 characters; `--proposition ID` and the forms of eval that take prop:ID take them so, and --format json has them whole
+[código 0]
+
+$ kimun declare about qa --format text
+kimun declare about qa — the statements that name it or a more specific term
+
+qa is a context of origin: 8 statements were written under it (kimun/qa.clj) · `kimun declare sharing context=qa`
+
+said about qa (1; each one is a statement of its own, with who wrote it):
+  property            value       written by  declared at          said since                      id
+  vocab.skos/broader  despliegue  jp          kimun/indices.clj:7  publication 4 (commit 450986c)  2a4d091fcc48
+
+1 statements:
+  id            context  read from  declared at          statement
+  2a4d091fcc48  indices  -          kimun/indices.clj:7  (vocab.skos/broader qa despliegue)
+
+why one of them holds: `kimun declare about --proposition ID`
+
+ids are shortened to 12 characters; `--proposition ID` and the forms of eval that take prop:ID take them so, and --format json has them whole
+[código 0]
+
+$ kimun declare sharing context=qa source=README.md vocab.dcterms/subject=documentacion --format text
+kimun declare sharing context=qa source=README.md vocab.dcterms/subject=documentacion — the statements that have every one of these properties
+
+A context is the properties a series of statements share: the ones each brings by how it was said
+and the ones somebody wrote about it. Nothing was written, no rule ran, and it says nothing of
+whether a statement holds.
+
+1 statement has them:
+  id            context  read from                  declared at                       statement
+  9010cb56fe26  qa       README.md, config/qa.yaml  kimun/qa.clj:18, kimun/qa.clj:25  (despliegue/modo-de-autenticacion api-de-pagos SAML)
+
+the properties of one statement: `kimun declare about --proposition ID`
+
+ids are shortened to 12 characters; `--proposition ID` and the forms of eval that take prop:ID take them so, and --format json has them whole
+[código 0]
+
+$ kimun declare sharing kimun/channel=documento-leido said-since=2 --format text
+kimun declare sharing vocab.kimun/channel=documento-leido said-since=2 — the statements that have every one of these properties
+
+A context is the properties a series of statements share: the ones each brings by how it was said
+and the ones somebody wrote about it. Nothing was written, no rule ran, and it says nothing of
+whether a statement holds.
+
+1 statement has them:
+  id            context  read from                  declared at                       statement
+  9010cb56fe26  qa       README.md, config/qa.yaml  kimun/qa.clj:18, kimun/qa.clj:25  (despliegue/modo-de-autenticacion api-de-pagos SAML)
+
+the properties of one statement: `kimun declare about --proposition ID`
+
+ids are shortened to 12 characters; `--proposition ID` and the forms of eval that take prop:ID take them so, and --format json has them whole
+[código 0]
+
+$ kimun eval (validate-shapes) --format text
+backend: database
+root: DIR/proyecto
+summary: {:relations 336, :propositions 3416, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:engine "pyshacl 0.40.2", :conforms false, :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]}
+[código 0]
+
+$ kimun check api-de-pagos --context qa --format text
+✗ check/violated: 2 of 5 facts about `api-de-pagos` break a rule of context qa (qa/ModoUnico), judged with the facts of every context together: More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>
+  anchors: []
+  facts: [{:id "0f96c9843ab8d36475191a6f1a70e272b0fd3cf1f7676b1af6b60ec8816d5bca", :r "vocab.rdf/type", :b {:term "despliegue/Servicio"}, :value :unknown, :shapes [], :results []} {:id "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd", :r "despliegue/modo-de-autenticacion", :b {:term "OAuth"}, :value :false, :shapes ["qa/ModoUnico"], :results [{:constraint "sh:MaxCountConstraintComponent", :path "despliegue/modo-de-autenticacion", :shape-context "qa", :source-shape "qa/ModoUnico", :value nil, :type "sh:ValidationResult", :severity "sh:Violation", :focus "api-de-pagos", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]} {:id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :r "despliegue/modo-de-autenticacion", :b {:term "SAML"}, :value :false, :shapes ["qa/ModoUnico"], :results [{:constraint "sh:MaxCountConstraintComponent", :path "despliegue/modo-de-autenticacion", :shape-context "qa", :source-shape "qa/ModoUnico", :value nil, :type "sh:ValidationResult", :severity "sh:Violation", :focus "api-de-pagos", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]} {:id "9d3254c935136e84edb37faf8ac44041007ca755ec2569218f5ab6d86dae807a", :r "vocab.dcterms/subject", :b {:term "documentacion"}, :value :unknown, :shapes [], :results []} {:id "5fb86f3cf6881c933b9a0e0aa9aea2f99efc610dd16c0291548974499d089529", :r "vocab.kimun/channel", :b {:term "documento-leido"}, :value :unknown, :shapes [], :results []}]
+  term: api-de-pagos
+[código 3]
+
+$ kimun eval (operational-value "prop:9010cb56fe26") --format text
+backend: database
+root: DIR/proyecto
+summary: {:relations 336, :propositions 3416, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:value :false, :results [{:constraint "sh:MaxCountConstraintComponent", :path "despliegue/modo-de-autenticacion", :shape-context "qa", :source-shape "qa/ModoUnico", :value nil, :type "sh:ValidationResult", :severity "sh:Violation", :focus "api-de-pagos", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}], :shapes ["qa/ModoUnico"], :context "qa"}
+[código 0]
+antes: 3397 | después: 3416 | de antes que ya no están (cambiaron o se fueron): 0 | nuevos: 19
+nuevos por contexto: {"indices" 3, "vocab.kimun" 16}

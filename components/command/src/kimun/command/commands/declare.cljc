@@ -81,6 +81,11 @@
   [argv opts ctx]
   (answer "declare about" (ops/about-backed argv opts ctx)))
 
+(defn sharing-of
+  "`declare sharing NAME=VALUE…`: see `kimun.declaration-files.backing/sharing`."
+  [argv opts ctx]
+  (answer "declare sharing" (ops/sharing argv opts ctx)))
+
 (defn without-of
   "`declare without --path PATH [--part EDN] [--proposition ID]`: see `kimun.declaration-files.backing/without`."
   [argv opts ctx]
@@ -114,7 +119,7 @@
 (def commands
   "Subcommand name → command fn `(fn [args opts ctx] envelope)`."
   {"read" read-files "anchors" anchors-of "add" add-form "remove" remove-form
-   "terms" terms-of "about" about-of "without" without-of "members" members-of "generate" generate-of "preview" preview-of})
+   "terms" terms-of "about" about-of "sharing" sharing-of "without" without-of "members" members-of "generate" generate-of "preview" preview-of})
 
 (defn dispatch
   "Runs subcommand `sub` of the `declare` group. `args` are the tokens after
@@ -122,4 +127,4 @@
   [sub args opts ctx]
   (if-let [f (get commands sub)]
     (f (vec args) opts ctx)
-    (args/usage! "declare" sub (str "unknown `declare` command: " (or sub "(none)") "; known: read, anchors, add, remove, terms, about, without, members, generate, preview") {})))
+    (args/usage! "declare" sub (str "unknown `declare` command: " (or sub "(none)") "; known: read, anchors, add, remove, terms, about, sharing, without, members, generate, preview") {})))

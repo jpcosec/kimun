@@ -544,7 +544,10 @@
    the id of one proposition (`kimun.proposition.core/whole-id`), answered whole under
    `:proposition`: of one the declarations say, and, of the whole project (no FILE) when
    `ctx` brings `:statement-ids` (the ids the publications said that start with a prefix),
-   of one they no longer say; `--exact` with `--path` or `--proposition` is a usage error."
+   of one they no longer say; `--exact` with `--path` or `--proposition` is a usage error.
+   The term and the proposition forms also answer `:properties`, what the statement brings
+   by how it was said and what was written about it or about the name
+   (`kimun.proposition.properties/properties`)."
   [argv opts {:keys [cwd] :as ctx}]
   (let [p (:path opts)
         prop-id (:proposition opts)
@@ -565,10 +568,36 @@
                p (props/about-path ps (relative-to-root rt p))
                prop-id (props/about ps nil {:proposition (props/whole-id prop-id (map :id ps)
                                                                          (when (empty? files) (:statement-ids ctx)))})
-               :else (props/about ps term {:exact (boolean (:exact opts))}))]
+               :else (props/about ps term {:exact (boolean (:exact opts))}))
+        data (cond-> data
+               (:proposition data) (assoc :properties (props/properties ps {:proposition (:proposition data)}))
+               (:term data) (assoc :properties (props/properties ps {:term (:term data)})))]
     {:data (cond-> (assoc data :root (str (:root rt)) :files files :summary {:results (count (:results data))})
                      (seq required) (assoc :required required)
                      (seq reading-errors) (assoc :reading-errors reading-errors))}))
+
+(defn sharing
+  "`declare sharing NAME=VALUE…`: the statements of the project that have every one of those
+   properties, brought by how they were said or written about them
+   (`kimun.proposition.properties/sharing`); read-only. Data `{:root :properties [{:property
+   :value}] :results [proposition] :summary {:results n}}`. No property is a usage error.
+   `said-since=N` is not in a statement: it is left out here (`:properties` does not have
+   it, and alone it leaves every statement) for `kimun.declaration-files.backing/sharing`."
+  [argv _opts {:keys [cwd] :as ctx}]
+  (when (empty? argv)
+    (usage! "sharing" (str "`declare sharing` needs one property or more, each NAME=VALUE: NAME one of "
+                           (str/join ", " props/brought-names) " or a relation (vocab.dcterms/subject=documentacion)") {}))
+  (let [rt (project-root cwd)
+        {ps :propositions required :required reading-errors :reading-errors} (gather rt [] ctx {})
+        specs (remove #(= "said-since" (:property %)) (mapv props/property-spec argv))
+        data (if (seq specs) (props/sharing ps specs) {:properties [] :results (vec ps)})
+        named (into #{} (mapcat #(keep :proposition (filter map? [(:a %) (:b %)]))) (:results data))]
+    (with-meta
+      {:data (cond-> (assoc data :root (str (:root rt)) :summary {:results (count (:results data))})
+               (seq required) (assoc :required required)
+               (seq reading-errors) (assoc :reading-errors reading-errors))}
+      ;; the statements the results name, to tell them written out
+      {:kimun.declare/named (filterv #(contains? named (:id %)) ps)})))
 
 (defn members
   "`declare members 'PATTERN'`: the project files a `(files PATTERN)` node reaches, expanded

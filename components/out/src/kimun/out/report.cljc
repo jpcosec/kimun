@@ -141,6 +141,109 @@
   (str "ids are shortened to " id-length " characters; `--proposition ID` and the forms of eval that take prop:ID take them so, and --format json has them whole"))
 
 ;; ---------------------------------------------------------------------------
+;; the properties of a statement or of a name (`kimun.proposition.properties`)
+
+(def ^:private how-text
+  {"observed" "a reader read it from a source"
+   "declared" "written in a declaration file"
+   "calculated" "calculated by kimun"
+   "proposed" "proposed, not declared yet"})
+
+(defn- brought-detail
+  "What a text adds to one property a statement brings."
+  [{:keys [property value lines parts from publication]}]
+  (case property
+    "context" "its context of origin: the declaration file it was written in"
+    "how" (get how-text value "")
+    "by" "who signed it"
+    "reader" "the (reading …) that read it: declaration file and line"
+    "declared-at" (str (if (= 1 (count lines)) "line " "lines ") (str/join ", " lines))
+    "source" (str/join " ; " (map #(str/join " · " (remove nil? [(part-text (:part %)) (lines-text (:lines %))])) parts))
+    "source-language" (str "deduced from " from)
+    "said-since" (str (publication-text publication) " · " (:at publication)
+                      ": the when of a statement is the publication where kimun saw it")
+    ""))
+
+(defn- written-table
+  "The lines of the table of the properties somebody wrote (`rows`), each with who wrote it."
+  [rows]
+  (table "  " ["property" "value" "written by" "declared at" "said since" "id"]
+         (for [{:keys [property value by declared-at since id]} rows]
+           [property value (or by "nobody signed it") (str (:file declared-at) ":" (:line declared-at))
+            (if since (publication-text since) "no publication yet") (short-id id)])))
+
+(def ^:private written-note
+  "each one is a statement of its own, with who wrote it")
+
+(defn- sharing-line
+  "The line that names the query for the statements that share the first of the `pairs`."
+  [pairs]
+  (when (seq pairs)
+    (str "the statements that share them: `kimun declare sharing "
+         (str/join " " (map (fn [[k v]] (str k "=" v)) pairs)) "`")))
+
+(defn- statement-properties
+  "The lines of the properties of one statement (`properties`, of `declare about
+   --proposition`): what it brings by how it was said apart from what was written about it."
+  [{:keys [brought written shortened]} certainty]
+  (concat
+   ["" "its properties (a context is the properties a series of statements share; no rule reads them yet):"
+    ""
+    "brought by how it was said (read from the statement itself; nobody wrote them):"]
+   (if (seq brought)
+     (table "  " ["property" "value" ""] (map (juxt :property :value brought-detail) brought))
+     ["  none: the project does not say it now"])
+   (when (and (seq brought) (not (some #(= "said-since" (:property %)) brought)))
+     [(str "  said-since: not known" (when-not (:said-since certainty) ": no publication of the database of this project says it yet, or the answer was made without it"))])
+   [""]
+   (if (seq written)
+     (cons (str "written about it (" (count written) "; " written-note "):") (written-table written))
+     ["written about it: nothing yet. How to write of what it speaks, through which channel it arrived and until when it holds: `kimun help declare`"])
+   (when (seq shortened)
+     (concat ["" (str (count shortened) (if (= 1 (count shortened)) " statement names" " statements name")
+                      " the start of its id. In a declaration file an id goes whole (64 characters, as above): they are properties of no statement")]
+             (table "  " ["property" "value" "written as" "declared at" "id"]
+                    (for [{:keys [property value given declared-at id]} shortened]
+                      [property value (str "prop:" given) (str (:file declared-at) ":" (:line declared-at)) (short-id id)]))))
+   (when-let [line (sharing-line (concat (take 1 (keep #(when (= "context" (:property %)) ["context" (:value %)]) brought))
+                                         (take 1 (keep #(when (= "source" (:property %)) ["source" (:value %)]) brought))
+                                         (take 1 (map (juxt :property :value) written))))]
+     ["" line])))
+
+(defn- name-properties
+  "The lines of what is said about the name `term` (`properties`, of `declare about TERM`)."
+  [term {:keys [written origin]}]
+  (concat
+   (when origin
+     [(str term " is a context of origin: " (:statements origin) (if (= 1 (:statements origin)) " statement was" " statements were")
+           " written under it (" (str/join ", " (:files origin)) ") · `kimun declare sharing context=" term "`")
+      ""])
+   (when (seq written)
+     (concat [(str "said about " term " (" (count written) "; " written-note "):")]
+             (written-table written)
+             [""]))))
+
+(defn sharing
+  "The text of the answer of `declare sharing` (`data`, with `:statements` the results told
+   as statements)."
+  [{:keys [properties statements]}]
+  (str/join
+   "\n"
+   (concat
+    [(str "kimun declare sharing " (str/join " " (map #(str (:property %) "=" (:value %)) properties))
+          " — the statements that have every one of these properties")
+     ""
+     "A context is the properties a series of statements share: the ones each brings by how it was said"
+     "and the ones somebody wrote about it. Nothing was written, no rule ran, and it says nothing of"
+     "whether a statement holds."
+     ""]
+    (if (seq statements)
+      (cons (str (count statements) (if (= 1 (count statements)) " statement has them:" " statements share them:"))
+            (statement-table statements))
+      ["no statement has them all"])
+    ["" "the properties of one statement: `kimun declare about --proposition ID`" "" id-note])))
+
+;; ---------------------------------------------------------------------------
 ;; declare about
 
 (defn- stands-lines
@@ -175,7 +278,7 @@
 (defn about
   "The text of the answer of `declare about` (`data`, with `:statements` the results told
    as statements)."
-  [{:keys [term path proposition results statements backing certainty last-backing target] :as data}]
+  [{:keys [term path proposition results statements backing certainty last-backing target properties] :as data}]
   (let [by-id (into {} (map (juxt :id identity)) statements)
         backs (fn [row]
                 (let [id (some-> (:of row) (str/replace-first #"^prop:" ""))
@@ -210,8 +313,9 @@
             (if (seq (:backing last-backing))
               (mapcat #(backing-lines "  " % (:publication last-backing)) (:backing last-backing))
               ["  nothing: no statement of that publication joined it to a part of a file"])))
+         (when properties (statement-properties properties certainty))
          (when (seq statements)
-           (concat ["" (str (count results) " statements name it (the ones that join it to its sources among them):")]
+           (concat ["" (str (count results) " statements name it (the ones that join it to its sources and the ones written about it among them):")]
                    (statement-table (remove #(= proposition (:id %)) statements))))
          (when (seq backing)
            ["" (str "if a source stopped saying it: `kimun declare without --path FILE --proposition " (short-id proposition) "`")]))
@@ -238,6 +342,7 @@
         (concat
          [(str "kimun declare about " term " — the statements that name it" (when-not (:exact data) " or a more specific term"))
           ""]
+         (name-properties term properties)
          (if (seq statements)
            (concat [(str (count statements) " statements:")]
                    (statement-table statements))

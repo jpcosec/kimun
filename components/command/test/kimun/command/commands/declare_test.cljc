@@ -19,7 +19,7 @@
       (is (= "declare" (:group d)))
       (is (= "nope" (:subcommand d)))))
   (testing "every documented subcommand is in the commands table"
-    (is (= #{"read" "anchors" "add" "remove" "terms" "about" "without" "members" "generate" "preview"}
+    (is (= #{"read" "anchors" "add" "remove" "terms" "about" "sharing" "without" "members" "generate" "preview"}
            (set (keys declare-cmd/commands))))))
 
 (deftest answer-wraps-the-ops-result-with-its-envelope-and-metadata

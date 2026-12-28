@@ -5,6 +5,8 @@
 
 (defn about-backed "Delegates to `kimun.declaration-files.backing/about`; see the component interface." [& args] (apply backing/about args))
 
+(defn sharing "Delegates to `kimun.declaration-files.backing/sharing`; see the component interface." [& args] (apply backing/sharing args))
+
 (defn without "Delegates to `kimun.declaration-files.backing/without`; see the component interface." [& args] (apply backing/without args))
 
 (defn about "Delegates to `kimun.declaration-files.core/about`; see the component interface." [& args] (apply impl/about args))

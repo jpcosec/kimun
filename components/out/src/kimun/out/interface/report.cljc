@@ -14,6 +14,8 @@
 
 (defn about "Delegates to `kimun.out.report/about`; see the component interface." [& args] (apply impl/about args))
 
+(defn sharing "Delegates to `kimun.out.report/sharing`; see the component interface." [& args] (apply impl/sharing args))
+
 (defn without "Delegates to `kimun.out.report/without`; see the component interface." [& args] (apply impl/without args))
 
 (defn publications-list "Delegates to `kimun.out.report/publications-list`; see the component interface." [& args] (apply impl/publications-list args))
