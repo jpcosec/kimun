@@ -1,0 +1,39 @@
+{
+  "task_id": "task-check-juzga-cada-regla-en-su-contexto-y-entrega-cada-choque-como-dato-pendiente-mientras-la-base-no",
+  "role": "executor",
+  "agent": "deskops-e-2c01b65aa5c6",
+  "branch": "deskops/deskops-e-2c01b65aa5c6",
+  "worktree": ".worktrees/deskops-e-2c01b65aa5c6",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "scripts/test_jvm.sh",
+      "kimun.cli",
+      "kimun.command",
+      "kimun.surface",
+      "kimun.sdk",
+      "kimun.shacl",
+      "kimun.proposition",
+      "kimun.declaration-files",
+      "kimun.doctor",
+      "kimun.graph",
+      "kimun.errors",
+      "kimun.service",
+      "kimun.http"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
