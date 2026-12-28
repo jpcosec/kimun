@@ -1,0 +1,28 @@
+{
+  "key": "task-un-hecho-se-indexa-al-escribirlo-kimun-trae-las-relaciones-que-faltan-y-contesta-todas-las-propiedad",
+  "kind": "preflight",
+  "input_sha256": "87e172e6c03f0a431890b89dba6f63ca75780736814218b732683fa35a162423",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-28T20:30:57+00:00",
+  "finished": "2026-12-28T20:31:18+00:00"
+}
