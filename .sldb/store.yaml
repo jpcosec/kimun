@@ -275,6 +275,10 @@ include:
   paths:
   - path: runs/subagents/run-deskops-e-72afd53bf471/run.md
     name: run-deskops-e-72afd53bf471
+- model: ReviewDoc
+  paths:
+  - path: desk/reviews/task-medir-miladb-con-las-proposiciones-reales-contra-database-sobre-datomic-local/preflight-1.md
+    name: review-task-medir-miladb-con-las-proposiciones-reales-contra-database-sobre-datomic-local-preflight-1
 graph_backend: networkx
 policy: {}
 project_graph:
