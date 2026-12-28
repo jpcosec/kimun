@@ -1,0 +1,25 @@
+connect ms 614.3 · du 20M · datoms 286901
+datoms por atributo: {:anchor/locator-edn {:count 955}, :anchor/path {:count 1188}, :anchoring/by {:count 14454}, :anchoring/file {:count 14459}, :anchoring/how {:count 14459}, :anchoring/id {:count 14459}, :anchoring/line {:count 14559}, :anchoring/prop {:count 14459}, :anchoring/seq {:count 14459}, :blob/id {:count 578}, :blob/part {:count 578}, :blob/text {:count 590}, :db/cardinality {:count 68}, :db/doc {:count 40}, :db/fulltext {:count 1}, :db/ident {:count 96}, :db/tupleType {:count 2}, :db/txInstant {:count 36}, :db/unique {:count 7}, :db/valueType {:count 68}, :db.install/attribute {:count 68}, :db.install/partition {:count 3}, :db.install/valueType {:count 15}, :entity/id {:count 19063}, :entity/kind {:count 19063}, :files/pattern {:count 2}, :fressian/tag {:count 15}, :literal/datatype {:count 65}, :literal/lang {:count 849}, :literal/lexical {:count 3921}, :meta/key {:count 1}, :meta/value {:count 11}, :prop/a {:count 14486}, :prop/b {:count 14486}, :prop/context {:count 14486}, :prop/extra-edn {:count 8555}, :prop/id {:count 12254}, :prop/r {:count 14486}, :prop/seq {:count 14486}, :prop/source-file {:count 14459}, :proposition/by {:count 14481}, :proposition/how {:count 14486}, :pub/files-root {:count 3}, :pub/head {:count 3}, :pub/rules {:count 3}, :schema/key {:count 1}, :schema/version {:count 1}, :term/name {:count 1634}}
+transacciones con :pub/head: ([13194139533337 "head-1"] [13194139533343 "head-2"] [13194139533348 "head-3"])
+atributos de la transacción de una publicación: {:db/id 13194139533337, :db/txInstant #inst "2026-12-28T04:34:56.099-00:00", :pub/head "head-1", :pub/files-root "root-1", :pub/rules "rules-1"}
+transacciones en total: 36
+proposiciones (con :prop/r): 12254 · con :prop/extra-edn: 8029 · anchorings: 12227 · con :anchoring/extra-edn: 0
+claves dentro de :prop/extra-edn: {:source 6899, :a 1457, :b 1772}
+blobs: 578 trozos, 195456 caracteres
+consultas directas contra la base en disco de hoy (forma :hoy, o :vista tal cual):
+  by-context          hoy     filas    20  iguales true   ms [51.1 48.4 41.1]   (graph-query: 20 filas, ms [31.1 26.8 23.4])
+  count-by-rel        hoy     filas   123  iguales true   ms [55.4 90.2 68.5]   (graph-query: 123 filas, ms [4329.9 60.2 31.5])
+  declared            hoy     filas  1015  iguales true   ms [22.7 23.8 16.0]   (graph-query: 1015 filas, ms [21.5 15.8 12.1])
+  join-anchor         hoy     filas  5368  iguales true   ms [116.5 135.8 142.8]   (graph-query: 5368 filas, ms [72.4 56.3 69.8])
+  not-clause          hoy     filas    22  iguales true   ms [27.9 27.9 25.2]   (graph-query: 22 filas, ms [31.4 16.9 16.0])
+  recursive           hoy     filas   144  iguales true   ms [8630.3 8541.1 7884.3]   (graph-query: 144 filas, ms [2612.3 2332.7 2576.3])
+  recursive-a-primero hoy     filas   144  iguales true   ms [200.4 186.0 207.7]   (graph-query: 144 filas, ms [2612.3 2332.7 2576.3])
+  two-hop             hoy     filas  1026  iguales true   ms [31.9 34.8 35.3]   (graph-query: 1026 filas, ms [47.5 43.7 38.6])
+tx de las publicaciones: 13194139533337 13194139533343 13194139533348
+entidades con :prop/id y sin :prop/r — tras pub 1: 0 · tras pub 2 (se quitó un archivo): 1116 · tras pub 3 (volvió): 0
+  qué atributos le quedan a una: {:db/id 87960930232289, :entity/id "prop:98e81ab4ca026dae3585574ea1529c804501f52b84949951eec5f478c4e44dbf", :entity/kind :proposition, :prop/id "98e81ab4ca026dae3585574ea1529c804501f52b84949951eec5f478c4e44dbf"}
+history, altas y bajas de :prop/r entre pub 1 y pub 2: {false 1116} ms 51.8
+history, entre pub 2 y pub 3: {true 1116} ms 46.2
+  (cuántas transacciones hay entre pub 1 y pub 2: 6 )
+heap usado MB 24
+wall 43.54s maxrss 739152kB

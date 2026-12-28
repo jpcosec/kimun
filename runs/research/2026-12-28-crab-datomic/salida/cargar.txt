@@ -1,0 +1,82 @@
+esquema ms 48.1 · atributo tupla :rab/rab [:rab/r :rab/a :rab/b] único: :ok
+entidades: {:anchorings 12227, :relations 489, :sources 30, :occurrences 4581, :nodes 6809, :rabs 12251, :contexts 26, :contexts-synthetic 6, :props 12254} · strings de más de 4096 caracteres: 0
+pub 1: carga 11785.7 ms, 329393 datoms en 19 transacciones; transacción final {:t 29, :tx 13194139533341, :datoms 10, :ms 8.4}
+datoms 329884 · du 13M · heap usado MB 72
+datoms por atributo: {:anchor/locator-edn {:count 1188}, :anchor/path {:count 1188}, :anchoring/by {:count 12222}, :anchoring/file {:count 12227}, :anchoring/how {:count 12227}, :anchoring/id {:count 12227}, :anchoring/line {:count 12227}, :anchoring/occurrence {:count 12227}, :anchoring/prop {:count 12227}, :context/iri {:count 17}, :context/name {:count 26}, :context/parent {:count 19}, :db/cardinality {:count 88}, :db/doc {:count 40}, :db/fulltext {:count 1}, :db/ident {:count 116}, :db/tupleAttrs {:count 1}, :db/tupleType {:count 2}, :db/txInstant {:count 29}, :db/unique {:count 14}, :db/valueType {:count 88}, :db.install/attribute {:count 88}, :db.install/partition {:count 3}, :db.install/valueType {:count 15}, :entity/id {:count 19124}, :entity/kind {:count 19124}, :files/pattern {:count 2}, :fressian/tag {:count 15}, :head/batch {:count 1}, :head/key {:count 1}, :head/t {:count 1}, :literal/datatype {:count 65}, :literal/lang {:count 849}, :literal/lexical {:count 914}, :occurrence/id {:count 4581}, :occurrence/line {:count 4581}, :occurrence/revision {:count 4581}, :prop/a {:count 12254}, :prop/b {:count 12254}, :prop/context {:count 12254}, :prop/id {:count 12254}, :prop/r {:count 12254}, :prop/rab {:count 12254}, :prop/seq {:count 12254}, :prop/source {:count 12227}, :proposition/by {:count 12249}, :proposition/how {:count 12254}, :pub/activity {:count 1}, :pub/batch {:count 1}, :pub/by {:count 1}, :pub/files-root {:count 1}, :pub/head {:count 1}, :pub/rules {:count 1}, :pub/why {:count 1}, :rab/a {:count 12251}, :rab/b {:count 12251}, :rab/id {:count 12251}, :rab/r {:count 12251}, :rab/rab {:count 12251}, :rel/context {:count 488}, :rel/doc {:count 488}, :rel/kind {:count 488}, :rel/name {:count 489}, :revision/id {:count 30}, :revision/root {:count 30}, :revision/source {:count 30}, :source/path {:count 30}, :term/name {:count 1695}}
+
+== A1. d-q contra la base en disco, refs nativas (forma plana) ==
+  by-context          nativa  filas    20  iguales true   ms [47.9 41.6 37.8]   (graph-query: 20 filas, ms [31.1 26.8 23.4])
+  count-by-rel        nativa  filas   123  iguales true   ms [51.5 42.9 34.4]   (graph-query: 123 filas, ms [4329.9 60.2 31.5])
+  declared            nativa  filas  1015  iguales true   ms [15.0 23.3 14.3]   (graph-query: 1015 filas, ms [21.5 15.8 12.1])
+  join-anchor         nativa  filas  5368  iguales true   ms [136.3 167.0 135.0]   (graph-query: 5368 filas, ms [72.4 56.3 69.8])
+  not-clause          nativa  filas    22  iguales true   ms [25.6 28.2 28.3]   (graph-query: 22 filas, ms [31.4 16.9 16.0])
+  recursive           nativa  filas   144  iguales true   ms [7705.5 7660.7 7814.2]   (graph-query: 144 filas, ms [2612.3 2332.7 2576.3])
+  recursive-a-primero nativa  filas   144  iguales true   ms [276.3 276.0 298.9]   (graph-query: 144 filas, ms [2612.3 2332.7 2576.3])
+  two-hop             nativa  filas  1026  iguales true   ms [51.8 47.7 46.3]   (graph-query: 1026 filas, ms [47.5 43.7 38.6])
+== A1/D3. lo mismo con RAB separado (prop -> rab -> r, a, b) ==
+  count-by-rel        rab     filas   123  iguales true   ms [139.5 128.7 129.5]   (graph-query: 123 filas, ms [4329.9 60.2 31.5])
+  join-anchor         rab     filas  5368  iguales true   ms [141.4 106.6 85.4]   (graph-query: 5368 filas, ms [72.4 56.3 69.8])
+  two-hop             rab     filas  1026  iguales true   ms [44.6 42.8 45.4]   (graph-query: 1026 filas, ms [47.5 43.7 38.6])
+
+== A1. pull con navegación inversa ==
+  pull de term:kimun.project-session.core · :prop/_a 17 (consulta: 17 ) · :prop/_b 1 (consulta: 1 ) · ms [1.8 1.8 1.6]
+  muestra: #:prop{:id "32d4ac71744b896dcfca20eaeb026f629d81d4bc0579d0afc4bf70050e4e80d8", :r #:rel{:name "kimun.architecture/in-brick"}, :b #:entity{:id "term:project-session"}, :context #:context{:name "kimun.architecture"}}
+  pull de una proposición con su relación, contexto, fuente y ocurrencia: ms [0.6 0.3 0.3]
+   {:prop/r #:rel{:name "kimun.architecture/in-brick", :doc "Namespace A belongs to brick B (a component or a base)."}, :proposition/how :observed, :anchoring/_prop [#:anchoring{:file "kimun/architecture.clj", :line 45, :occurrence #:occurrence{:id "kimun/architecture.clj:45@1", :revision #:revision{:id "kimun/architecture.clj@1", :root "4e70dad1b37b9243514f62d0c0622003b229732dbfb25453a9b1495da6f5739f"}}}], :prop/source #:source{:path "kimun/architecture.clj"}, :prop/a #:entity{:id "term:kimun.project-session.core"}, :prop/id "32d4ac71744b896dcfca20eaeb026f629d81d4bc0579d0afc4bf70050e4e80d8", :prop/context #:context{:name "kimun.architecture"}, :prop/b #:entity{:id "term:project-session"}, :proposition/by "reading kimun/architecture.clj:40"}
+  pull de las 12254 proposiciones, una por una: ms 987.8
+
+== D1. predicar sobre la relación y el contexto ==
+  relaciones declaradas: 489 · usadas como r: 123 · relaciones usadas como r que además son A de alguna proposición: 82 · contextos que son A de alguna proposición: 0
+  dominio (rdfs:domain) de las relaciones en uso, un join nativo: 37 filas, ms [18.3 15.6 15.6]
+
+== D2. la firma como dato: proposiciones cuyo A no tiene el tipo del rdfs:domain de su relación ==
+  proposiciones cuya relación tiene rdfs:domain: 5396
+  sin tipo directo: 4666 ms [152.6 144.3 158.8]
+  sin tipo directo ni por subClassOf* (regla recursiva): 1442 ms [533.5 593.6]
+
+== D4. jerarquía de contextos y transporte como datos (la jerarquía es sintética: prefijo del nombre) ==
+  ancestros de vocab.sh: #{["vocab"]}
+  proposiciones de vocab.sh: 1116 · visibles en vocab.sh con la regla (subClassOf de vocab.rdfs): 1121 ms [7.4 6.7 7.7]
+  sin regla de transporte, visibles en vocab.owl: 449 = propias: 449
+
+== D5. alineaciones en el motor (owl:equivalentClass reales) ==
+  pares (simétricos): 10 ms [1.4 1.7 2.0]
+  proposiciones sobre el término alineado: 37
+
+== A3, A4, B1. publicar en una transacción con la cabeza esperada ==
+C1. d/with de la publicación 2 ( 2232 ops): 1329.8 ms · 21205 datoms · validar sobre el valor hipotético (3 consultas): 192.1 ms → {:props 11138, :anchorings-sin-prop nil, :props-sin-a nil}
+    la base real no se movió: t 30 = t antes 30 · proposiciones reales 12254
+    d/with de un alta y una consulta acotada a la transacción hipotética (tx 13194139533343 ): 1.0 + 33.2 ms → #{}
+    d/with sobre el resultado de otro d/with: 0.6 ms, t 32
+pub 2 (quita 1116 proposiciones y sus anchorings): {:t 31, :tx 13194139533343, :datoms 21216, :ms 1272.2}
+A4. tras pub 2: entidades con :prop/id = 11138 · con :entity/id de proposición y sin :prop/r = 0 · anchorings sin proposición = 0
+    nodos que ya nadie nombra (ni como a ni como b): 490 · antes de pub 2: 0 · RAB sin CRAB: 1116
+A3. publicar con la cabeza vieja ( 29 , la real es 31 ): {:error ":db.error/cas-failed Compare failed: 29 31", :data {:cognitect.anomalies/category :cognitect.anomalies/conflict, :db/error :db.error/cas-failed}}
+    quedó algo de esa transacción: [] · t 31 = t de pub 2 31
+A3. reenviar el lote batch-2 (:pub/batch único): {:error ":db.error/unique-conflict Unique conflict: :pub/batch, value: batch-2 already held by: 13194139533343 asserted for: 13194139533344", :data {:cognitect.anomalies/category :cognitect.anomalies/conflict, :db/error :db.error/unique-conflict}}
+A3. función de transacción (kimun-crab.txfn/expect-head, classpath + ion-config.edn), cabeza vieja: {:error "la cabeza cambió", :data #:cognitect.anomalies{:category :cognitect.anomalies/conflict}}
+    misma función, cabeza correcta, sobre d/with: :ok
+pub 3 (vuelven 1116 y se mueven 50 líneas; 2 transacciones previas de entidades + 1): {:t 34, :tx 13194139533346, :datoms 17968, :ms 665.7}
+
+== B1. lo que dice la transacción ==
+  ({:pub/batch "batch-1", :pub/head "head-1", :pub/by "extraer.clj", :pub/why "primera carga", :pub/activity "urn:kimun:activity:1", :db/txInstant #inst "2026-12-28T04:47:08.877-00:00"} {:pub/batch "batch-2", :pub/head "head-2", :pub/by "agente-x", :pub/why "se quitó resources/kimun/vocab/sh.clj", :pub/activity "urn:kimun:activity:2", :db/txInstant #inst "2026-12-28T04:47:49.002-00:00"} {:pub/batch "batch-3", :pub/head "head-3", :pub/by "agente-y", :pub/why "volvió sh.clj; 50 líneas movidas", :pub/activity "urn:kimun:activity:3", :db/txInstant #inst "2026-12-28T04:47:51.884-00:00"})
+  publicaciones de agente-x: ms [1.0 0.7 0.3]
+
+== B2. qué cambió entre dos publicaciones ==
+  history por lote, pub 2: {false 1116} ms 27.2 · iguales a las quitadas: true
+  history por lote, pub 3: {} ms 23.9 (solo la transacción final: las entidades de la vuelta fueron en transacciones previas sin lote)
+  history por rango de t (pub 2, pub 3]: {true 1116} ms 37.9
+  anchorings de pub 3, líneas: {false 50, true 1166} ms 40.5 · muestra (["003d1dc5a5b1eb711768f33ef53ccf085ca5d19c3871b9050f69f3fb48e71e29#0" 157 true] ["004412f68acd2edabde4738c96c5e8e22536aaf33324620061e871033a12202a#0" 1159 true])
+  diferencia de conjuntos entre as-of pub 1 y as-of pub 2 [bajas altas]: [1116 0] ms 117.1
+  tx-range (pub 1, pub 2]: 2 transacciones, 21221 datoms ms 93.4
+  since pub 1 (pub 2 solo quitó): 1116 ms 39.3 · since pub 2: 1116 ms 25.8
+  causa de cada baja, en la misma consulta: ms [33.2 32.4 27.8]
+
+== B3. como estaba en la publicación t ==
+  count-by-rel ahora: 12254 ms [39.0 42.6 40.8]
+  as-of pub 2: 11138 ms [41.0 39.6 43.7]
+  as-of pub 1: 12254 ms [39.7 39.3 38.6]
+  A3. lector por la cabeza: as-of (:head/t) = 34 → 12254
+
+tras 3 publicaciones: datoms 375774 · du 15M · heap usado MB 31
+wall 62.62s maxrss 792344kB

@@ -1,0 +1,7 @@
+con-historia : connect 3328.8 ms · datoms de :calc/value en history 118000 · vigentes 2000 · du 28M
+  release-db: :ok
+  du tras soltar 28M
+sin-historia : connect 2362.5 ms · datoms de :calc/value en history 118000 · vigentes 2000 · du 28M
+  release-db: :ok
+  du tras soltar 28M
+wall 11.30s maxrss 1398672kB

@@ -1,0 +1,14 @@
+una transacción de 20000 entidades ( 80000 datoms): :ok ms 1377.0
+una transacción de 30000 entidades ( 120000 datoms): {:error "Tx too large", :data #:cognitect.anomalies{:category :cognitect.anomalies/incorrect}} ms 2166.7
+una transacción de 60000 entidades ( 240000 datoms): {:error "Tx too large", :data #:cognitect.anomalies{:category :cognitect.anomalies/incorrect}} ms 3540.4
+string de 4096: :ok · de 4097: {:error "Item too large", :data #:cognitect.anomalies{:category :cognitect.anomalies/incorrect}}
+esquema de tupla: :ok
+primer RAB: :ok
+el mismo RAB otra vez, sin id propio: {:error ":db.error/unique-conflict Unique conflict: :rab/rab, value: [92358976733264 92358976733265 92358976733266] already held by: 101155069755475 asserted for: 83562883711060", :data {:cognitect.anomalies/category :cognitect.anomalies/conflict, :db/error :db.error/unique-conflict}}
+entidades RAB: 1 · tupla guardada: [[[92358976733264 92358976733265 92358976733266]]]
+esquema :db.entity/preds: :ok
+:db/ensure con RAB incompleto: {:error ":db.error/entity-attr Entity -9223301668109488110 missing attributes (:rab/b) of spec :rab/guard", :data {:cognitect.anomalies/category :cognitect.anomalies/incorrect, :db/error :db.error/entity-attr}}
+con-historia : 30 reescrituras de 2000 valores en 13361.1 ms · datoms vigentes 120263 · datoms de :calc/value en history 118000
+sin-historia : 30 reescrituras de 2000 valores en 12995.4 ms · datoms vigentes 120264 · datoms de :calc/value en history 118000
+du por base: (["limite" "1.7M"] ["tupla" "20K"] ["ensure" "20K"] ["con-historia" "25M"] ["sin-historia" "25M"])
+wall 39.07s maxrss 1087828kB

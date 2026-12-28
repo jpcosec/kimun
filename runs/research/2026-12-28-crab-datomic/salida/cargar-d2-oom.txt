@@ -1,0 +1,5 @@
+32:== D2. la firma como dato: proposiciones cuyo A no tiene el tipo del rdfs:domain de su relación ==
+33-  proposiciones cuya relación tiene rdfs:domain: 5396
+34-Exception in thread "main" java.lang.OutOfMemoryError: Java heap space
+35-	at clojure.lang.PersistentVector$ChunkedSeq.next(PersistentVector.java:508)
+wall 89.28s maxrss 2409348kB

@@ -1,0 +1,4 @@
+connect 406.9 ms · primera consulta 154.6 ms ( 12254 ) · segunda 76.5 ms · as-of pub 2 58.8 ms ( 11138 ) · history pub 2 41.9 ms ( 1116 filas)
+heap usado MB 21 · du 25M
+release-db: :ok
+wall 5.08s maxrss 289072kB

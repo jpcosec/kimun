@@ -1,0 +1,3 @@
+{:app-name "kimun-crab-prueba"
+ :allow [kimun-crab.txfn/expect-head
+         kimun-crab.txfn/rab-complete?]}

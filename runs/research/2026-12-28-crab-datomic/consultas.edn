@@ -1,0 +1,85 @@
+;; Las consultas de la medida. `:vista` es el texto que hoy contesta graph-query (vista :mem,
+;; refs como strings); `:nativa` es la misma pregunta contra la base en disco con refs nativas
+;; para r, a, b y contexto (esquema propuesto, forma plana); `:rab` contra la forma con RAB
+;; separado (prop -> rab -> r, a, b); `:hoy` contra la base en disco que graph-store escribe hoy
+;; (r y contexto strings, a y b refs), cuando el texto `:vista` no sirve tal cual.
+;; Solo devuelven strings o cuentas, para comparar filas.
+{:count-by-rel {:vista  [:find ?r (count ?p) :where [?p :prop/r ?r]]
+                :nativa [:find ?r (count ?p) :where [?p :prop/r ?re] [?re :rel/name ?r]]
+                :rab    [:find ?r (count ?p) :where [?p :prop/rab ?t] [?t :rab/r ?re] [?re :rel/name ?r]]}
+ :join-anchor  {:vista  [:find ?id ?path
+                         :where [?p :prop/a ?a] [?a :anchor/path ?path] [?p :prop/id ?id]]
+                :nativa [:find ?id ?path
+                         :where [?p :prop/a ?a] [?a :anchor/path ?path] [?p :prop/id ?id]]
+                :rab    [:find ?id ?path
+                         :where [?t :rab/a ?a] [?a :anchor/path ?path] [?p :prop/rab ?t] [?p :prop/id ?id]]}
+ :two-hop      {:vista  [:find ?x ?z
+                         :where [?p :prop/r "kimun.architecture/requires-ns"] [?p :prop/a-id ?x]
+                         [?p :prop/b ?m] [?q :prop/a ?m]
+                         [?q :prop/r "kimun.architecture/in-brick"] [?q :prop/b-id ?z]]
+                :hoy    [:find ?x ?z
+                         :where [?p :prop/r "kimun.architecture/requires-ns"] [?p :prop/a ?xa] [?xa :entity/id ?x]
+                         [?p :prop/b ?m] [?q :prop/a ?m]
+                         [?q :prop/r "kimun.architecture/in-brick"] [?q :prop/b ?zb] [?zb :entity/id ?z]]
+                :nativa [:find ?x ?z
+                         :where [?r1 :rel/name "kimun.architecture/requires-ns"]
+                         [?r2 :rel/name "kimun.architecture/in-brick"]
+                         [?p :prop/r ?r1] [?p :prop/a ?xa] [?xa :entity/id ?x]
+                         [?p :prop/b ?m] [?q :prop/a ?m]
+                         [?q :prop/r ?r2] [?q :prop/b ?zb] [?zb :entity/id ?z]]
+                :rab    [:find ?x ?z
+                         :where [?r1 :rel/name "kimun.architecture/requires-ns"]
+                         [?r2 :rel/name "kimun.architecture/in-brick"]
+                         [?t :rab/r ?r1] [?t :rab/a ?xa] [?xa :entity/id ?x]
+                         [?t :rab/b ?m] [?u :rab/a ?m]
+                         [?u :rab/r ?r2] [?u :rab/b ?zb] [?zb :entity/id ?z]
+                         [_ :prop/rab ?t] [_ :prop/rab ?u]]}
+ :declared     {:vista  [:find ?id :where [?p :proposition/how :declared] [?p :prop/id ?id]]
+                :nativa [:find ?id :where [?p :proposition/how :declared] [?p :prop/id ?id]]}
+ :not-clause   {:vista  [:find ?id
+                         :where [?e :entity/kind :anchor] [?e :entity/id ?id]
+                         (not [?p :prop/a ?e])]
+;; el texto :vista falla tal cual en Datomic (":db.error/insufficient-binding [?p] not bound in
+                ;; not clause"): graph-query lo traduce; escrito a mano es un not con comodín
+                :hoy    [:find ?id
+                         :where [?e :entity/kind :anchor] [?e :entity/id ?id]
+                         (not [_ :prop/a ?e])]
+                :nativa [:find ?id
+                         :where [?e :entity/kind :anchor] [?e :entity/id ?id]
+                         (not [_ :prop/a ?e])]}
+ :by-context   {:vista  [:find ?c (count ?p) :where [?p :prop/context ?c]]
+                :nativa [:find ?c (count ?p) :where [?p :prop/context ?ce] [?ce :context/name ?c]]}
+ :recursive    {:vista  [:find ?y :in $ % ?s :where (reach ?s ?y)]
+                :vista-inputs [[[(reach ?x ?y) [?p :prop/r "kimun.architecture/requires-ns"]
+                                 [?p :prop/a-id ?x] [?p :prop/b-id ?y]]
+                                [(reach ?x ?y) [?p :prop/r "kimun.architecture/requires-ns"]
+                                 [?p :prop/a-id ?x] [?p :prop/b-id ?z] (reach ?z ?y)]]
+                               "term:kimun.project-session.core"]
+                :hoy    [:find ?y :in $ % ?s
+                         :where [?se :entity/id ?s] (reach ?se ?ye) [?ye :entity/id ?y]]
+                :hoy-inputs [[[(reach ?x ?y) [?p :prop/r "kimun.architecture/requires-ns"]
+                               [?p :prop/a ?x] [?p :prop/b ?y]]
+                              [(reach ?x ?y) [?p :prop/r "kimun.architecture/requires-ns"]
+                               [?p :prop/a ?x] [?p :prop/b ?z] (reach ?z ?y)]]
+                             "term:kimun.project-session.core"]
+                :nativa [:find ?y :in $ % ?s
+                         :where [?se :entity/id ?s] (reach ?se ?ye) [?ye :entity/id ?y]]
+                :nativa-inputs [[[(reach ?x ?y) [?r :rel/name "kimun.architecture/requires-ns"]
+                                  [?p :prop/r ?r] [?p :prop/a ?x] [?p :prop/b ?y]]
+                                 [(reach ?x ?y) [?r :rel/name "kimun.architecture/requires-ns"]
+                                  [?p :prop/r ?r] [?p :prop/a ?x] [?p :prop/b ?z] (reach ?z ?y)]]
+                                "term:kimun.project-session.core"]}
+ ;; la misma pregunta recursiva con el argumento ya ligado primero en cada regla
+ :recursive-a-primero
+ {:como :recursive
+  :hoy    [:find ?y :in $ % ?s
+           :where [?se :entity/id ?s] (reach ?se ?ye) [?ye :entity/id ?y]]
+  :hoy-inputs [[[(reach ?x ?y) [?p :prop/a ?x] [?p :prop/r "kimun.architecture/requires-ns"] [?p :prop/b ?y]]
+                [(reach ?x ?y) [?p :prop/a ?x] [?p :prop/r "kimun.architecture/requires-ns"] [?p :prop/b ?z] (reach ?z ?y)]]
+               "term:kimun.project-session.core"]
+  :nativa [:find ?y :in $ % ?s ?r
+           :where [?se :entity/id ?s] (reach ?se ?ye ?r) [?ye :entity/id ?y]]
+  :nativa-inputs [[[(reach ?x ?y ?r) [?p :prop/a ?x] [?p :prop/r ?r] [?p :prop/b ?y]]
+                   [(reach ?x ?y ?r) [?p :prop/a ?x] [?p :prop/r ?r] [?p :prop/b ?z] (reach ?z ?y ?r)]]
+                  "term:kimun.project-session.core"
+                  [:rel/name "kimun.architecture/requires-ns"]]}}
