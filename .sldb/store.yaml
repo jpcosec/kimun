@@ -315,6 +315,7 @@ include:
   paths:
   - desk/tasks/task-el-servicio-de-un-checkout-no-vuelve-a-compilar-el-codigo-en-cada-arranque.md
   - desk/tasks/task-una-consulta-sparql-sobre-un-grafo-que-no-cambio-no-lo-vuelve-a-exportar.md
+  - desk/tasks/task-un-id-abreviado-nombra-la-misma-proposicion-en-toda-forma-que-recibe-un-id-y-kimun-no-contesta-nunca.md
 graph_backend: networkx
 policy: {}
 project_graph:
