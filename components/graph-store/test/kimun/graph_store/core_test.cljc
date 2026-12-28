@@ -211,3 +211,217 @@
                       (is (= ["a1"] (map :id (graph-store/activities store))))))
         (reread dir #(graph-store/enqueue! % nil {:retract-sources ["docs/a.md"]}))
         (reread dir #(is (= (db/retract-source-files db0 ["docs/a.md"]) (graph-store/latest-db %))))))))
+
+;; ---------------------------------------------------------------------------
+;; The relation and the context are entities, and nothing is kept as EDN
+
+(def ^:private iri "http://www.w3.org/2000/01/rdf-schema#Class")
+
+(defn- crab-db
+  "A db with what the attributes of a node, a relation and a context have to say:
+   a term written as an IRI, literals that are not strings, collections, a
+   relation and two contexts nobody declared, and every note of a proposition."
+  []
+  (let [db0 (db/transact
+             (db/empty-db) host/host
+             [{:op :def-context :context "eng" :iri "https://example.org/eng/" :at {:file "kimun/eng.clj" :line 1}}
+              {:op :def-relation :relation "uses" :context "eng" :doc "A uses B" :kind :object
+               :how :declared :by "jp" :at {:file "kimun/eng.clj" :line 2}}
+              {:op :def-relation :relation "says" :context "eng" :doc "A says B"}
+              {:op :def-relation :relation "plain" :doc "No context"}
+              {:op :assert :r "eng/uses" :a {:term iri :iri true} :b 'api :context "eng" :at {:file "kimun/eng.clj" :line 3}}
+              {:op :assert :r "eng/says" :a 'api :b 7 :context "eng"}
+              {:op :assert :r "eng/says" :a 'api :b 123456789012345678901234567890N :context "eng"}
+              {:op :assert :r "eng/says" :a 'api :b true :context "eng"}
+              {:op :assert :r "eng/says" :a 'api :b false :context "eng"}
+              {:op :assert :r "eng/says" :a 'api :b :a/keyword :context "eng"}
+              {:op :assert :r "eng/says" :a 'api :b "7" :context "eng"}
+              {:op :assert :r "eng/says" :a 'api :b [] :context "eng"}
+              {:op :assert :r "eng/says" :a 'api :b ['web 7 true "text" ['web {:term iri :iri true}] 'web]
+               :context "eng"}
+              ;; a context nobody declared, with a declared relation and with a built-in one
+              {:op :assert :r "eng/uses" :a 'web :b 'api :context "elsewhere"}
+              {:op :assert :r "isa" :a 'web :b 'Service :context "nowhere"}
+              {:op :assert :r "isa" :a 'web :b 'Service}
+              ;; a relation is said something of
+              {:op :assert :r "vocab.rdfs/subClassOf" :a 'eng/uses :b 'Relation :context "eng"}
+              ;; read from two files, said again elsewhere
+              {:op :assert :r "eng/says" :a 'doc :b "read" :context "eng" :how :observed :by "reader"
+               :at {:file "docs/a.md" :line 4} :source {:path "docs/a.md"} :fingerprint "f1"}
+              {:op :assert :r "eng/says" :a 'doc :b "read" :context "eng" :how :observed :by "reader"
+               :at {:file "docs/b.md" :line 9} :source {:path "docs/b.md"}}
+              {:op :assert :r "plain" :a 'doc :b 'web :how :proposed :why "it looks like it" :reason "seen"}
+              {:op :assert :r "plain" :a 'doc :b 'web}
+              ;; a file, a part of it, the file with an empty locator, and the file something was read from
+              {:op :assert :r "plain" :a {:anchor {:path "docs/c.md"}} :b 'web}
+              {:op :assert :r "plain" :a {:anchor {:path "docs/c.md" :locator [:heading "Uno"]}} :b 'web}
+              {:op :assert :r "plain" :a {:anchor {:path "docs/a.md" :locator []}} :b 'web}
+              {:op :assert :r "plain" :a {:files "docs/*.md"} :b {:generated {:path "out.md"}}}
+              {:op :assert :r "eng/says" :a 'doc :b {:literal "hola" :lang "es"} :context "eng"}
+              {:op :assert :r "eng/says" :a 'doc :b {:literal "2026-12-28" :datatype "xsd:date"} :context "eng"}])
+        p0 (first (:propositions db0))]
+    (db/transact db0 host/host
+                 [{:op :assert :r "plain" :a {:proposition (:id p0)} :b 'web :replaces "old-1"}
+                  {:op :assert :r "plain" :a 'doc :b 'web :replaces "old-2" :reason "again" :by "jp"
+                   :at {:file "kimun/eng.clj" :line 30}}])))
+
+(defn- published
+  "`(f db)` over the database value of `dir`, once `value` is all it holds."
+  [dir value f]
+  (reread dir #(graph-store/enqueue! % value {:full-sync? true}))
+  (let [conn (database/open {:storage-dir dir})]
+    (try (f (database/db conn))
+         (finally (database/close! conn)))))
+
+(deftest nodes-relations-and-contexts-are-read-back-from-their-attributes
+  (with-dir
+    (fn [dir]
+      (let [db0 (crab-db)]
+        (published
+         dir db0
+         (fn [v]
+           (testing "a proposition joins its relation and its context by ref"
+             (is (= #{["A uses B" "eng"] ["A uses B" "elsewhere"]}
+                    (set (database/q '[:find ?doc ?c
+                                       :where [?p :prop/r ?r] [?r :rel/name "eng/uses"] [?r :rel/doc ?doc]
+                                       [?p :prop/context ?ce] [?ce :context/name ?c]]
+                                     v))))
+             (is (= #{["https://example.org/eng/"]}
+                    (set (database/q '[:find ?iri
+                                       :where [?p :prop/context ?c] [?c :context/iri ?iri]]
+                                     v)))
+                 "a context nobody declared is an entity without more"))
+           (testing "the relation is the entity of its term: what is said of it joins"
+             (is (= #{["Relation"]}
+                    (set (database/q '[:find ?b
+                                       :where [?p :prop/r ?r] [?q :prop/a ?r] [?q :prop/b ?be] [?be :term/name ?b]]
+                                     v)))))
+           (testing "a relation nobody declared is an entity without more"
+             (is (= 2 (database/q '[:find (count ?p) . :where [?r :rel/name "isa"] [?p :prop/r ?r]] v)))
+             (is (empty? (database/q '[:find ?d :where [?r :rel/name "isa"] [?r :rel/doc ?d]] v))))
+           (testing "what a node says is in its attributes"
+             (is (= #{[iri]} (set (database/q '[:find ?n :where [?t :term/iri? true] [?t :term/name ?n]] v))))
+             (is (= #{[7]} (set (database/q '[:find ?n :where [?l :literal/long ?n]] v))))
+             (is (= #{[true] [false]} (set (database/q '[:find ?n :where [?l :literal/boolean ?n]] v))))
+             (is (= [:web 7 true "text" :collection :web]
+                    (->> (database/q '[:find ?i ?k ?name ?long ?bool ?text
+                                       :where [?m :member/of ?c] [?m :member/seq ?i] [?m :member/node ?n]
+                                       [?first :member/of ?c] [?first :member/seq 5]
+                                       [?n :entity/kind ?k]
+                                       [(get-else $ ?n :term/name "") ?name]
+                                       [(get-else $ ?n :literal/long -1) ?long]
+                                       [(get-else $ ?n :literal/boolean false) ?bool]
+                                       [(get-else $ ?n :literal/lexical "") ?text]]
+                                     v)
+                         sort
+                         (mapv (fn [[_ k term long bool text]]
+                                 (cond (= :term k) (keyword term)
+                                       (= :collection k) k
+                                       (not= -1 long) long
+                                       (seq text) text
+                                       :else bool)))))))
+           (testing "where it was read from"
+             (is (= #{["docs/a.md" 0 "docs/a.md"] ["docs/a.md" 1 "docs/b.md"]}
+                    (set (database/q '[:find ?first ?i ?path
+                                       :where [?p :prop/source ?f] [?f :anchor/path ?first]
+                                       [?s :sourcing/prop ?p] [?s :sourcing/seq ?i]
+                                       [?s :sourcing/source ?e] [?e :anchor/path ?path]]
+                                     v)))))
+           (testing "relations and contexts are not kept as text"
+             (is (not-any? #(re-find #"^\[\[:entry :(relations|contexts) " (first %))
+                           (database/q '[:find ?t :where [_ :blob/text ?t]] v))))))
+        (reread dir (fn [store]
+                      (is (nil? (graph-store/store-error store)))
+                      (is (= db0 (graph-store/latest-db store)))
+                      (is (= db0 (core/stored-db store)))))))))
+
+(deftest what-is-no-longer-said-is-not-read-back
+  (with-dir
+    (fn [dir]
+      (let [db0 (crab-db)
+            ;; the same file read again: another doc, another IRI, one relation less
+            db1 (db/transact
+                 (db/empty-db) host/host
+                 [{:op :def-context :context "eng" :iri "https://example.org/other/"}
+                  {:op :def-relation :relation "uses" :context "eng" :doc "A needs B" :by "ana"}
+                  {:op :def-relation :relation "plain" :doc "No context"}
+                  {:op :assert :r "eng/uses" :a 'web :b 'api :context "eng"}
+                  {:op :assert :r "plain" :a 'doc :b 'web}])
+            ;; one of the two files that said it says it no more
+            db2 (db/retract-source-files db0 ["docs/b.md"])
+            db3 (db/transact (db/empty-db) host/host [{:op :assert :r "isa" :a 'web :b 'Service}])]
+        (is (some #(= [] (:also-at %)) (:propositions db2)) "the case of an empty :also-at")
+        (reread dir #(graph-store/enqueue! % db0 {:full-sync? true}))
+        (doseq [value [db1 db0 db2 db3 db0]]
+          (reread dir #(graph-store/enqueue! % value {:full-sync? true}))
+          (reread dir (fn [store]
+                        (is (nil? (graph-store/store-error store)))
+                        (is (= value (graph-store/latest-db store))))))
+        (published
+         dir db3
+         (fn [v]
+           (is (empty? (database/q '[:find ?r :where [?r :rel/doc _]] v)))
+           (is (empty? (database/q '[:find ?c :where [?c :context/iri _]] v)))
+           (is (seq (database/q '[:find ?r :where [?r :rel/name "eng/uses"]] v))
+               "the entity stays, as that of a node does")))))))
+
+(deftest a-big-graph-is-written-in-several-transactions
+  (with-dir
+    (fn [dir]
+      (let [db0 (db/transact
+                 (db/empty-db) host/host
+                 (into [{:op :def-context :context "eng" :iri "https://example.org/eng/"}]
+                       (mapcat (fn [i]
+                                 (let [r (str "r" i)]
+                                   [{:op :def-relation :relation r :context "eng" :doc (str "Relation " i)}
+                                    {:op :assert :r (str "eng/" r) :a (symbol (str "a" i)) :b [i (symbol (str "b" i))]
+                                     :context (str "c" (mod i 7)) :source {:path (str "f" (mod i 50) ".md")}}])))
+                       (range 1500)))]
+        (reread dir #(graph-store/enqueue! % db0 {:full-sync? true}))
+        (reread dir (fn [store]
+                      (is (nil? (graph-store/store-error store)))
+                      (is (= db0 (graph-store/latest-db store)))))))))
+
+(deftest what-the-attributes-cannot-say-is-not-written
+  (with-dir
+    (fn [dir]
+      (let [db0 (graph 'one)
+            odd (update-in (graph 'two) [:propositions 0] assoc :mood "happy")
+            both (db/transact (graph) host/host
+                              [{:op :assert :r "rel" :a {:term iri :iri true} :b 'x}
+                               {:op :assert :r "rel" :a {:term iri} :b 'y}])
+            twice (db/transact (graph) host/host
+                               [{:op :assert :r "rel" :a {:anchor {:path "a.md" :locator []}} :b 'x}
+                                {:op :assert :r "rel" :a 'y :b [{:anchor {:path "a.md"}}]}])]
+        (reread dir #(graph-store/enqueue! % db0 {:full-sync? true}))
+        (doseq [[value said] [[odd #":mood"] [both #"which is one entity with"] [twice #"which is one entity with"]]]
+          (reread dir #(graph-store/enqueue! % value {:full-sync? true}))
+          (is (re-find said (str (graph-store/publish-error dir "main"))))
+          (is (re-find #"cannot be stored" (str (graph-store/publish-error dir "main"))))
+          (is (= db0 (reread dir graph-store/latest-db)) "what was stored stays"))))))
+
+(deftest a-database-of-an-earlier-schema-is-made-again-from-what-is-published
+  (with-dir
+    (fn [dir]
+      (let [attr (fn [ident type & [unique]]
+                   (cond-> {:db/ident ident :db/valueType type :db/cardinality :db.cardinality/one}
+                     unique (assoc :db/unique :db.unique/identity)))
+            old (database/open {:storage-dir dir
+                                :schema [(attr :schema/key :db.type/string true)
+                                         (attr :schema/version :db.type/long)
+                                         (attr :meta/key :db.type/string true)
+                                         (attr :meta/value :db.type/string)
+                                         (attr :prop/id :db.type/string true)
+                                         (attr :prop/r :db.type/string)
+                                         (attr :prop/extra-edn :db.type/string)]})]
+        (database/transact! old [{:schema/key "version" :schema/version 1}
+                                 {:meta/key "state" :meta/value "complete"}
+                                 {:prop/id "a" :prop/r "rel" :prop/extra-edn "{:set {:source {:path \"f.md\"}}}"}])
+        (database/close! old)
+        (reread dir (fn [store]
+                      (is (nil? (graph-store/latest-db store)) "nothing is read from it")
+                      (graph-store/enqueue! store (crab-db) {:full-sync? true})))
+        (is (seq (fs/glob dir "kimun/main.unreadable-*")))
+        (reread dir (fn [store]
+                      (is (nil? (graph-store/store-error store)))
+                      (is (= (crab-db) (graph-store/latest-db store)))))))))

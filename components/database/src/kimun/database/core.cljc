@@ -27,7 +27,10 @@
   "Items per transaction: well under Datomic's 10^5 datoms."
   4000)
 
-(def ^:private schema-version 1)
+(def ^:private schema-version
+  "Of the schema of the graph. A database of another version is set aside and made
+   again (`open-or-set-aside!`): what it held is derived from the project files."
+  2)
 
 (def ^:private schema
   (vec
@@ -36,16 +39,31 @@
           [:meta/key :string :identity] [:meta/value :string]
           [:pub/head :string] [:pub/files-root :string] [:pub/rules :string]
           [:entity/id :string :identity] [:entity/kind :keyword]
-          [:term/name :string] [:anchor/path :string] [:anchor/locator-edn :string]
+          [:term/name :string] [:term/iri? :boolean]
+          [:anchor/path :string] [:anchor/locator-edn :string]
           [:files/pattern :string] [:generated/path :string]
           [:literal/lexical :string] [:literal/datatype :string] [:literal/lang :string]
-          [:prop/id :string :identity] [:prop/r :string] [:prop/a :ref] [:prop/b :ref]
-          [:prop/context :string] [:prop/source-file :string] [:prop/seq :long]
-          [:prop/extra-edn :string] [:proposition/how :keyword] [:proposition/by :string]
+          [:literal/long :long] [:literal/bigint :bigint] [:literal/boolean :boolean]
+          [:literal/keyword :keyword]
+          ;; a collection is an entity, and each of its members another one
+          [:member/id :string :identity] [:member/of :ref] [:member/seq :long] [:member/node :ref]
+          ;; a relation and a context are the entity of the term of their name
+          [:rel/name :string :identity] [:rel/local :string] [:rel/doc :string] [:rel/kind :keyword]
+          [:rel/context :ref] [:rel/file :string] [:rel/line :long] [:rel/how :keyword] [:rel/by :string]
+          [:context/name :string :identity] [:context/iri :string] [:context/file :string]
+          [:context/line :long] [:context/how :keyword] [:context/by :string]
+          [:prop/id :string :identity] [:prop/r :ref] [:prop/a :ref] [:prop/b :ref]
+          [:prop/context :ref] [:prop/source :ref] [:prop/seq :long]
+          [:prop/why :string] [:prop/fingerprint :string] [:prop/reason :string]
+          [:prop/replaces :string] [:prop/rev :long] [:prop/also-at-empty? :boolean]
+          [:proposition/how :keyword] [:proposition/by :string]
+          ;; each file a proposition was read from, in order
+          [:sourcing/id :string :identity] [:sourcing/prop :ref] [:sourcing/seq :long]
+          [:sourcing/source :ref]
           [:anchoring/id :string :identity] [:anchoring/prop :ref] [:anchoring/seq :long]
           [:anchoring/file :string] [:anchoring/line :long] [:anchoring/how :keyword]
           [:anchoring/by :string] [:anchoring/reason :string] [:anchoring/replaces :string]
-          [:anchoring/extra-edn :string]
+          [:anchoring/rev :long]
           [:blob/id :string :identity] [:blob/part :long] [:blob/text :string]]]
      (cond-> {:db/ident ident
               :db/valueType (keyword "db.type" (name type))
@@ -314,7 +332,9 @@
                     max-string "): " (subs v 0 80) "…")
                {:length (count v) :limit max-string})))
 
-(def ^:private identities [:entity/id :prop/id :anchoring/id :blob/id :meta/key :schema/key])
+(def ^:private identities
+  [:entity/id :prop/id :rel/name :context/name :member/id :sourcing/id :anchoring/id :blob/id
+   :meta/key :schema/key])
 
 (defn- phase
   "When `op` goes in a publication of several transactions: what is taken out, then
@@ -344,15 +364,17 @@
           ops)))
 
 (defn- retraction-ops
-  "Ops that take out the `:observed` propositions read from `files`, and their
-   anchorings. The entity stays: other propositions may point to it."
+  "Ops that take out the `:observed` propositions whose source is one of `files`,
+   with their anchorings and sourcings. The entity stays: other propositions may
+   point to it."
   [value files]
   (when (seq files)
     (let [props (q* '[:find (pull ?p [:prop/id :prop/r :prop/a :prop/b :prop/context
-                                      :prop/source-file :prop/seq :prop/extra-edn
+                                      :prop/source :prop/seq :prop/why :prop/fingerprint
+                                      :prop/reason :prop/replaces :prop/rev :prop/also-at-empty?
                                       :proposition/how :proposition/by])
                       :in $ [?f ...]
-                      :where [?p :prop/source-file ?f] [?p :proposition/how :observed]]
+                      :where [?s :anchor/path ?f] [?p :prop/source ?s] [?p :proposition/how :observed]]
                     [value (vec files)])
           ids (mapv (comp :prop/id first) props)]
       (concat
@@ -360,9 +382,10 @@
              a (keys (dissoc m :prop/id))]
          [:db/retract [:prop/id (:prop/id m)] a])
        (when (seq ids)
-         (for [[a] (q* '[:find ?a :in $ [?id ...] :where [?p :prop/id ?id] [?a :anchoring/prop ?p]]
-                       [value ids])]
-           [:db/retractEntity a]))))))
+         (for [hung '[[:find ?a :in $ [?id ...] :where [?p :prop/id ?id] [?a :anchoring/prop ?p]]
+                      [:find ?s :in $ [?id ...] :where [?p :prop/id ?id] [?s :sourcing/prop ?p]]]
+               [e] (q* hung [value ids])]
+           [:db/retractEntity e]))))))
 
 (defn transact!
   "Writes `tx` in one transaction, without the marks of a publication."

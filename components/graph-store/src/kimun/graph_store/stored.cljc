@@ -3,14 +3,18 @@
 
    A state is `{:value m :seqs {prop-id n} :parts {entry-key n}}`: what is stored,
    the order of its propositions and how many pieces each other entry takes. A
-   proposition and its anchorings are queryable entities; what their attributes do
-   not say is kept apart, as the difference with what they rebuild. Every other
-   entry of `m` is stored as EDN cut in pieces. A string the database cannot hold
-   is stored as its stand-in, and its text in pieces under that name."
+   proposition, its nodes, its relation, its context and its anchorings are
+   entities, and so is every declared relation and context: the relation and the
+   context of a proposition are refs to the entity of the term of that name. Every
+   other entry of `m` is stored as EDN cut in pieces. Nothing is kept beside the
+   attributes: what they cannot say is not written (`:graph-store/not-storable`).
+   A string the database cannot hold is stored as its stand-in, and its text in
+   pieces under that name."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.database.interface :as database]
             [kimun.kernel.interface.canon :as canon]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.types :as types]
             [kimun.host.interface :as host]
             [kimun.datom-mapping.interface.datalog :as datalog]))
@@ -19,12 +23,18 @@
 
 (def attributes
   "The attributes whose datoms rebuild a state (`read-state`)."
-  [:entity/id :entity/kind :term/name :anchor/path :anchor/locator-edn :files/pattern
+  [:entity/id :entity/kind :term/name :term/iri? :anchor/path :anchor/locator-edn :files/pattern
    :generated/path :literal/lexical :literal/datatype :literal/lang
-   :prop/id :prop/r :prop/a :prop/b :prop/context :prop/source-file :prop/seq
-   :prop/extra-edn :proposition/how :proposition/by
+   :literal/long :literal/bigint :literal/boolean :literal/keyword
+   :member/id :member/of :member/seq :member/node
+   :rel/name :rel/local :rel/doc :rel/kind :rel/context :rel/file :rel/line :rel/how :rel/by
+   :context/name :context/iri :context/file :context/line :context/how :context/by
+   :prop/id :prop/r :prop/a :prop/b :prop/context :prop/source :prop/seq
+   :prop/why :prop/fingerprint :prop/reason :prop/replaces :prop/rev :prop/also-at-empty?
+   :proposition/how :proposition/by
+   :sourcing/id :sourcing/prop :sourcing/seq :sourcing/source
    :anchoring/id :anchoring/prop :anchoring/seq :anchoring/file :anchoring/line
-   :anchoring/how :anchoring/by :anchoring/reason :anchoring/replaces :anchoring/extra-edn
+   :anchoring/how :anchoring/by :anchoring/reason :anchoring/replaces :anchoring/rev
    :blob/id :blob/part :blob/text])
 
 (def empty-state
@@ -34,21 +44,6 @@
 (defn- edn-str [v]
   (binding [*print-length* nil *print-level* nil] (pr-str v)))
 
-;; `rebuilt` is what the attributes say; `actual` what was asserted.
-(defn- overrides
-  "What `actual` says and `rebuilt` does not, as `{:set m :del ks}`, or nil."
-  [rebuilt actual]
-  (let [s (into {} (remove (fn [[k v]] (and (contains? rebuilt k) (= v (get rebuilt k))))) actual)
-        d (vec (remove #(contains? actual %) (keys rebuilt)))]
-    (when (or (seq s) (seq d))
-      (cond-> {} (seq s) (assoc :set s) (seq d) (assoc :del d)))))
-
-(defn- override [rebuilt extra-edn]
-  (if extra-edn
-    (let [{s :set d :del} (edn/read-string extra-edn)]
-      (apply dissoc (merge rebuilt s) d))
-    rebuilt))
-
 (defn- only
   "Entries of `m` whose value passes the predicate paired with its key."
   [m preds]
@@ -57,139 +52,211 @@
 (defn- some-entries [m]
   (into {} (filter (comp some? val)) m))
 
+(defn- not-storable
+  "Raises `:graph-store/not-storable`: the attributes read `what` back as `read`,
+   not as `said`."
+  [what said read]
+  (let [ks (if (and (map? said) (map? read))
+             (vec (sort-by str (filter #(not= (get said % ::none) (get read % ::none))
+                                       (distinct (concat (keys said) (keys read))))))
+             [])]
+    (err/raise :graph-store/not-storable
+               (str what " cannot be stored as it is"
+                    (when (seq ks) (str ": the database has no attribute for what it says in " (pr-str ks))))
+               {:said said :read read :keys ks})))
+
+;; ---------------------------------------------------------------------------
+;; What is written and what is read
+
+;; Both are entities by ref, with those that hang from another in order: a ref is
+;; a lookup ref in what is about to be written and an eid in what was read.
+
+(defn- hanging
+  "The members, anchorings and sourcings among `ms`, by the ref of their owner."
+  [ms]
+  (let [by (fn [id owner n]
+             (update-vals (group-by owner (filter id ms)) #(vec (sort-by n %))))]
+    {:members (by :member/id :member/of :member/seq)
+     :anchorings (by :anchoring/id :anchoring/prop :anchoring/seq)
+     :sourcings (by :sourcing/id :sourcing/prop :sourcing/seq)}))
+
+(defn- written
+  "The entity maps `ms` as they would be read once written."
+  [ms]
+  (assoc (hanging ms)
+         :ents (reduce (fn [acc m]
+                         (reduce (fn [acc k]
+                                   (if-let [v (get m k)] (update acc [k v] merge m) acc))
+                                 acc
+                                 [:entity/id :prop/id]))
+                       {}
+                       ms)))
+
 ;; ---------------------------------------------------------------------------
 ;; Nodes
 
-(defn- node-attrs
-  "The attributes of the entity of `node`: a function of its id."
-  [node]
-  (let [kind (types/node-kind node)]
-    (merge
-     {:entity/id (datalog/node-entity-id node) :entity/kind kind}
-     (case kind
-       :term (only {:term/name (:term node)} {:term/name string?})
-       :anchor (let [{:keys [path locator]} (:anchor node)]
-                 (cond-> (only {:anchor/path path} {:anchor/path string?})
-                   (seq locator) (assoc :anchor/locator-edn (edn-str (vec locator)))))
-       :files (only {:files/pattern (:files node)} {:files/pattern string?})
-       :generated (only {:generated/path (get-in node [:generated :path])} {:generated/path string?})
-       :proposition (only {:prop/id (:proposition node)} {:prop/id string?})
-       :literal (cond
-                  (string? node) {:literal/lexical node}
-                  (map? node) (only {:literal/lexical (:literal node)
-                                     :literal/datatype (:datatype node)
-                                     :literal/lang (:lang node)}
-                                    {:literal/lexical string?
-                                     :literal/datatype string?
-                                     :literal/lang string?})
-                  :else {})
-       {}))))
+(defn- node-ref [node]
+  [:entity/id (datalog/node-entity-id node)])
 
-(defn- attrs->node
-  "The node the entity `m` says, or nil."
-  [m]
-  (case (:entity/kind m)
-    :term {:term (:term/name m)}
-    :anchor {:anchor (cond-> {:path (:anchor/path m)}
-                       (:anchor/locator-edn m)
-                       (assoc :locator (edn/read-string (:anchor/locator-edn m))))}
-    :files {:files (:files/pattern m)}
-    :generated {:generated {:path (:generated/path m)}}
-    :proposition {:proposition (:prop/id m)}
-    :literal (let [{:literal/keys [lexical datatype lang]} m]
-               (cond
-                 (or datatype lang) (some-entries {:literal lexical :datatype datatype :lang lang})
-                 :else lexical))
-    nil))
+(defn- term-entity [term-name]
+  {:entity/id (str "term:" term-name) :entity/kind :term :term/name term-name})
+
+(defn- relation-stub
+  "The entity of relation `r`, which is that of the term of its name."
+  [r]
+  (assoc (term-entity r) :rel/name r))
+
+(defn- context-stub
+  "The entity of context `c`, which is that of the term of its name."
+  [c]
+  (assoc (term-entity c) :context/name c))
+
+(defn- file-entity
+  "The entity of the file at `path`: that of the anchor to it."
+  [path]
+  {:entity/id (str "anchor:" path) :entity/kind :anchor :anchor/path path})
+
+(defn- node-entities
+  "The entities of `node`, its own first: a function of its id. A collection has
+   one more per member, and those of each."
+  [node]
+  (let [kind (types/node-kind node)
+        id (datalog/node-entity-id node)
+        own (merge
+             {:entity/id id :entity/kind kind}
+             (case kind
+               :term (cond-> (only {:term/name (:term node)} {:term/name string?})
+                       (true? (:iri node)) (assoc :term/iri? true))
+               :anchor (let [{:keys [path locator]} (:anchor node)]
+                         (cond-> (only {:anchor/path path} {:anchor/path string?})
+                           (sequential? locator) (assoc :anchor/locator-edn (edn-str (vec locator)))))
+               :files (only {:files/pattern (:files node)} {:files/pattern string?})
+               :generated (only {:generated/path (get-in node [:generated :path])} {:generated/path string?})
+               :proposition (only {:prop/id (:proposition node)} {:prop/id string?})
+               :literal (cond
+                          (string? node) {:literal/lexical node}
+                          (boolean? node) {:literal/boolean node}
+                          (keyword? node) {:literal/keyword node}
+                          (int? node) {:literal/long (long node)}
+                          (integer? node) {:literal/bigint (biginteger node)}
+                          (map? node) (only {:literal/lexical (:literal node)
+                                             :literal/datatype (:datatype node)
+                                             :literal/lang (:lang node)}
+                                            {:literal/lexical string?
+                                             :literal/datatype string?
+                                             :literal/lang string?})
+                          :else {})
+               {}))]
+    (if (= :collection kind)
+      (into [own]
+            (comp (map-indexed (fn [i member]
+                                 (into [{:member/id (str id "#" i)
+                                         :member/of [:entity/id id]
+                                         :member/seq i
+                                         :member/node (node-ref member)}]
+                                       (node-entities member))))
+                  cat)
+            node)
+      [own])))
+
+(defn- node-of
+  "The node the entity at `ref` says, or nil."
+  [{:keys [ents members] :as u} ref]
+  (let [m (get ents ref)]
+    (case (:entity/kind m)
+      :term (cond-> {:term (:term/name m)} (:term/iri? m) (assoc :iri true))
+      :anchor {:anchor (cond-> {:path (:anchor/path m)}
+                         (:anchor/locator-edn m)
+                         (assoc :locator (edn/read-string (:anchor/locator-edn m))))}
+      :files {:files (:files/pattern m)}
+      :generated {:generated {:path (:generated/path m)}}
+      :proposition {:proposition (:prop/id m)}
+      :collection (mapv #(node-of u (:member/node %)) (get members ref))
+      :literal (let [{:literal/keys [lexical datatype lang]} m]
+                 (cond
+                   (or datatype lang) (some-entries {:literal lexical :datatype datatype :lang lang})
+                   (contains? m :literal/long) (:literal/long m)
+                   (contains? m :literal/bigint) (bigint (:literal/bigint m))
+                   (contains? m :literal/boolean) (:literal/boolean m)
+                   (contains? m :literal/keyword) (:literal/keyword m)
+                   :else lexical))
+      nil)))
 
 ;; ---------------------------------------------------------------------------
-;; Propositions
+;; Declared relations and contexts
 
-(defn- at-of [attrs]
-  (some-entries {:file (:anchoring/file attrs) :line (:anchoring/line attrs)}))
+(def ^:private said-attrs
+  "The attributes that say a relation or a context was declared, and how; its
+   entity and its name stay when it no longer is."
+  {:relations [:rel/local :rel/doc :rel/kind :rel/context :rel/file :rel/line :rel/how :rel/by]
+   :contexts [:context/iri :context/file :context/line :context/how :context/by]})
 
-(defn- also-of [attrs]
-  (some-entries {:file (:anchoring/file attrs)
-                 :line (:anchoring/line attrs)
-                 :how (:anchoring/how attrs)
-                 :by (:anchoring/by attrs)
-                 :reason (:anchoring/reason attrs)
-                 :replaces (:anchoring/replaces attrs)}))
+(defn- relation-entities
+  "The entities of the relation declared as `v` under the name `k`."
+  [k v]
+  (let [context (:context v)]
+    (cond-> [(merge (relation-stub k)
+                    (only {:rel/local (:name v)
+                           :rel/doc (:doc v)
+                           :rel/kind (:kind v)
+                           :rel/context (when (string? context) [:entity/id (str "term:" context)])
+                           :rel/file (get-in v [:at :file])
+                           :rel/line (get-in v [:at :line])
+                           :rel/how (:how v)
+                           :rel/by (:by v)}
+                          {:rel/local string? :rel/doc string? :rel/kind keyword? :rel/context some?
+                           :rel/file string? :rel/line int? :rel/how keyword? :rel/by string?}))]
+      (string? context) (->> (cons (context-stub context)) vec))))
 
-(defn- anchoring
-  "The anchoring number `i` of proposition `id`, from the entry `e`, and `how` and
-   `by` for the first one, which is where the proposition was first said."
-  [id i rebuild e how by]
-  (let [attrs (merge {:anchoring/id (str id "#" i)
-                      :anchoring/prop [:prop/id id]
-                      :anchoring/seq i}
-                     (only {:anchoring/file (:file e)
-                            :anchoring/line (:line e)
-                            :anchoring/how how
-                            :anchoring/by by
-                            :anchoring/reason (:reason e)
-                            :anchoring/replaces (:replaces e)}
-                           {:anchoring/file string?
-                            :anchoring/line int?
-                            :anchoring/how keyword?
-                            :anchoring/by string?
-                            :anchoring/reason string?
-                            :anchoring/replaces string?}))
-        extra (overrides (rebuild attrs) e)]
-    (cond-> attrs extra (assoc :anchoring/extra-edn (edn-str extra)))))
+(defn- relation-of
+  "The declared relation the entity `m` says."
+  [{:keys [ents]} m]
+  {:relation (:rel/name m)
+   :name (:rel/local m)
+   :context (:context/name (get ents (:rel/context m)))
+   :doc (:rel/doc m)
+   :kind (:rel/kind m)
+   :at (not-empty (some-entries {:file (:rel/file m) :line (:rel/line m)}))
+   :how (:rel/how m)
+   :by (:rel/by m)})
 
-(defn- prop-anchorings [{:keys [id at also-at how by]}]
-  (into (if (map? at) [(anchoring id 0 at-of at how by)] [])
-        (map-indexed (fn [i e] (anchoring id (inc i) also-of e (:how e) (:by e))))
-        also-at))
+(defn- context-entities
+  "The entities of the context declared as `v` under the name `k`."
+  [k v]
+  [(merge (context-stub k)
+          (only {:context/iri (:iri v)
+                 :context/file (get-in v [:at :file])
+                 :context/line (get-in v [:at :line])
+                 :context/how (:how v)
+                 :context/by (:by v)}
+                {:context/iri string? :context/file string? :context/line int?
+                 :context/how keyword? :context/by string?}))])
 
-(defn- rebuild-prop
-  "The proposition of the pulled entity `m` and its anchorings `as`."
-  [m as]
-  (let [as (sort-by :anchoring/seq as)
-        first-a (first (filter #(zero? (:anchoring/seq %)) as))
-        also (mapv #(override (also-of %) (:anchoring/extra-edn %))
-                   (remove #(zero? (:anchoring/seq %)) as))]
-    (override
-     (cond-> {:r (:prop/r m)
-              :a (attrs->node (:prop/a m))
-              :b (attrs->node (:prop/b m))
-              :context (:prop/context m)
-              :at (when first-a (override (at-of first-a) (:anchoring/extra-edn first-a)))
-              :id (:prop/id m)
-              :how (:proposition/how m)
-              :by (:proposition/by m)}
-       (seq also) (assoc :also-at also))
-     (:prop/extra-edn m))))
+(defn- context-of
+  "The declared context the entity `m` says."
+  [_ m]
+  {:context (:context/name m)
+   :iri (:context/iri m)
+   :at (not-empty (some-entries {:file (:context/file m) :line (:context/line m)}))
+   :how (:context/how m)
+   :by (:context/by m)})
 
-(defn- prop-entities
-  "`{:nodes [..] :prop m :anchorings [..]}` of proposition `p` at position `n`."
-  [{:keys [id r a b context how by] :as p} n]
-  (let [na (node-attrs a)
-        nb (node-attrs b)
-        anchorings (prop-anchorings p)
-        m (merge {:prop/id id
-                  :entity/id (str "prop:" id)
-                  :entity/kind :proposition
-                  :prop/r r
-                  :prop/a [:entity/id (:entity/id na)]
-                  :prop/b [:entity/id (:entity/id nb)]
-                  :prop/seq n}
-                 (only {:prop/context context
-                        :prop/source-file (if (= :declared how)
-                                            (get-in p [:at :file])
-                                            (or (get-in p [:source :path]) (get-in p [:at :file])))
-                        :proposition/how how
-                        :proposition/by by}
-                       {:prop/context string?
-                        :prop/source-file string?
-                        :proposition/how keyword?
-                        :proposition/by string?}))
-        rebuilt (rebuild-prop (assoc m :prop/a na :prop/b nb) anchorings)
-        extra (overrides rebuilt p)]
-    {:nodes [na nb]
-     :prop (cond-> m extra (assoc :prop/extra-edn (edn-str extra)))
-     :anchorings anchorings}))
+(def ^:private declared
+  "How the entries of `:relations` and `:contexts` are entities: `[entities-fn
+   of-fn name-attr mark]`, `mark` being the attribute only a declared one has."
+  {:relations [relation-entities relation-of :rel/name :rel/doc]
+   :contexts [context-entities context-of :context/name :context/iri]})
+
+(defn- declared-entities
+  "The entities of the entry `k` `v` of `kind`, once they read back as `v`."
+  [kind k v]
+  (let [[entities-fn of-fn] (declared kind)
+        ms (when (and (string? k) (map? v)) (entities-fn k v))
+        u (written ms)
+        read (when ms (of-fn u (get (:ents u) [:entity/id (str "term:" k)])))]
+    (when-not (and ms (= v read))
+      (not-storable (str "the entry " (pr-str k) " of " kind) v read))
+    ms))
 
 (defn- gone
   "Ops taking out of entity `id-ref` the attributes `old` had and `new` has not."
@@ -197,11 +264,190 @@
   (for [k (keys old) :when (not (contains? new k))]
     [:db/retract id-ref k]))
 
+(defn- declared-ops
+  "Ops that turn the declared relations and contexts of `before` into those of `after`."
+  [before after]
+  (vec
+   (for [kind (keys declared)
+         :let [entries-of #(let [m (get % kind)] (if (map? m) m {}))
+               old (entries-of before)
+               new (entries-of after)
+               [entities-fn] (declared kind)]
+         k (distinct (concat (keys old) (keys new)))
+         :let [ref [:entity/id (str "term:" k)]
+               was (get old k)
+               now (get new k)]
+         :when (not= was now)
+         op (let [had (when (and (string? k) (map? was))
+                        (select-keys (last (entities-fn k was)) (said-attrs kind)))]
+              (if (contains? new k)
+                (let [ms (declared-entities kind k now)]
+                  (concat ms (gone ref had (last ms))))
+                (gone ref had {})))]
+     op)))
+
+(defn- declared-of
+  "`{name v}` of the relations or contexts (`kind`) declared in what was read."
+  [kind {:keys [ents] :as u}]
+  (let [[_ of-fn name-attr mark] (declared kind)]
+    (into {} (for [m (vals ents) :when (contains? m mark)] [(get m name-attr) (of-fn u m)]))))
+
+;; ---------------------------------------------------------------------------
+;; Propositions
+
+(def ^:private notes
+  "The notes of a proposition that are a value of their own, and what each takes."
+  {:prop/why [:why string?]
+   :prop/fingerprint [:fingerprint string?]
+   :prop/reason [:reason string?]
+   :prop/replaces [:replaces string?]
+   :prop/rev [:rev int?]})
+
+(defn- at-of [attrs]
+  (some-entries {:file (:anchoring/file attrs) :line (:anchoring/line attrs)}))
+
+;; a place it was said again always says how and by whom, the place it was first
+;; said never does: that is said by the proposition
+(defn- also-of [attrs]
+  (merge (some-entries {:file (:anchoring/file attrs)
+                        :line (:anchoring/line attrs)
+                        :reason (:anchoring/reason attrs)
+                        :replaces (:anchoring/replaces attrs)
+                        :rev (:anchoring/rev attrs)})
+         {:how (:anchoring/how attrs) :by (:anchoring/by attrs)}))
+
+(defn- anchoring
+  "The anchoring number `i` of proposition `id`, from the entry `e`, and `how` and
+   `by` for the first one, which is where the proposition was first said."
+  [id i e how by]
+  (merge {:anchoring/id (str id "#" i)
+          :anchoring/prop [:prop/id id]
+          :anchoring/seq i}
+         (only {:anchoring/file (:file e)
+                :anchoring/line (:line e)
+                :anchoring/how how
+                :anchoring/by by
+                :anchoring/reason (:reason e)
+                :anchoring/replaces (:replaces e)
+                :anchoring/rev (:rev e)}
+               {:anchoring/file string?
+                :anchoring/line int?
+                :anchoring/how keyword?
+                :anchoring/by string?
+                :anchoring/reason string?
+                :anchoring/replaces string?
+                :anchoring/rev int?})))
+
+(defn- prop-anchorings [{:keys [id at also-at how by]}]
+  (into (if (map? at) [(anchoring id 0 at how by)] [])
+        (map-indexed (fn [i e] (anchoring id (inc i) e (:how e) (:by e))))
+        (when (sequential? also-at) (filter map? also-at))))
+
+(defn- prop-of
+  "The proposition the entity at `ref` says, with its anchorings and sourcings."
+  [{:keys [ents anchorings sourcings] :as u} ref]
+  (let [m (get ents ref)
+        as (get anchorings ref)
+        first-a (first (filter #(zero? (:anchoring/seq %)) as))
+        also (mapv also-of (remove #(zero? (:anchoring/seq %)) as))
+        path #(:anchor/path (get ents %))
+        sources (mapv (fn [s] {:path (path (:sourcing/source s))}) (get sourcings ref))]
+    (cond-> (into {:r (:rel/name (get ents (:prop/r m)))
+                   :a (node-of u (:prop/a m))
+                   :b (node-of u (:prop/b m))
+                   :context (:context/name (get ents (:prop/context m)))
+                   :at (when first-a (at-of first-a))
+                   :id (:prop/id m)
+                   :how (:proposition/how m)
+                   :by (:proposition/by m)}
+                  (for [[attr [k]] notes :when (contains? m attr)] [k (get m attr)]))
+      (or (seq also) (:prop/also-at-empty? m)) (assoc :also-at also)
+      (:prop/source m) (assoc :source {:path (path (:prop/source m))})
+      (seq sources) (assoc :sources sources))))
+
+(defn- prop-entities
+  "`{:nodes [..] :prop m :anchorings [..] :sourcings [..]}` of proposition `p` at
+   position `n`."
+  [{:keys [id r a b context how by also-at] :as p} n]
+  (let [source (get-in p [:source :path])
+        paths (when (sequential? (:sources p)) (filterv string? (map :path (:sources p))))]
+    {:nodes (cond-> (into (node-entities a) (node-entities b))
+              (string? r) (conj (relation-stub r))
+              (string? context) (conj (context-stub context))
+              (string? source) (conj (file-entity source))
+              (seq paths) (into (map file-entity) paths))
+     :prop (merge {:prop/id id
+                   :entity/id (str "prop:" id)
+                   :entity/kind :proposition
+                   :prop/a (node-ref a)
+                   :prop/b (node-ref b)
+                   :prop/seq n}
+                  (only {:prop/r (when (string? r) [:entity/id (str "term:" r)])
+                         :prop/context (when (string? context) [:entity/id (str "term:" context)])
+                         :prop/source (when (string? source) [:entity/id (str "anchor:" source)])
+                         :prop/also-at-empty? (and (sequential? also-at) (empty? also-at))
+                         :proposition/how how
+                         :proposition/by by}
+                        {:prop/r some?
+                         :prop/context some?
+                         :prop/source some?
+                         :prop/also-at-empty? true?
+                         :proposition/how keyword?
+                         :proposition/by string?})
+                  (into {} (for [[attr [k ok?]] notes :let [v (get p k)] :when (ok? v)] [attr v])))
+     :anchorings (prop-anchorings p)
+     :sourcings (vec (map-indexed (fn [i path]
+                                    {:sourcing/id (str id "@" i)
+                                     :sourcing/prop [:prop/id id]
+                                     :sourcing/seq i
+                                     :sourcing/source [:entity/id (str "anchor:" path)]})
+                                  paths))}))
+
+(defn- storable
+  "The entities `es` of proposition `p`, once they read back as `p`."
+  [p {:keys [nodes prop anchorings sourcings] :as es}]
+  (let [read (prop-of (written (concat nodes [prop] anchorings sourcings)) [:prop/id (:id p)])]
+    (when-not (= p read)
+      (not-storable (str "the proposition " (:id p)) p read))
+    es))
+
+(defn- check-nodes!
+  "Raises when two nodes among `props` are one entity and say different things of
+   it: a name written as a term and as an IRI, a file anchored with an empty
+   locator and with none."
+  [props]
+  (let [terms (java.util.HashMap.)
+        files (java.util.HashMap.)
+        once (fn [^java.util.HashMap seen k node]
+               (let [was (.put seen k node)]
+                 (when (and (some? was) (not= was node))
+                   (not-storable (str "the node " (pr-str node) ", which is one entity with " (pr-str was) ",")
+                                 node was))))]
+    (doseq [p props
+            node [(:a p) (:b p)]
+            n (tree-seq vector? seq node)
+            :when (map? n)]
+      (cond
+        (contains? n :term) (once terms (:term n) n)
+        (and (contains? n :anchor) (empty? (get-in n [:anchor :locator])))
+        (once files (get-in n [:anchor :path]) n)))))
+
+(defn- hung-ops
+  "Ops for the anchorings or sourcings `was` (identified by `id`) once they are `now`."
+  [id was now]
+  (let [by-id (into {} (map (juxt id identity)) now)]
+    (mapcat (fn [a]
+              (if-let [b (by-id (id a))]
+                (gone [id (id a)] a b)
+                [[:db/retractEntity [id (id a)]]]))
+            was)))
+
 (defn- prop-ops
   "Ops and positions that turn the propositions of `state` into `props`. Positions
    only grow along `props`; a stored one is kept while it does."
   [{:keys [value seqs]} props]
-  (let [before (into {} (map (juxt :id identity)) (:propositions value))]
+  (let [before (into {} (map (juxt :id identity)) (:propositions value))
+        seen (java.util.HashSet.)]
     (loop [ps (seq props), last-n -1, ops (transient []), seqs' (transient {})]
       (if-not ps
         (let [seqs' (persistent! seqs')]
@@ -209,11 +455,11 @@
            :ops (into (persistent! ops)
                       (mapcat (fn [[id p]]
                                 (when-not (contains? seqs' id)
-                                  (let [{m :prop as :anchorings} (prop-entities p (get seqs id 0))]
+                                  (let [{m :prop as :anchorings ss :sourcings} (prop-entities p (get seqs id 0))]
                                     (concat
                                      (gone [:prop/id id] (dissoc m :prop/id :entity/id :entity/kind) {})
-                                     (for [a as]
-                                       [:db/retractEntity [:anchoring/id (:anchoring/id a)]]))))))
+                                     (hung-ops :anchoring/id as [])
+                                     (hung-ops :sourcing/id ss []))))))
                       before)})
         (let [p (first ps)
               id (:id p)
@@ -225,35 +471,31 @@
                     (if (= n stored) ops (conj! ops {:prop/id id :prop/seq n}))
 
                     :else
-                    (let [new (prop-entities p n)
-                          was (when old (prop-entities old n))
-                          ids (into #{} (map :anchoring/id) (:anchorings new))]
+                    (let [new (storable p (prop-entities p n))
+                          was (when old (prop-entities old n))]
                       (as-> ops o
-                        (reduce conj! o (:nodes new))
+                        (reduce (fn [o node] (if (.add seen node) (conj! o node) o)) o (:nodes new))
                         (reduce conj! (conj! o (:prop new)) (:anchorings new))
+                        (reduce conj! o (:sourcings new))
                         (reduce conj! o (gone [:prop/id id] (:prop was) (:prop new)))
-                        (reduce (fn [o a]
-                                  (if (ids (:anchoring/id a))
-                                    (let [b (first (filter #(= (:anchoring/id %) (:anchoring/id a))
-                                                           (:anchorings new)))]
-                                      (reduce conj! o (gone [:anchoring/id (:anchoring/id a)] a b)))
-                                    (conj! o [:db/retractEntity [:anchoring/id (:anchoring/id a)]])))
-                                o
-                                (:anchorings was)))))]
+                        (reduce conj! o (hung-ops :anchoring/id (:anchorings was) (:anchorings new)))
+                        (reduce conj! o (hung-ops :sourcing/id (:sourcings was) (:sourcings new))))))]
           (recur (next ps) (long n) ops (assoc! seqs' id n)))))))
 
 ;; ---------------------------------------------------------------------------
 ;; The other entries
 
 (defn- entries
-  "`value` without its propositions, one entry per thing that can change alone."
+  "`value` without its propositions nor its declared relations and contexts, one
+   entry per thing that can change alone."
   [value]
   (reduce-kv (fn [acc k v]
-               (if (map? v)
-                 (reduce-kv (fn [acc k2 v2] (assoc acc [:entry k k2] v2))
-                            (assoc acc [:key k] (empty v))
-                            v)
-                 (assoc acc [:key k] v)))
+               (cond
+                 (not (map? v)) (assoc acc [:key k] v)
+                 (contains? declared k) (assoc acc [:key k] (empty v))
+                 :else (reduce-kv (fn [acc k2 v2] (assoc acc [:entry k k2] v2))
+                                  (assoc acc [:key k] (empty v))
+                                  v)))
              {}
              (dissoc value :propositions :prop-index)))
 
@@ -342,11 +584,15 @@
 ;; Both ways
 
 (defn publication
-  "`{:ops [..] :state state'}` that turns what `state` says is stored into `value`."
+  "`{:ops [..] :state state'}` that turns what `state` says is stored into `value`.
+   Raises `:graph-store/not-storable` when the attributes cannot say `value`."
   [state value]
+  (when-not (identical? (:propositions value) (:propositions (:value state)))
+    (check-nodes! (:propositions value)))
   (let [props (prop-ops state (:propositions value))
+        said (declared-ops (:value state) value)
         others (entry-ops state value)]
-    {:ops (fitted (into (vec (:ops others)) (:ops props)))
+    {:ops (fitted (-> (vec (:ops others)) (into said) (into (:ops props))))
      :state {:value value :seqs (:seqs props) :parts (:parts others)}}))
 
 (defn read-state
@@ -354,26 +600,30 @@
    `attributes` with a ref as its eid; `empty-state` when there is none."
   [entities]
   (let [{:keys [entities blobs]} (unfitted entities)
-        all (vals entities)
-        ms (->> all
-                (filter :prop/r)
-                (map #(assoc % :prop/a (get entities (:prop/a %)) :prop/b (get entities (:prop/b %))))
-                (sort-by (juxt :prop/seq :prop/id)))
-        by-prop (group-by #(:prop/id (get entities (:anchoring/prop %))) (filter :anchoring/id all))]
-   (if (and (empty? ms) (empty? blobs))
-    empty-state
-    (let [ps (mapv #(rebuild-prop % (get by-prop (:prop/id %))) ms)
-          texts (for [[id rows] blobs]
-                  [(edn/read-string (joined rows)) (count rows) id])
-          ordered (sort-by (fn [[[[tag]] _ _]] (if (= :key tag) 0 1)) texts)
-          value (reduce (fn [acc [[[tag k k2] v] _ _]]
-                          (if (= :key tag)
-                            (assoc acc k v)
-                            (assoc-in acc [k k2] v)))
-                        {}
-                        ordered)]
-      {:value (assoc value
-                     :propositions ps
-                     :prop-index (into {} (map-indexed (fn [i p] [(:id p) i])) ps))
-       :seqs (into {} (map (juxt :prop/id :prop/seq)) ms)
-       :parts (into {} (map (fn [[[k _] n _]] [k n])) texts)}))))
+        u (assoc (hanging (vals entities)) :ents entities)
+        stored (->> entities
+                    (filter (comp :prop/r val))
+                    (sort-by (fn [[_ m]] [(:prop/seq m) (:prop/id m)])))]
+    (if (and (empty? stored) (empty? blobs))
+      empty-state
+      (let [ps (mapv #(prop-of u (key %)) stored)
+            texts (for [[id rows] blobs]
+                    [(edn/read-string (joined rows)) (count rows) id])
+            ordered (sort-by (fn [[[[tag]] _ _]] (if (= :key tag) 0 1)) texts)
+            value (reduce (fn [acc [[[tag k k2] v] _ _]]
+                            (if (= :key tag)
+                              (assoc acc k v)
+                              (assoc-in acc [k k2] v)))
+                          {}
+                          ordered)
+            value (reduce (fn [acc kind]
+                            (if (map? (get acc kind))
+                              (update acc kind into (declared-of kind u))
+                              acc))
+                          value
+                          (keys declared))]
+        {:value (assoc value
+                       :propositions ps
+                       :prop-index (into {} (map-indexed (fn [i p] [(:id p) i])) ps))
+         :seqs (into {} (map (fn [[_ m]] [(:prop/id m) (:prop/seq m)])) stored)
+         :parts (into {} (map (fn [[[k _] n _]] [k n])) texts)}))))

@@ -1,0 +1,23 @@
+# 2026-12-28 · ida y vuelta del grafo de este repo por graph-store, sobre una copia temporal del worktree
+# (git ls-files -co --exclude-standard | tar), con el esquema de schema-version 2:
+#   cd $T/repo && LC_ALL=C.UTF-8 KIMUN_SEMANTIC_PYTHON=<principal>/adapters/semantic/.venv/bin/python \
+#     KIMUN_POD=<principal>/pods/treesitter/target/release/pod-kimun-treesitter timeout 560 \
+#     flock /tmp/kimun-bb.lock ~/bin/memcap 3 /usr/bin/time -f 'wall %es maxrss %MkB' \
+#     clojure -J-Xmx2g -M:dev <este dir>/ida_vuelta.clj $T/out
+props 12492 relations 488 contexts 17
+claves de proposición: {:r 12492, :source 7137, :id 12492, :at 12492, :b 12492, :context 12492, :by 12492, :how 12492, :a 12492}
+publication (sin escribir) ms 726.7 ops 33797 {:blob 68, :node 8107, :relation 488, :context 17, :prop 12492, :anchoring 12465, :member 160}
+pub 1 (todo) publicar ms 9055.4 error nil
+pub 1 (todo) abrir ms 706.6 igual al escrito: true props 12492
+pub 2 (sin resources/kimun/vocab/sh.clj) publicar ms 1166.7 error nil
+pub 2 (sin resources/kimun/vocab/sh.clj) abrir ms 1016.0 igual al escrito: true props 11376
+pub 3 (todo de vuelta) publicar ms 728.1 error nil
+pub 3 (todo de vuelta) abrir ms 689.6 igual al escrito: true props 12492
+proposiciones con relación por ref: 12492
+relaciones en uso: 124 declaradas: 488 en uso sin declarar: ["isa"]
+contextos en uso: 20 declarados: 17 en uso sin declarar: ["kimun.architecture" "kimun.vocab" "kimun.hierarchy"]
+relaciones en uso que son A de alguna proposición: 82
+count por relación (top 3): (["vocab.rdf/type" 2092] ["kimun.architecture/requires-ns" 1173] ["vocab.dcterms/identifier" 972])
+con :prop/source: 7137 términos IRI: 70 literales long: 1 booleanos: 1 miembros de colección: 160 trozos de blob: 68
+atributos extra-edn en el esquema: []
+wall 33.12s maxrss 1072372kB
