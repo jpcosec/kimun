@@ -32,6 +32,19 @@
     (try (f dir)
          (finally (fs/delete-tree dir)))))
 
+(def ^:private left-half-written
+  "What a first load that was cut off leaves: a proposition, and no head."
+  [{:db/id "r" :entity/id "term:ghost" :entity/kind :term :term/name "ghost" :rel/name "ghost"}
+   {:entity/id "prop:ghost" :entity/kind :proposition :prop/id "ghost"
+    :prop/r "r" :prop/a "r" :prop/b "r" :prop/seq 0}])
+
+(defn- with-database
+  "`(f conn)` over the database of `dir`."
+  [dir f]
+  (let [conn (database/open {:storage-dir dir})]
+    (try (f conn)
+         (finally (database/close! conn)))))
+
 (defn- reread
   "`(f store)` over a store of `dir` opened anew."
   [dir f]
@@ -91,10 +104,15 @@
                    (Thread/sleep 200)))))))
         (is (re-find #"closed before" (str (graph-store/publish-error dir "main"))))
         (is (nil? (reread dir graph-store/latest-db))))
-      (testing "a database left half written"
+      (testing "a first load left half written"
+        (with-database dir #(database/transact! % left-half-written))
+        (is (nil? (reread dir graph-store/latest-db)))
         (reread dir #(graph-store/enqueue! % (graph 'one) {:full-sync? true}))
-        (with-redefs [database/complete? (constantly false)]
-          (is (nil? (reread dir graph-store/latest-db))))))))
+        (is (= (graph 'one) (reread dir core/stored-db)))
+        (with-database dir
+          (fn [conn]
+            (is (empty? (database/q '[:find ?p :where [?p :prop/id "ghost"]] (database/db conn)))
+                "what it left is taken out")))))))
 
 (deftest a-publication-that-fails-is-kept-until-one-succeeds
   (with-dir
@@ -171,12 +189,15 @@
         (reread dir #(graph-store/enqueue! % db0 {:full-sync? true :watermark watermark}))
         (let [conn (database/open {:storage-dir dir})
               t0 (:t (database/db conn))]
+          (is (= t0 (:t (database/head conn))))
           (reread dir (fn [store]
                         (is (= db0 (graph-store/latest-db store)) "hydrated from disk")
                         (is (= db0 (core/stored-db store)))
                         (graph-store/enqueue! store db1 {})))
           (is (= (set (map :id (:propositions db1))) (ids (database/db conn))))
           (is (= (set (map :id (:propositions db0))) (ids (database/db conn t0))) "the publication before")
+          (is (= (inc t0) (:t (database/db conn)) (:t (database/head conn)))
+              "a publication is one transaction, and the head is at it")
           (database/close! conn))
         (reread dir (fn [store]
                       (is (= db1 (graph-store/latest-db store)))
@@ -366,22 +387,136 @@
            (is (seq (database/q '[:find ?r :where [?r :rel/name "eng/uses"]] v))
                "the entity stays, as that of a node does")))))))
 
-(deftest a-big-graph-is-written-in-several-transactions
+(defn- big-graph
+  "A db of `n` propositions, each with a relation, a file and nodes of its own."
+  [n]
+  (db/transact
+   (db/empty-db) host/host
+   (into [{:op :def-context :context "eng" :iri "https://example.org/eng/"}]
+         (mapcat (fn [i]
+                   (let [r (str "r" i)]
+                     [{:op :def-relation :relation r :context "eng" :doc (str "Relation " i)}
+                      {:op :assert :r (str "eng/" r) :a (symbol (str "a" i)) :b [i (symbol (str "b" i))]
+                       :context (str "c" (mod i 7)) :source {:path (str "f" (mod i 50) ".md")}}])))
+         (range n))))
+
+(deftest a-first-load-that-does-not-fit-in-a-transaction-is-written-by-phases
   (with-dir
     (fn [dir]
-      (let [db0 (db/transact
-                 (db/empty-db) host/host
-                 (into [{:op :def-context :context "eng" :iri "https://example.org/eng/"}]
-                       (mapcat (fn [i]
-                                 (let [r (str "r" i)]
-                                   [{:op :def-relation :relation r :context "eng" :doc (str "Relation " i)}
-                                    {:op :assert :r (str "eng/" r) :a (symbol (str "a" i)) :b [i (symbol (str "b" i))]
-                                     :context (str "c" (mod i 7)) :source {:path (str "f" (mod i 50) ".md")}}])))
-                       (range 1500)))]
-        (reread dir #(graph-store/enqueue! % db0 {:full-sync? true}))
+      (let [db0 (big-graph 2500)]
+        (with-database dir
+          (fn [conn]
+            (let [t0 (:t (database/db conn))]
+              (reread dir #(graph-store/enqueue! % db0 {:full-sync? true}))
+              (is (< (inc t0) (:t (database/db conn))) "several transactions")
+              (is (= (:t (database/db conn)) (:t (database/head conn))) "the head moved in the last"))))
         (reread dir (fn [store]
                       (is (nil? (graph-store/store-error store)))
                       (is (= db0 (graph-store/latest-db store)))))))))
+
+(deftest a-publication-the-database-wants-whole-is-loaded-again
+  (with-dir
+    (fn [dir]
+      (let [db0 (rich-db)
+            db1 (db/retract-source-files db0 ["docs/a.md"])
+            publish database/publish!
+            asked (atom [])]
+        (reread dir #(graph-store/enqueue! % db0 {:full-sync? true}))
+        ;; as the database answers one that does not fit in a transaction
+        (with-redefs [database/publish! (fn [conn m]
+                                          (swap! asked conj (select-keys m [:whole?]))
+                                          (if (:whole? m)
+                                            (publish conn m)
+                                            (throw (ex-info "too big" {:type :database/needs-whole}))))]
+          (reread dir #(graph-store/enqueue! % db1 {})))
+        (is (= [{} {:whole? true}] @asked))
+        (is (nil? (graph-store/publish-error dir "main")))
+        (is (= db1 (reread dir core/stored-db)))
+        (with-database dir
+          (fn [conn]
+            (is (= (set (map :id (:propositions db1)))
+                   (set (map first (database/q '[:find ?id :where [?p :prop/id ?id]] (database/db conn)))))
+                "nothing of what was there before is left")))
+        (reread dir #(graph-store/enqueue! % db0 {:full-sync? true}))
+        (is (= db0 (reread dir core/stored-db)) "and the next one builds on it")))))
+
+;; ---------------------------------------------------------------------------
+;; What is taken out leaves no entity behind
+
+(defn- without
+  "`db` without the propositions of `ids`."
+  [db ids]
+  (let [kept (into [] (remove (comp (set ids) :id)) (:propositions db))]
+    (assoc db :propositions kept :prop-index (into {} (map-indexed (fn [i p] [(:id p) i])) kept))))
+
+(defn- behind
+  "What `v` holds of things that are no longer whole: names of propositions without
+   their relation, and anchorings and sourcings without their proposition."
+  [v]
+  {:halves (set (database/q '[:find [?id ...] :where [?p :prop/id ?id] (not [?p :prop/r _])] v))
+   :anchorings (set (database/q '[:find [?id ...] :where [?a :anchoring/id ?id] (not [?a :anchoring/prop _])] v))
+   :sourcings (set (database/q '[:find [?id ...] :where [?s :sourcing/id ?id] (not [?s :sourcing/prop _])] v))})
+
+(def ^:private nothing-behind {:halves #{} :anchorings #{} :sourcings #{}})
+
+(deftest what-a-file-said-is-taken-out-whole
+  (with-dir
+    (fn [dir]
+      (let [db0 (rich-db)
+            db1 (db/retract-source-files db0 ["docs/a.md"])
+            gone (remove (set (map :id (:propositions db1))) (map :id (:propositions db0)))]
+        (is (seq gone))
+        (reread dir #(graph-store/enqueue! % db0 {:full-sync? true}))
+        (with-database dir
+          (fn [conn]
+            (let [t0 (:t (database/db conn))]
+              (is (= nothing-behind (behind (database/db conn))))
+              (reread dir #(graph-store/enqueue! % db1 {}))
+              (is (= (inc t0) (:t (database/db conn))) "in one transaction")
+              (is (= nothing-behind (behind (database/db conn))))
+              (is (empty? (database/q '[:find ?e :in $ [?id ...] :where [?e :prop/id ?id]]
+                                      (database/db conn) gone))
+                  "the entity of each is gone"))))
+        (is (= db1 (reread dir core/stored-db)))))))
+
+(deftest a-proposition-taken-out-that-another-one-names-stays-as-its-node
+  (with-dir
+    (fn [dir]
+      (let [db0 (rich-db)
+            named (:id (first (:propositions db0)))
+            naming (for [p (:propositions db0) :when (= {:proposition named} (:a p))] (:id p))
+            ;; the kernel lets a proposition name one that is not there
+            db1 (without db0 [named])
+            db2 (without db0 (cons named naming))
+            node '[:find ?e ?kind :in $ ?id :where [?e :entity/id ?id] [?e :entity/kind ?kind]]
+            refs '[:find [?id ...] :in $ ?node :where [?e :entity/id ?node] [?p :prop/a ?e] [?p :prop/id ?id]]]
+        (is (= 2 (count naming)))
+        (reread dir #(graph-store/enqueue! % db0 {:full-sync? true}))
+        (reread dir #(graph-store/enqueue! % db1 {:full-sync? true}))
+        (is (nil? (graph-store/publish-error dir "main")))
+        (is (= db1 (reread dir core/stored-db)) "the ones that name it still do")
+        (with-database dir
+          (fn [conn]
+            (let [v (database/db conn)]
+              (is (= nothing-behind (behind v)) "it is no longer a proposition")
+              (is (= [:proposition] (map second (database/q node v (str "prop:" named)))) "it is a node")
+              (is (= (set naming) (set (database/q refs v (str "prop:" named)))) "no ref was lost"))))
+        (testing "said again, it is the same entity"
+          (reread dir #(graph-store/enqueue! % db0 {:full-sync? true}))
+          (is (= db0 (reread dir core/stored-db))))
+        (testing "taken out with the ones that named it, nothing of it stays"
+          (reread dir #(graph-store/enqueue! % db2 {:full-sync? true}))
+          (is (= db2 (reread dir core/stored-db)))
+          (with-database dir
+            (fn [conn]
+              (is (= nothing-behind (behind (database/db conn))))
+              (is (empty? (database/q node (database/db conn) (str "prop:" named)))))))
+        (testing "a proposition can name one that never was"
+          (let [db3 (db/transact (graph) host/host
+                                 [{:op :assert :r "rel" :a {:proposition "never-said"} :b 'x}])]
+            (reread dir #(graph-store/enqueue! % db3 {:full-sync? true}))
+            (is (= db3 (reread dir core/stored-db)))
+            (with-database dir #(is (= nothing-behind (behind (database/db %)))))))))))
 
 (deftest what-the-attributes-cannot-say-is-not-written
   (with-dir
@@ -416,13 +551,10 @@
             old (database/open {:storage-dir dir
                                 :schema [(attr :schema/key :db.type/string true)
                                          (attr :schema/version :db.type/long)
-                                         (attr :meta/key :db.type/string true)
-                                         (attr :meta/value :db.type/string)
                                          (attr :prop/id :db.type/string true)
                                          (attr :prop/r :db.type/string)
                                          (attr :prop/extra-edn :db.type/string)]})]
         (database/transact! old [{:schema/key "version" :schema/version 1}
-                                 {:meta/key "state" :meta/value "complete"}
                                  {:prop/id "a" :prop/r "rel" :prop/extra-edn "{:set {:source {:path \"f.md\"}}}"}])
         (database/close! old)
         (reread dir (fn [store]

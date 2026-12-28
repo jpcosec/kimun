@@ -32,7 +32,7 @@
   (impl/transact! conn tx))
 
 (defn publish!
-  "One publication on `conn`: `{:basis t :head commit :files-root r :rules r :retract-files [f] :ops [op]}`; returns `{:t t}`."
+  "One publication on `conn`, in one transaction that moves the head from `:basis` to itself: `{:basis t :batch b :whole? w :head commit :files-root r :rules r :ops [op]}`; returns `{:t t :batch b}`. Raises `:database/conflict` over another head and `:database/needs-whole` when it has to be sent with `:whole?` and everything in `:ops`."
   [conn publication]
   (impl/publish! conn publication))
 
@@ -51,7 +51,7 @@
   [db attrs]
   (impl/entities db attrs))
 
-(defn complete?
-  "True when `db` holds a publication written to its end."
-  [db]
-  (impl/complete? db))
+(defn head
+  "`{:t t :batch b}` of the last publication of `conn` written to its end, or nil; `(db conn t)` is the database as published."
+  [conn]
+  (impl/head conn))

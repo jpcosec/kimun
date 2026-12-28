@@ -133,11 +133,10 @@
                     \"kimun-aot-db-\" (make-array java.nio.file.attribute.FileAttribute 0)))
          open (fn [] (database/open {:storage-dir dir}))
          conn (open)]
-     (database/publish! conn {:ops [{:meta/key \"k\" :meta/value \"v\"}]})
+     (database/publish! conn {:ops [{:blob/id \"k\" :blob/part 0 :blob/text \"v\"}]})
      (database/close! conn)
      (let [again (open)]
-       (database/entities (database/db again) [:meta/key])
-       (database/complete? (database/db again))
+       (database/entities (database/db again (:t (database/head again))) [:blob/id])
        (database/close! again))
      (run! (fn [f] (.delete f)) (reverse (file-seq (java.io.File. dir))))
      (println)

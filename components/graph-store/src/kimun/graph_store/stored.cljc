@@ -5,7 +5,9 @@
    the order of its propositions and how many pieces each other entry takes. A
    proposition, its nodes, its relation, its context and its anchorings are
    entities, and so is every declared relation and context: the relation and the
-   context of a proposition are refs to the entity of the term of that name. Every
+   context of a proposition are refs to the entity of the term of that name. A
+   proposition taken out is taken out whole, with its entity; the one another
+   proposition still names stays as the node it names, as that of any node does. Every
    other entry of `m` is stored as EDN cut in pieces. Nothing is kept beside the
    attributes: what they cannot say is not written (`:graph-store/not-storable`).
    A string the database cannot hold is stored as its stand-in, and its text in
@@ -142,7 +144,8 @@
                            (sequential? locator) (assoc :anchor/locator-edn (edn-str (vec locator)))))
                :files (only {:files/pattern (:files node)} {:files/pattern string?})
                :generated (only {:generated/path (get-in node [:generated :path])} {:generated/path string?})
-               :proposition (only {:prop/id (:proposition node)} {:prop/id string?})
+               ;; `:prop/id` is of a proposition that is said; the node of one is its id
+               :proposition {}
                :literal (cond
                           (string? node) {:literal/lexical node}
                           (boolean? node) {:literal/boolean node}
@@ -180,7 +183,7 @@
                          (assoc :locator (edn/read-string (:anchor/locator-edn m))))}
       :files {:files (:files/pattern m)}
       :generated {:generated {:path (:generated/path m)}}
-      :proposition {:proposition (:prop/id m)}
+      :proposition {:proposition (subs (:entity/id m) (count "prop:"))}
       :collection (mapv #(node-of u (:member/node %)) (get members ref))
       :literal (let [{:literal/keys [lexical datatype lang]} m]
                  (cond
@@ -454,12 +457,24 @@
                 [[:db/retractEntity [id (id a)]]]))
             was)))
 
+(defn- named-ids
+  "The ids of the propositions that the nodes of `props` name."
+  [props]
+  (into #{}
+        (comp (mapcat (juxt :a :b))
+              (mapcat #(tree-seq vector? seq %))
+              (keep #(when (map? %) (:proposition %))))
+        props))
+
 (defn- prop-ops
   "Ops and positions that turn the propositions of `state` into `props`. Positions
-   only grow along `props`; a stored one is kept while it does."
+   only grow along `props`; a stored one is kept while it does. One that is no
+   longer there is taken out with its entity, which takes with it every ref to it;
+   the one `props` still name as a node keeps its entity, and nothing else."
   [{:keys [value seqs]} props]
   (let [before (into {} (map (juxt :id identity)) (:propositions value))
-        seen (java.util.HashSet.)]
+        seen (java.util.HashSet.)
+        named (delay (named-ids props))]
     (loop [ps (seq props), last-n -1, ops (transient []), seqs' (transient {})]
       (if-not ps
         (let [seqs' (persistent! seqs')]
@@ -469,7 +484,9 @@
                                 (when-not (contains? seqs' id)
                                   (let [{m :prop as :anchorings ss :sourcings} (prop-entities p (get seqs id 0))]
                                     (concat
-                                     (gone [:prop/id id] (dissoc m :prop/id :entity/id :entity/kind) {})
+                                     (if (contains? @named id)
+                                       (gone [:prop/id id] (dissoc m :entity/id :entity/kind) {})
+                                       [[:db/retractEntity [:prop/id id]]])
                                      (hung-ops :anchoring/id as [])
                                      (hung-ops :sourcing/id ss []))))))
                       before)})

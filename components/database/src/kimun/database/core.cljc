@@ -23,21 +23,32 @@
     (str long-mark (host/sha256-hex (host/utf8-bytes v)))
     v))
 
-(def ^:private max-tx-items
-  "Items per transaction: well under Datomic's 10^5 datoms."
-  4000)
+(def ^:private tx-room
+  "Datoms a transaction is given at most: Datomic Local refuses one of about 10^5
+   (`Tx too large`)."
+  50000)
+
+(def ^:private wipe-room
+  "Entities taken out per transaction when a load starts over."
+  2000)
+
+(def ^:private head-key
+  "The name of the head: a database is of one project and branch, and has one."
+  "published")
 
 (def ^:private schema-version
   "Of the schema of the graph. A database of another version is set aside and made
    again (`open-or-set-aside!`): what it held is derived from the project files."
-  2)
+  3)
 
 (def ^:private schema
   (vec
    (for [[ident type & flags]
          [[:schema/key :string :identity] [:schema/version :long]
-          [:meta/key :string :identity] [:meta/value :string]
-          [:pub/head :string] [:pub/files-root :string] [:pub/rules :string]
+          ;; the head says which publication is the last one written to its end
+          [:head/key :string :identity] [:head/t :long] [:head/batch :string]
+          ;; what a publication says of itself, on its transaction
+          [:pub/batch :string :value] [:pub/head :string] [:pub/files-root :string] [:pub/rules :string]
           [:entity/id :string :identity] [:entity/kind :keyword]
           [:term/name :string] [:term/iri? :boolean]
           [:anchor/path :string] [:anchor/locator-edn :string]
@@ -68,7 +79,8 @@
      (cond-> {:db/ident ident
               :db/valueType (keyword "db.type" (name type))
               :db/cardinality :db.cardinality/one}
-       (some #{:identity} flags) (assoc :db/unique :db.unique/identity)))))
+       (some #{:identity} flags) (assoc :db/unique :db.unique/identity)
+       (some #{:value} flags) (assoc :db/unique :db.unique/value)))))
 
 ;; ---------------------------------------------------------------------------
 ;; Datomic calls
@@ -150,7 +162,8 @@
     (cond
       own (do (transact* conn own) conn)
       (nil? version) (do (transact* conn schema)
-                         (transact* conn [{:schema/key "version" :schema/version schema-version}]))
+                         (transact* conn [{:schema/key "version" :schema/version schema-version}
+                                          {:head/key head-key}]))
       (not= version schema-version) (throw (ex-info (str "schema version " version) {})))
     conn))
 
@@ -333,21 +346,12 @@
                {:length (count v) :limit max-string})))
 
 (def ^:private identities
-  [:entity/id :prop/id :rel/name :context/name :member/id :sourcing/id :anchoring/id :blob/id
-   :meta/key :schema/key])
-
-(defn- phase
-  "When `op` goes in a publication of several transactions: what is taken out, then
-   the entities, then the propositions that point to them, then the rest."
-  [op]
-  (cond (not (map? op)) 0
-        (:prop/r op) 2
-        (:entity/id op) 1
-        :else 3))
+  "The attributes that name what a publication writes."
+  [:anchoring/id :sourcing/id :member/id :prop/id :blob/id :entity/id :rel/name :context/name])
 
 (defn- in-one-tx
   "`ops` rewritten for a single transaction: maps naming the same entity share a
-   tempid, and lookup refs to entities created here point to it."
+   tempid, and lookup refs to entities created in it point to it."
   [ops]
   (let [names (fn [m] (keep #(when-let [v (get m %)] [% v]) identities))
         temp (reduce (fn [acc m]
@@ -363,71 +367,135 @@
               op))
           ops)))
 
-(defn- retraction-ops
-  "Ops that take out the `:observed` propositions whose source is one of `files`,
-   with their anchorings and sourcings. The entity stays: other propositions may
-   point to it."
-  [value files]
-  (when (seq files)
-    (let [props (q* '[:find (pull ?p [:prop/id :prop/r :prop/a :prop/b :prop/context
-                                      :prop/source :prop/seq :prop/why :prop/fingerprint
-                                      :prop/reason :prop/replaces :prop/rev :prop/also-at-empty?
-                                      :proposition/how :proposition/by])
-                      :in $ [?f ...]
-                      :where [?s :anchor/path ?f] [?p :prop/source ?s] [?p :proposition/how :observed]]
-                    [value (vec files)])
-          ids (mapv (comp :prop/id first) props)]
-      (concat
-       (for [[m] props
-             a (keys (dissoc m :prop/id))]
-         [:db/retract [:prop/id (:prop/id m)] a])
-       (when (seq ids)
-         (for [hung '[[:find ?a :in $ [?id ...] :where [?p :prop/id ?id] [?a :anchoring/prop ?p]]
-                      [:find ?s :in $ [?id ...] :where [?p :prop/id ?id] [?s :sourcing/prop ?p]]]
-               [e] (q* hung [value ids])]
-           [:db/retractEntity e]))))))
+(defn- size
+  "About how many datoms `op` writes."
+  [op]
+  (if (map? op) (count op) 1))
+
+(defn- by-room
+  "`ops`, in their order, cut into transactions of `tx-room` datoms at most."
+  [ops]
+  (loop [ops (seq ops), n 0, tx [], out []]
+    (if-not ops
+      (cond-> out (seq tx) (conj tx))
+      (let [k (size (first ops))]
+        (if (and (seq tx) (< tx-room (+ n k)))
+          (recur ops 0 [] (conj out tx))
+          (recur (next ops) (+ n k) (conj tx (first ops)) out))))))
+
+(defn- held
+  "The eids of everything publications wrote in `value`, what points before what is
+   pointed to."
+  [value]
+  (vec (distinct (for [attr identities
+                       d ((api 'datoms) value {:index :aevt :components [attr] :limit -1})]
+                   (nth d 0)))))
+
+(defn- head-of
+  "`{:t :batch}` of the last publication written to its end in `value`, or nil."
+  [value]
+  (when-let [[t batch] (first (q* '[:find ?t ?b :in $ ?k
+                                    :where [?h :head/key ?k] [?h :head/t ?t] [?h :head/batch ?b]]
+                                  [value head-key]))]
+    {:t t :batch batch}))
+
+(defn- accepted
+  "`{:t :batch}` of the publication `batch` when `value` holds it, or nil."
+  [value batch]
+  (when-let [t (ffirst (q* '[:find ?t :in $ ?b :where [?tx :pub/batch ?b] [_ :head/t ?t ?tx true]]
+                           [((api 'history) value) batch]))]
+    {:t t :batch batch}))
+
+(defn- refused
+  "Why Datomic refused a transaction that threw `t`: `:conflict` when the head was
+   not the expected one or the batch is already there, `:too-large`, or nil."
+  [t]
+  (let [chain (take-while some? (iterate ex-cause t))]
+    (cond
+      (some #(or (= :db.error/cas-failed (:db/error (ex-data %)))
+                 (and (= :db.error/unique-conflict (:db/error (ex-data %)))
+                      (str/includes? (str (ex-message %)) ":pub/batch")))
+            chain)
+      :conflict
+      (some #(str/includes? (str (ex-message %)) "Tx too large") chain) :too-large)))
 
 (defn transact!
   "Writes `tx` in one transaction, without the marks of a publication."
   [conn tx]
   (shielded #(do (transact* (live conn) tx) nil)))
 
-(defn publish!
-  "Writes one publication on `conn`: retracts what was observed in `:retract-files`,
-   applies `:ops` and records `:head`, `:files-root` and `:rules` on the
-   transaction. Raises `:database/conflict` when `:basis` is given and the database
-   moved since. Returns `{:t publication}`.
+(defn head
+  "`{:t :batch}` of the last publication of `conn` written to its end, or nil when
+   there is none. The database as it was then is `(db conn t)`."
+  [conn]
+  (shielded #(head-of (now (live conn)))))
 
-   A publication too big for one transaction is written in several, entities first,
-   marked `publishing` until the last one."
-  [conn {:keys [basis head files-root rules retract-files ops]}]
+(defn publish!
+  "Writes one publication on `conn`: `:ops`, with `:batch` (made up when missing),
+   `:head`, `:files-root` and `:rules` on its transaction, which also moves the head
+   from `:basis`, the `:t` of the publication it was made over (nil: none), to
+   itself. Returns `{:t publication :batch batch}`.
+
+   It is one transaction, and the head is compared inside it (`:db/cas`): over
+   another head it raises `:database/conflict` and writes nothing. A `:batch`
+   already written returns that publication and writes nothing.
+
+   Only a load of everything is written in several transactions, when it does not
+   fit in one: the first publication, or one with `:whole?`, whose `:ops` say all
+   there is. What was there is taken out, `:ops` go in their order, each after
+   what it points to, and the last transaction moves the head, so `(db conn t)` of
+   `head` never shows it half written. A publication over one that was cut off, or
+   that does not fit in a transaction, raises `:database/needs-whole`."
+  [conn {:keys [basis batch whole? head files-root rules ops]}]
   (check-strings! ops)
   (shielded
    #(locking (:monitor conn)
       (let [c (live conn)
-            value (now c)]
-        (when (and basis (not= basis (:t value)))
-          (err/raise :database/conflict "the database was published by someone else"
-                     {:basis basis :t (:t value)}))
-        (let [ops (vec (concat (retraction-ops value retract-files) ops))
-              marker (cond-> {:db/id "datomic.tx"}
-                       head (assoc :pub/head head)
-                       files-root (assoc :pub/files-root files-root)
-                       rules (assoc :pub/rules rules))
-              state (fn [s] {:meta/key "state" :meta/value s})
-              tail (cond-> [(state "complete")] (< 1 (count marker)) (conj marker))
-              report
-              (if (<= (count ops) max-tx-items)
-                (transact* c (into (in-one-tx ops) tail))
-                (do
-                  (transact* c [(state "publishing")])
-                  (doseq [[_ group] (sort-by key (group-by phase ops))
-                          batch (partition-all max-tx-items group)]
-                    (transact* c (in-one-tx batch)))
-                  (transact* c tail)))]
-          {:t (:t (:db-after report))})))))
+            value (now c)
+            batch (or batch (str (random-uuid)))
+            at (head-of value)
+            stale (delay (held value))
+            ;; nothing was written since the last publication
+            clean? (if at (= (:t value) (:t at)) (empty? @stale))
+            conflict (fn [] (err/raise :database/conflict "the database was published by someone else"
+                                       {:basis basis :t (:t (head-of (now c)))}))
+            move (fn [tx]
+                   ;; the monitor makes the next `t` known; the head moves to it
+                   (let [t (inc (:t (now c)))
+                         marker (cond-> {:db/id "datomic.tx" :pub/batch batch}
+                                  head (assoc :pub/head head)
+                                  files-root (assoc :pub/files-root files-root)
+                                  rules (assoc :pub/rules rules))
+                         report (transact* c (into (vec tx)
+                                                   [marker
+                                                    {:head/key head-key :head/batch batch}
+                                                    [:db/cas [:head/key head-key] :head/t basis t]]))]
+                     (when (not= t (:t (:db-after report)))
+                       (throw (ex-info "the database was written outside its publications" {:t t})))
+                     {:t t :batch batch}))]
+        (or (accepted value batch)
+            (try
+              (when (not= basis (:t at))
+                (conflict))
+              (cond
+                (not (or whole? (nil? basis)))
+                (do (when-not clean?
+                      (err/raise :database/needs-whole
+                                 "a load of the database was cut off: it has to be written whole" {}))
+                    (move (in-one-tx ops)))
 
-(defn complete?
-  "True when the database holds a publication written to its end."
-  [db]
-  (= "complete" (ffirst (q '[:find ?v :where [?m :meta/key "state"] [?m :meta/value ?v]] db))))
+                (and clean? (nil? basis) (<= (reduce + (map size ops)) tx-room))
+                (move (in-one-tx ops))
+
+                :else
+                (do (doseq [es (partition-all wipe-room @stale)]
+                      (transact* c (mapv (fn [e] [:db/retractEntity e]) es)))
+                    (doseq [tx (by-room ops)]
+                      (transact* c (in-one-tx tx)))
+                    (move [])))
+              (catch Exception e
+                (case (refused e)
+                  :conflict (or (accepted (now c) batch) (conflict))
+                  :too-large (err/raise :database/needs-whole
+                                        "the publication does not fit in one transaction" {})
+                  (throw e)))))))))

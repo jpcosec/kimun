@@ -12,16 +12,13 @@
 (def ^:private max-activities 500)
 
 (defn- load-state
-  "What the database of `conn` holds, with the publication it was read at."
+  "What is published in the database of `conn`, with the publication it was read
+   at: the database as its head says, never one half written. Nothing, when no
+   publication was written to its end."
   [conn]
-  (let [v (database/db conn)]
-    (assoc (stored/read-state (database/entities v stored/attributes))
-           :t (:t v) :complete? (database/complete? v))))
-
-(defn- usable
-  "The stored value of `state`, or nil when nothing was written to its end."
-  [{:keys [value complete?]}]
-  (when complete? value))
+  (if-let [{:keys [t]} (database/head conn)]
+    (assoc (stored/read-state (database/entities (database/db conn t) stored/attributes)) :t t)
+    (assoc stored/empty-state :t nil)))
 
 (defn- db-of
   "The kernel `db` of the stored `value`."
@@ -109,25 +106,38 @@
   [{:keys [written] :as store}]
   (let [conn (connection store)
         s @written]
-    (if (and s (= (:t (database/db conn)) (:t s)))
+    (if (and s (= (:t (database/head conn)) (:t s)))
       s
       (clojure.core/reset! written (load-state conn)))))
 
 (defn- publish!
-  "Writes on the database of `store` what the entries `batch` leave."
+  "Writes on the database of `store` what the entries `batch` leave: one publication
+   over the one it was read at. One the database cannot write that way is written
+   whole, as a first one is."
   [{:keys [written] :as store} batch]
   (let [s (current store)
-        value (reduce step (usable s) batch)
+        value (reduce step (:value s) batch)
         wm (::watermark value)
-        {:keys [ops] new-state :state} (stored/publication s value)]
-    (if (and (empty? ops) (:complete? s))
-      (clojure.core/reset! written (merge s new-state))
-      (let [{:keys [t]} (database/publish! (connection store) {:basis (:t s)
-                                                              :head (:head wm)
-                                                              :files-root (:merkle-root wm)
-                                                              :rules (:decl-fp wm)
-                                                              :ops ops})]
-        (clojure.core/reset! written (assoc new-state :t t :complete? true))))))
+        {:keys [ops state]} (stored/publication s value)
+        write (fn [{:keys [ops state]} more]
+                (let [{:keys [t]} (database/publish! (connection store)
+                                                     (merge {:basis (:t s)
+                                                             :head (:head wm)
+                                                             :files-root (:merkle-root wm)
+                                                             :rules (:decl-fp wm)
+                                                             :ops ops}
+                                                            more))]
+                  (assoc state :t t)))]
+    (clojure.core/reset!
+     written
+     (if (and (empty? ops) (:t s))
+       (merge s state)
+       (try
+         (write {:ops ops :state state} nil)
+         (catch clojure.lang.ExceptionInfo e
+           (if (= :database/needs-whole (:type (ex-data e)))
+             (write (stored/publication stored/empty-state value) {:whole? true})
+             (throw e))))))))
 
 (defn- say-outcome!
   "`say-error!` of the writer of `store`, which has nothing to say once it is closed:
@@ -192,7 +202,7 @@
                :writer (writer-thread)}]
     (when (or (= :mem dir)
               (database/exists? {:storage-dir dir :project project :branch branch}))
-      (clojure.core/reset! (:latest store) (usable (current store))))
+      (clojure.core/reset! (:latest store) (:value (current store))))
     store))
 
 (defn open-store

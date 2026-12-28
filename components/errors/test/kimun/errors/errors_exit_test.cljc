@@ -43,6 +43,8 @@
     (is (= 5 (errors/exit-for :store/corrupt)))
     ;; the graph was accepted; it is the database that cannot hold one of its forms
     (is (= 5 (errors/exit-for :graph-store/not-storable)))
+    ;; nor is it the graph when the database cannot write a publication over the last one
+    (is (= 5 (errors/exit-for :database/needs-whole)))
     (doseq [t [:action/failed :cli/unexpected :database/closed :detector/closed]]
       (is (= 70 (errors/exit-for t)) (str t))))
   (testing "the retired namespaces are gone from the table"

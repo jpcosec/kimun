@@ -28,25 +28,90 @@
 (defn- error-type [f]
   (try (f) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
 
+(defn- halves
+  "The entities of `db` left with the name of a proposition and nothing else."
+  [db]
+  (database/q '[:find ?id :where [?p :prop/id ?id] (not [?p :prop/r _])] db))
+
+(defn- published
+  "The ids of the database of `conn` as its head says it is published."
+  [conn]
+  (when-let [{:keys [t]} (database/head conn)]
+    (ids (database/db conn t))))
+
+(defn- watching
+  "Calls `(f)` with every transaction going through `(before n)`, `n` counting them."
+  [before f]
+  (let [transact @#'core/transact*
+        n (atom 0)]
+    (with-redefs-fn {#'core/transact* (fn [c tx] (before (swap! n inc)) (transact c tx))}
+      f)
+    @n))
+
 (deftest publications-keep-history
   (let [conn (mem)
-        {t1 :t} (database/publish! conn {:ops (into (prop "a" "f.md") (prop "b" "g.md"))})
-        {t2 :t} (database/publish! conn {:basis t1 :retract-files ["f.md"] :ops (prop "c" "f.md")})]
+        _ (is (nil? (database/head conn)) "nothing published yet")
+        {t1 :t b1 :batch} (database/publish! conn {:ops (into (prop "a" "f.md") (prop "b" "g.md"))})
+        {t2 :t} (database/publish! conn {:basis t1 :batch "second"
+                                         :ops (into [[:db/retractEntity [:prop/id "a"]]] (prop "c" "f.md"))})]
     (is (= #{"b" "c"} (ids (database/db conn))))
     (is (= #{"a" "b"} (ids (database/db conn t1))))
     (is (< t1 t2))
-    (is (database/complete? (database/db conn)))
+    (is (string? b1) "a publication without a batch is given one")
+    (is (= {:t t2 :batch "second"} (database/head conn)))
+    (is (= t2 (:t (database/db conn))) "it was one transaction, and the head says which")
+    (is (empty? (halves (database/db conn))) "what is taken out leaves nothing behind")
     (testing "find scalar and collection"
       (is (= "b" (database/q '[:find ?id . :where [?f :anchor/path "g.md"] [?p :prop/source ?f] [?p :prop/id ?id]]
                              (database/db conn))))
       (is (= #{"b" "c"} (set (database/q '[:find [?id ...] :where [?p :prop/r _] [?p :prop/id ?id]]
                                          (database/db conn))))))
-    (testing "a publication over a stale basis is rejected"
-      (is (= :database/conflict
-             (error-type #(database/publish! conn {:basis t1 :ops (prop "d" "f.md")})))))
     (testing "with-ops writes nothing"
       (is (= #{"b" "c" "d"} (ids (core/with-ops (database/db conn) (prop "d" "f.md")))))
       (is (= #{"b" "c"} (ids (database/db conn)))))
+    (database/close! conn)))
+
+(deftest two-publications-over-the-same-head-do-not-lose-one
+  (let [conn (mem)
+        {t1 :t} (database/publish! conn {:ops (prop "a" "f.md")})
+        now @#'core/now
+        read-before (now (:conn conn))
+        {t2 :t} (database/publish! conn {:basis t1 :ops (prop "b" "f.md")})
+        unmoved (fn []
+                  (is (= #{"a" "b"} (ids (database/db conn))) "it left no datoms")
+                  (is (= t2 (:t (database/db conn)) (:t (database/head conn)))))]
+    (testing "the second one over the same head is rejected"
+      (is (= :database/conflict (error-type #(database/publish! conn {:basis t1 :ops (prop "c" "f.md")}))))
+      (unmoved))
+    (testing "and so is one that says there was nothing"
+      (is (= :database/conflict (error-type #(database/publish! conn {:ops (prop "c" "f.md")}))))
+      (unmoved))
+    (testing "the transaction itself compares the head, whatever was read before it"
+      ;; a writer that read the database before the other one published
+      (let [stale (atom true)]
+        (with-redefs-fn {#'core/now (fn [c] (if (compare-and-set! stale true false) read-before (now c)))}
+          #(is (= :database/conflict
+                  (error-type (fn [] (database/publish! conn {:basis t1 :ops (prop "c" "f.md")}))))))
+        (is (false? @stale) "the stale value was the one read")
+        (unmoved)))
+    (testing "a transaction that was refused does not move what the next one writes"
+      (let [{t3 :t} (database/publish! conn {:basis t2 :ops (prop "c" "f.md")})]
+        (is (= t3 (:t (database/db conn)) (:t (database/head conn))))
+        (is (= #{"a" "b" "c"} (published conn)))))
+    (database/close! conn)))
+
+(deftest the-same-batch-twice-is-the-publication-already-written
+  (let [conn (mem)
+        {t1 :t} (database/publish! conn {:batch "one" :ops (prop "a" "f.md")})
+        two (database/publish! conn {:basis t1 :batch "two" :ops (prop "b" "f.md")})
+        t (:t (database/db conn))]
+    (is (= {:t t :batch "two"} two))
+    (is (= two (database/publish! conn {:basis t1 :batch "two" :ops (prop "c" "f.md")}))
+        "sent again as it was")
+    (is (= {:t t1 :batch "one"} (database/publish! conn {:batch "one" :ops (prop "c" "f.md")}))
+        "and one from before")
+    (is (= t (:t (database/db conn))) "nothing was written")
+    (is (= #{"a" "b"} (ids (database/db conn))))
     (database/close! conn)))
 
 (deftest long-strings-are-a-typed-error-and-write-nothing
@@ -56,11 +121,90 @@
     (is (= #{} (ids (database/db conn))))
     (database/close! conn)))
 
-(deftest a-big-publication-is-written-in-several-transactions
-  (let [conn (mem)]
-    (database/publish! conn {:ops (into [] (mapcat #(prop (str %) "f.md")) (range 9000))})
-    (is (= 9000 (count (ids (database/db conn)))))
-    (is (database/complete? (database/db conn)))
+(defn- props
+  "The ops of the propositions `ids`, each read from a file of its own."
+  [ids]
+  (into [] (mapcat #(prop (str %) (str % ".md"))) ids))
+
+(deftest a-first-publication-that-does-not-fit-is-written-by-phases
+  (let [conn (mem)
+        seen (atom #{})
+        txs (watching (fn [_] (swap! seen conj (database/head conn)))
+                      #(database/publish! conn {:ops (props (range 9000))}))]
+    (is (< 1 txs) "more datoms than a transaction takes")
+    (is (= #{nil} @seen) "the head does not move before the last one")
+    (is (= 9000 (count (published conn))))
+    (is (= (:t (database/db conn)) (:t (database/head conn))))
+    (database/close! conn)))
+
+(deftest a-load-by-phases-is-not-seen-until-its-last-transaction
+  (let [conn (mem)
+        {t1 :t} (database/publish! conn {:ops (props (range 5))})
+        seen (atom #{})]
+    (with-redefs-fn {#'core/tx-room 12}
+      (fn []
+        (testing "a publication that is not whole is one transaction"
+          (is (= 1 (watching (fn [_]) #(database/publish! conn {:basis t1 :batch "delta" :ops (props (range 5 30))})))))
+        (let [t2 (:t (database/head conn))
+              txs (watching (fn [_] (swap! seen conj [(database/head conn) (published conn)]))
+                            #(database/publish! conn {:basis t2 :batch "whole" :whole? true
+                                                      :ops (props (range 20 40))}))]
+          (is (< 3 txs))
+          (is (= #{[{:t t2 :batch "delta"} (set (map str (range 30)))]} @seen)
+              "who reads what is published sees the publication before, whole")
+          (is (= (set (map str (range 20 40))) (published conn) (ids (database/db conn)))
+              "and then only what the load said")
+          (is (= (:t (database/db conn)) (:t (database/head conn))))
+          (is (= (set (map str (range 30))) (ids (database/db conn t2))) "the one before is still there to read"))))
+    (database/close! conn)))
+
+(defn- cut-off
+  "Calls `(f)`, which fails at its transaction number `n`."
+  [n f]
+  (is (= "cut" (try (watching (fn [i] (when (= n i) (throw (ex-info "cut" {})))) f)
+                    (catch clojure.lang.ExceptionInfo e (ex-message e))))))
+
+(deftest a-load-that-was-cut-off-leaves-the-head-where-it-was
+  (let [dir (str (fs/create-temp-dir {:prefix "kimun-database-"}))
+        config {:storage-dir dir}]
+    (try
+      (with-redefs-fn {#'core/tx-room 12}
+        (fn []
+          (testing "the first one"
+            (let [conn (database/open config)]
+              (cut-off 4 #(database/publish! conn {:ops (props (range 20))}))
+              (is (seq (ids (database/db conn))) "some of it was written")
+              (database/close! conn))
+            (let [conn (database/open config)]
+              (is (nil? (database/head conn)) "opened again, nothing is published")
+              (database/publish! conn {:ops (props (range 10 15))})
+              (is (= (set (map str (range 10 15))) (published conn) (ids (database/db conn)))
+                  "what the one cut off left is taken out")
+              (database/close! conn)))
+          (testing "one over a publication"
+            (let [conn (database/open config)
+                  {t1 :t :as before} (database/head conn)]
+              (cut-off 4 #(database/publish! conn {:basis t1 :whole? true :ops (props (range 40 60))}))
+              (database/close! conn)
+              (let [conn (database/open config)]
+                (is (= before (database/head conn)))
+                (is (= (set (map str (range 10 15))) (published conn)))
+                (is (= :database/needs-whole
+                       (error-type #(database/publish! conn {:basis t1 :ops (props [70])})))
+                    "a publication cannot build on what was left")
+                (database/publish! conn {:basis t1 :whole? true :ops (props [70 71])})
+                (is (= #{"70" "71"} (published conn) (ids (database/db conn))))
+                (database/close! conn))))))
+      (finally (fs/delete-tree dir)))))
+
+(deftest a-publication-that-does-not-fit-in-a-transaction-writes-nothing
+  (let [conn (mem)
+        {t1 :t} (database/publish! conn {:ops (prop "a" "f.md")})]
+    (is (= :database/needs-whole
+           (error-type #(database/publish! conn {:basis t1
+                                                 :ops (for [i (range 60000)]
+                                                        {:blob/id (str i) :blob/part i})}))))
+    (is (= t1 (:t (database/db conn)) (:t (database/head conn))))
     (database/close! conn)))
 
 (deftest reopens-from-disk-and-survives-interrupts

@@ -1,0 +1,11 @@
+WARNING: parents already refers to: #'clojure.core/parents in namespace: kimun.graph.hierarchy, being replaced by: #'kimun.graph.hierarchy/parents
+WARNING: ancestors already refers to: #'clojure.core/ancestors in namespace: kimun.graph.interface.hierarchy, being replaced by: #'kimun.graph.interface.hierarchy/ancestors
+WARNING: run! already refers to: #'clojure.core/run! in namespace: kimun.action.interface.hooks, being replaced by: #'kimun.action.interface.hooks/run!
+:proposiciones 12259
+:quitadas 1116
+:primera-carga {:ms 6819.9, :error nil, :leido-igual true, :transacciones 6}
+:tras-la-primera-carga {:t 14, :con-prop-id-y-sin-prop-r 0, :anchorings-sin-proposicion 0, :sourcings-sin-proposicion 0}
+:baja-de-sh-clj {:ms 1958.4, :error nil, :leido-igual true, :transacciones 1}
+:tras-la-baja {:t 15, :con-prop-id-y-sin-prop-r 0, :anchorings-sin-proposicion 0, :sourcings-sin-proposicion 0, :quitadas-que-siguen-con-prop-id 0}
+:vuelta-de-sh-clj {:ms 1359.8, :error nil, :leido-igual true, :transacciones 1}
+:tras-la-vuelta {:t 16, :con-prop-id-y-sin-prop-r 0, :anchorings-sin-proposicion 0, :sourcings-sin-proposicion 0}

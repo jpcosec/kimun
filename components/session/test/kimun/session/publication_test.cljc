@@ -94,13 +94,30 @@
          (graph-store/close-stores!))))
     (is (= :noop (first (opened proj))))))
 
+(defn- leave-half-written!
+  "Writes on the database of `proj` what a load that was cut off leaves: a
+   proposition, in a transaction that is not a publication."
+  [proj]
+  (let [conn (database/open {:storage-dir (project-session/database-dir proj)
+                             :branch (project-session/branch proj)})]
+    (try
+      (database/transact!
+       conn
+       [{:db/id "r" :entity/id "term:ghost" :entity/kind :term :term/name "ghost" :rel/name "ghost"}
+        {:entity/id "prop:ghost" :entity/kind :proposition :prop/id "ghost"
+         :prop/r "r" :prop/a "r" :prop/b "r" :prop/seq 0}])
+      (finally (database/close! conn)))))
+
 (deftest a-publication-cut-off-is-made-again-from-the-files
   (let [proj (project!)]
-    (testing "nothing got written"
+    (testing "nothing got written, or a first load was left half written"
       (with-redefs [database/publish! (fn [_ _] (throw (ex-info "cut" {})))]
         (session/close! (:session (project-session/open-project-session proj {}))))
+      (leave-half-written! proj)
       (is (= [:rebuild (from-files proj)] (opened proj))))
-    (testing "a database left half written"
-      (with-redefs [database/complete? (constantly false)]
-        (is (= [:rebuild (from-files proj)] (opened proj)))))
-    (is (= [:noop (from-files proj)] (opened proj)))))
+    (is (= [:noop (from-files proj)] (opened proj)))
+    (is (= (from-files proj) (stored proj)) "nothing of what was left half written")
+    (testing "a later load left half written is not read: what is published is"
+      (leave-half-written! proj)
+      (is (= [:noop (from-files proj)] (opened proj)))
+      (is (= (from-files proj) (stored proj))))))
