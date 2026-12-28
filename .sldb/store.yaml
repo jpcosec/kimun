@@ -327,6 +327,7 @@ include:
   paths:
   - desk/tasks/task-el-servicio-de-un-checkout-no-vuelve-a-compilar-el-codigo-en-cada-arranque.md
   - desk/tasks/task-una-consulta-sparql-sobre-un-grafo-que-no-cambio-no-lo-vuelve-a-exportar.md
+  - desk/tasks/task-un-hecho-se-indexa-al-escribirlo-kimun-trae-las-relaciones-que-faltan-y-contesta-todas-las-propiedad.md
 graph_backend: networkx
 policy: {}
 project_graph:
