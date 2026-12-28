@@ -268,7 +268,6 @@ include:
 - model: TaskDocsDoc
   paths:
   - desk/tasks/task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte.md
-  - desk/tasks/task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual.md
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-un-valor-que-no-se-puede-volver-a-leer-se-rechaza-al-declararlo-y-no-deja-el-proyecto-sin-abrir.md
@@ -292,8 +291,6 @@ include:
   paths:
   - path: desk/reviews/task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte/preflight-1.md
     name: review-task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte-preflight-1
-  - path: desk/reviews/task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio/preflight-1.md
-    name: review-task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio-preflight-1
   - path: desk/reviews/task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual/preflight-1.md
     name: review-task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual-preflight-1
 graph_backend: networkx
