@@ -1,0 +1,38 @@
+{
+  "task_id": "task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo",
+  "role": "executor",
+  "agent": "deskops-e-bbbf7a95c657",
+  "branch": "deskops/deskops-e-bbbf7a95c657",
+  "worktree": ".worktrees/deskops-e-bbbf7a95c657",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "scripts/test_jvm.sh",
+      "kimun.cli",
+      "kimun.command",
+      "kimun.surface",
+      "kimun.sdk",
+      "kimun.session",
+      "kimun.support",
+      "kimun.anchoring",
+      "kimun.graph-store",
+      "kimun.errors",
+      "kimun.service",
+      "kimun.shacl"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}

@@ -292,6 +292,8 @@ include:
     name: run-deskops-e-a397306fbf8f
   - path: runs/subagents/run-deskops-e-65280d4f5a76/run.md
     name: run-deskops-e-65280d4f5a76
+  - path: runs/subagents/run-deskops-e-bbbf7a95c657/run.md
+    name: run-deskops-e-bbbf7a95c657
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte/preflight-1.md
