@@ -1,20 +1,27 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T11:53:26Z'
+  at: '2026-12-28T13:50:35Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-kimun-contesta-que-dejaria-de-tener-respaldo-si-una-fuente-callara-y-sus-respuestas-en-texto-se-leen
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - runs/agente-nuevo/2026-12-28-cuarta-corrida.md
 - docs/v2/tests/agente-nuevo/preguntas.md
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
 - docs/v2/06-superficies-y-cli.md
+- bases/cli/test/kimun/cli/help_test.cljc
+- bases/cli/test/kimun/cli/sdk/rdf_test.cljc
+- components/command/test/kimun/command/commands/declare_test.cljc
+- components/graph/test/kimun/graph/db_test.cljc
+- dc434041
 depends_on: []
 pills: []
 files: []
@@ -22,7 +29,8 @@ pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
-atoms: []
+atoms:
+- atom-si-una-fuente-callara-es-una-cuenta-sobre-respaldos-no-una-prueba-de-un-cambio
 ---
 
 # kimun contesta qué dejaría de tener respaldo si una fuente callara, y sus respuestas en texto se leen
