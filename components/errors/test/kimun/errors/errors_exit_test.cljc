@@ -41,6 +41,8 @@
   (testing "the machinery failing is 5, and the deliberate internal ones stay 70"
     
     (is (= 5 (errors/exit-for :store/corrupt)))
+    ;; the graph was accepted; it is the database that cannot hold one of its forms
+    (is (= 5 (errors/exit-for :graph-store/not-storable)))
     (doseq [t [:action/failed :cli/unexpected :database/closed :detector/closed]]
       (is (= 70 (errors/exit-for t)) (str t))))
   (testing "the retired namespaces are gone from the table"

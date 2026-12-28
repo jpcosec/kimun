@@ -1,0 +1,18 @@
+$ scripts/test_jvm.sh kimun.errors kimun.graph-store kimun.database kimun.datom-mapping
+   6616 ms  kimun.database.core-test
+    398 ms  kimun.errors.errors-exit-test
+TOTAL {:namespaces 2, :test 11, :pass 93, :fail 0, :error 0}
+   9710 ms  kimun.graph-store.core-test
+     73 ms  kimun.datom-mapping.datalog-test
+TOTAL {:namespaces 2, :test 17, :pass 87, :fail 0, :error 0}
+exit 0
+$ bb lint
+code ok: 386 files, 32 packages
+versions ok: every manifest matches versions.edn
+exit 0
+$ scripts/test_jvm.sh kimun.cli.bundle-repl kimun.cli.release   (con una copia del pod del checkout principal en pods/treesitter/target/release, ruta ignorada)
+  54495 ms  kimun.cli.bundle-repl-test
+TOTAL {:namespaces 1, :test 1, :pass 23, :fail 0, :error 0}
+ 187465 ms  kimun.cli.release-test
+TOTAL {:namespaces 1, :test 6, :pass 847, :fail 0, :error 0}
+exit 0

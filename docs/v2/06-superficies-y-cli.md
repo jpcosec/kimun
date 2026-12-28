@@ -69,7 +69,7 @@ Códigos de salida (`kimun.errors.interface.errors`): 0 ok, 1 `missing`/`empty`,
 | 2 | `*/ambiguous` |
 | 3 | rechazo de entrada, y el bundle/pod que no verifica (`:pod/verify-failed`): namespaces `models` `validate` `docs` `fields` `graph` `semantic` `include` `declare` `git` `code-mode` `session` `author` `types` `plugins` `ref` `view` `notation` `export` `projection`, más las familias que rompe la entrada del usuario `action` `amend` `canon` `datalog` `db` `pkg` `persist` `propagate` `reason` `repl` `sparql` `support` `trees` `vocab` `database` (auditado el 2026-12-14: eran 70); `:plan/rejected` salvo chequeo de capability; `:eval/read-only`, `:validate/missing`, `:doctor/failed` |
 | 4 | `*/conflict`, `*/stale`, `plan/conflict`, `store/stale`, `store/busy`, `database/conflict`, `database/locked`, `pkg/exists`, `resident/already-running`, `write/*` (dos caminos reclamando un destino) |
-| 5 | namespaces `markdown` `serve`; `store/corrupt`, `mcp/no-runner`; `cli/no-store`, `cli/store-exists` (estos dos viven en `errors.cljc` pero no tienen productor en `src/` el 2026-12-14: sin store, los comandos leen las declaraciones del proyecto) |
+| 5 | namespaces `markdown` `serve`; `store/corrupt`, `mcp/no-runner`, `graph-store/not-storable` (una forma del grafo para la que la base no tiene atributo); `cli/no-store`, `cli/store-exists` (estos dos viven en `errors.cljc` pero no tienen productor en `src/` el 2026-12-14: sin store, los comandos leen las declaraciones del proyecto) |
 | 6 | `cli/usage`, `:pod/usage`, `org.babashka/cli`, `eval/not-available` |
 | 7 | capability que la operación no tiene, y el pod que no se puede bajar o no existe para esta plataforma (`:pod/download-failed`, `:pod/unsupported-platform`): `plan/rejected` con `{:check :capability}`, `path/forbidden`, `path/not-a-file`, `sparql/read-only`, `engine/unsupported`, `pkg/engine-not-synced`, `authoring/locked-sources-required`, `rdf/*`, `database/needs-jvm` |
 | 70 | cualquier otra cosa, y los internos deliberados: `action/failed`, `cli/unexpected`, `database/closed`, `detector/closed` |
@@ -85,7 +85,9 @@ el directorio de caché del usuario (`$XDG_CACHE_HOME` o `~/.cache`, `kimun/data
 crea `.kimun/`. Se escribe **después de responder**: un solo escritor por base, que escribe lo
 último; lo transactado en la sesión no se guarda. Cerrar la sesión o `resident stop` esperan lo
 pendiente, con plazo; lo cortado se rehace desde los archivos al reabrir. Un fallo al escribir no
-falla el comando: sale en `:warnings` del siguiente y en `doctor` (`store/not-written`). Con la base
+falla el comando: sale en `:warnings` del siguiente y en `doctor` (`store/not-written`). Una forma
+que los atributos de la base no pueden decir no se guarda a medias: esa publicación falla
+(`graph-store/not-storable`) y el mensaje dice la proposición, la clave y el valor. Con la base
 tomada por otro proceso, con `--no-reading` o con `--memory`, la sesión trabaja solo en memoria.
 
 Un texto que el motor no admite en un valor (más de `database/max-string` caracteres) se guarda como

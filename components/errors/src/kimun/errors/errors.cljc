@@ -43,6 +43,7 @@
    :detector/closed 70             ; a closed handle was used again
    :doctor/failed 3                ; the command passes 3 itself
    :engine/unsupported 7
+   :graph-store/not-storable 5     ; the database has no attribute for a form of the graph
    :graph/unknown-relation 1
    :mcp/read-only 3                ; mutating tool rejected in read-only mode
    :pkg/engine-not-synced 7
@@ -90,7 +91,8 @@
    4 conflict/stale, `:store/busy` (another process holds the write lock),
    `:pkg/exists`, `:resident/already-running` and `:write/*` (two paths claiming
    one target); 5 store errors, corruption, missing or duplicate store, markdown
-   and index errors; 6 usage (`:cli/usage`, `:pod/usage`);
+   and index errors, and `:graph-store/not-storable` (a form of the graph the
+   database has no attribute for); 6 usage (`:cli/usage`, `:pod/usage`);
    7 a capability the operation
    lacks (`:plan/rejected` with `{:check :capability}`, `:path/forbidden`,
    `:path/not-a-file`, `:sparql/read-only`,

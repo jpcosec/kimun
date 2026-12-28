@@ -52,6 +52,14 @@
 (defn- some-entries [m]
   (into {} (filter (comp some? val)) m))
 
+(defn- short-str
+  "`v` as it is written, cut when long; a key that is not there says so."
+  [v]
+  (if (= ::none v)
+    "(not there)"
+    (let [s (edn-str v)]
+      (if (< 200 (count s)) (str (subs s 0 200) "…") s))))
+
 (defn- not-storable
   "Raises `:graph-store/not-storable`: the attributes read `what` back as `read`,
    not as `said`."
@@ -62,7 +70,9 @@
              [])]
     (err/raise :graph-store/not-storable
                (str what " cannot be stored as it is"
-                    (when (seq ks) (str ": the database has no attribute for what it says in " (pr-str ks))))
+                    (when (seq ks)
+                      (str ": the database has no attribute for "
+                           (str/join ", " (for [k ks] (str (pr-str k) " " (short-str (get said k ::none))))))))
                {:said said :read read :keys ks})))
 
 ;; ---------------------------------------------------------------------------
@@ -418,19 +428,21 @@
   [props]
   (let [terms (java.util.HashMap.)
         files (java.util.HashMap.)
-        once (fn [^java.util.HashMap seen k node]
-               (let [was (.put seen k node)]
-                 (when (and (some? was) (not= was node))
-                   (not-storable (str "the node " (pr-str node) ", which is one entity with " (pr-str was) ",")
+        once (fn [^java.util.HashMap seen k node id]
+               (let [[was was-id :as before] (.put seen k [node id])]
+                 (when (and before (not= was node))
+                   (.put seen k before)
+                   (not-storable (str "the node " (short-str node) " of proposition " id
+                                      ", which is one entity with " (short-str was) " of proposition " was-id ",")
                                  node was))))]
     (doseq [p props
             node [(:a p) (:b p)]
             n (tree-seq vector? seq node)
             :when (map? n)]
       (cond
-        (contains? n :term) (once terms (:term n) n)
+        (contains? n :term) (once terms (:term n) n (:id p))
         (and (contains? n :anchor) (empty? (get-in n [:anchor :locator])))
-        (once files (get-in n [:anchor :path]) n)))))
+        (once files (get-in n [:anchor :path]) n (:id p))))))
 
 (defn- hung-ops
   "Ops for the anchorings or sourcings `was` (identified by `id`) once they are `now`."

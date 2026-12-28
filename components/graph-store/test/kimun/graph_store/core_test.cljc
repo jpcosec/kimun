@@ -1,6 +1,7 @@
 (ns kimun.graph-store.core-test
   "A store takes publications and writes them after the call returns, in order."
   (:require [babashka.fs :as fs]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.database.interface :as database]
             [kimun.graph-store.core :as core]
@@ -394,9 +395,15 @@
                                [{:op :assert :r "rel" :a {:anchor {:path "a.md" :locator []}} :b 'x}
                                 {:op :assert :r "rel" :a 'y :b [{:anchor {:path "a.md"}}]}])]
         (reread dir #(graph-store/enqueue! % db0 {:full-sync? true}))
-        (doseq [[value said] [[odd #":mood"] [both #"which is one entity with"] [twice #"which is one entity with"]]]
+        (doseq [[value said]
+                [[odd (str "the proposition " (:id (first (:propositions odd))) " cannot be stored as it is: "
+                           "the database has no attribute for :mood \"happy\"")]
+                 [both (str "of proposition " (:id (second (:propositions both))) ", which is one entity with "
+                            "{:term \"" iri "\", :iri true} of proposition " (:id (first (:propositions both))))]
+                 [twice (str "the node {:anchor {:path \"a.md\"}} of proposition "
+                             (:id (second (:propositions twice))) ", which is one entity with")]]]
           (reread dir #(graph-store/enqueue! % value {:full-sync? true}))
-          (is (re-find said (str (graph-store/publish-error dir "main"))))
+          (is (str/includes? (str (graph-store/publish-error dir "main")) said))
           (is (re-find #"cannot be stored" (str (graph-store/publish-error dir "main"))))
           (is (= db0 (reread dir graph-store/latest-db)) "what was stored stays"))))))
 
