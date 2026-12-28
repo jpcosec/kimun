@@ -1,0 +1,34 @@
+{
+  "task_id": "task-kimun-doctor-diagnostica-la-instalacion-y-kimun-check-sin-nombre-revisa-la-base-de-conocimiento",
+  "role": "executor",
+  "agent": "deskops-e-44a885372e87",
+  "branch": "deskops/deskops-e-44a885372e87",
+  "worktree": ".worktrees/deskops-e-44a885372e87",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "scripts/test_jvm.sh",
+      "kimun.doctor",
+      "kimun.cli",
+      "kimun.command",
+      "kimun.surface",
+      "kimun.shacl",
+      "kimun.errors",
+      "kimun.service"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
