@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T05:46:15Z'
+  at: '2026-12-28T05:47:43Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio-evidence-materialization-2
+id: review-task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual-evidence-commit-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: materialization
+fact: commit
 # kind evidence only: what the producer verified, one item per line
-value: ''
+value: 1890625f
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio@sha256:bb576aa7a51f8d95c4353b743bd8667dd20c21cf6048baf05d99e7c125a6d796
+subject: doc:st/TaskDocsDoc/task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual@sha256:e4e330c9d0de5d5e8bbd1ccde7b7a28a13d25989df1a4154d52cb87a9d9335ba
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -26,27 +26,27 @@ input_sha256: ''
 contract_sha256: ''
 output_sha256: ''
 # pending | accepted | rejected | incomplete
-verdict: rejected
-reason: not found
+verdict: accepted
+reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-28T05:46:14+00:00'
+created_at: '2026-12-28T05:47:34+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T05:46:14+00:00'
+disposed_at: '2026-12-28T05:47:34+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence materialization of task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio
+# Closeout evidence commit of task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked materialization: (nothing found)
+closeout verify checked commit: 1890625f
 
 ## Disposition
 
 _Record the verdict rationale and who disposed of the review._
 
-Verdict rejected: not found
+Verdict accepted: verified
