@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T10:17:09Z'
+  at: '2026-12-28T11:41:04Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-kimun-corre-una-bateria-de-lenguajes-formales-y-dice-por-lenguaje-y-nivel-que-pasa-y-que-falta-evidence-atom-1
+id: review-task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo-evidence-atom-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
 fact: atom
 # kind evidence only: what the producer verified, one item per line
-value: atom-una-fila-de-la-bateria-de-lenguajes-no-dice-passed-sin-haber-corrido-contra-su-oraculo
+value: atom-el-respaldo-de-un-hecho-se-contesta-entero-en-una-respuesta-con-la-publicacion-desde-la-que-vale
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-kimun-corre-una-bateria-de-lenguajes-formales-y-dice-por-lenguaje-y-nivel-que-pasa-y-que-falta@sha256:8870122dcd89a2fcbd4aa5286b5938a8db4177bb32ecc547460580677efc0846
+subject: doc:st/TaskCodeDoc/task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo@sha256:9fcb8ad8bf834c869f109aeab342aa3e60f85e11f68735170fb454c2c54519b1
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -29,21 +29,21 @@ output_sha256: ''
 verdict: accepted
 reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-28T10:17:09+00:00'
+created_at: '2026-12-28T11:41:03+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-28T10:17:09+00:00'
+disposed_at: '2026-12-28T11:41:03+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence atom of task-kimun-corre-una-bateria-de-lenguajes-formales-y-dice-por-lenguaje-y-nivel-que-pasa-y-que-falta
+# Closeout evidence atom of task-lo-que-kimun-dice-de-si-mismo-y-de-un-respaldo-es-cierto-o-escribe-una-violacion-sale-con-su-codigo
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked atom: atom-una-fila-de-la-bateria-de-lenguajes-no-dice-passed-sin-haber-corrido-contra-su-oraculo
+closeout verify checked atom: atom-el-respaldo-de-un-hecho-se-contesta-entero-en-una-respuesta-con-la-publicacion-desde-la-que-vale
 
 ## Disposition
 
