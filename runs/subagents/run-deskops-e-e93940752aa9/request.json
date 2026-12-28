@@ -1,0 +1,24 @@
+{
+  "task_id": "task-redisenar-como-kimun-juzga-la-coherencia-un-solo-grafo-el-choque-se-resuelve-por-contexto",
+  "role": "executor",
+  "agent": "deskops-e-e93940752aa9",
+  "branch": "deskops/deskops-e-e93940752aa9",
+  "worktree": ".worktrees/deskops-e-e93940752aa9",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
