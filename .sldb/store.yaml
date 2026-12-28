@@ -273,6 +273,7 @@ include:
   - desk/tasks/task-un-valor-que-no-se-puede-volver-a-leer-se-rechaza-al-declararlo-y-no-deja-el-proyecto-sin-abrir.md
   - desk/tasks/task-search-responde-sin-esperar-a-que-se-calculen-los-embeddings-y-lo-calculado-se-conserva.md
   - desk/tasks/task-los-comandos-que-solo-leen-usan-la-sesion-abierta-del-servicio-y-cada-patron-de-archivos-se-compila.md
+  - desk/tasks/task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio.md
 - model: RunDoc
   paths:
   - path: runs/subagents/run-deskops-e-72afd53bf471/run.md
