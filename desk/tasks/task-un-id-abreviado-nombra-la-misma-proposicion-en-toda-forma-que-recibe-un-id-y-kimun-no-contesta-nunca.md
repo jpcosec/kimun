@@ -1,18 +1,25 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T14:08:26Z'
+  at: '2026-12-28T14:57:06Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-un-id-abreviado-nombra-la-misma-proposicion-en-toda-forma-que-recibe-un-id-y-kimun-no-contesta-nunca
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - runs/agente-nuevo/2026-12-28-quinta-corrida.md
 - docs/v2/06-superficies-y-cli.md
+- bases/cli/test/kimun/cli/help_test.cljc
+- components/errors/test/kimun/errors/errors_exit_test.cljc
+- components/graph/test/kimun/graph/db_test.cljc
+- components/proposition/test/kimun/proposition/core_test.cljc
+- c878c14e
 depends_on: []
 pills: []
 files: []
@@ -20,7 +27,8 @@ pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
-atoms: []
+atoms:
+- atom-un-id-de-proposicion-se-resuelve-en-un-solo-lugar-entero-o-abreviado
 ---
 
 # Un id abreviado nombra la misma proposición en toda forma que recibe un id, y kimun no contesta «nunca se dijo» de algo que se dijo
