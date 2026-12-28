@@ -1,0 +1,29 @@
+{
+  "task_id": "task-disenar-y-medir-como-la-base-publicada-pasa-a-ser-el-grafo-lectura-tiempo-especulacion-y-esquema-cra",
+  "role": "executor",
+  "agent": "deskops-e-1ad211f572b7",
+  "branch": "deskops/deskops-e-1ad211f572b7",
+  "worktree": ".worktrees/deskops-e-1ad211f572b7",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "test",
+      "-f",
+      "docs/v2/drafts/diseno-grafo-publicado-crab.md"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
