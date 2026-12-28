@@ -21,6 +21,12 @@
    :help    {:desc "Show usage (of the group or command it follows)" :alias :h :coerce :boolean}
    :version {:desc "Show version" :coerce :boolean}})
 
+(def output-takers
+  "The commands that write their result to the FILE of `-o`/`--output`, as the first
+   positionals of their command line. Every other command of kimun refuses the option:
+   it would print its answer and write nothing."
+  #{["extract"] ["render"] ["graph" "export"]})
+
 (defn format-of
   "The `--format` a raw `argv` asks for (`--format V` or `--format=V`), for a command line
    that could not be parsed; json when it names none, or one that does not exist."
@@ -41,7 +47,8 @@
    "  --actor NAME    actor recorded in transactions (default $KIMUN_AUTHOR, else git user.name)"
    "  --debug         print the stacktrace of an unexpected error to stderr"
    "  --wait          if another process is writing the store, wait for it (default: fail with store/busy)"
-   "  -o/--output FILE   write the result instead of printing · -f/--file FILE   read the input/query from a file"])
+   "  -o/--output FILE   only `extract`, `render` and `graph export`: write the result to FILE; any other command refuses it (exit 6) and writes nothing: redirect its answer, `kimun eval '(summary)' > FILE`"
+   "  -f/--file FILE     read the input/query from a file"])
 
 (def ^:private topics
   "The help of each group, in the order `help all` lists them: `:about` what it is for,
@@ -65,12 +72,16 @@
             "  declare terms [FILE…]       every term of the declarations with how many propositions name it and its dotted ancestors (implicit ones marked); read-only"
             "  declare about TERM [FILE…] [--exact] · about --path PATH [FILE…]   the propositions where TERM (or a more specific one) appears; or what is known of a project file (anchors on it, (files …) patterns that reach it, the term that is that path); read-only"
             "             · about --proposition ID   one proposition by canonical ID and the ones that reference it"
+            "             --path and --proposition also answer :backing, what backs it down to the source: {:of :file :part :lines :text :status :since …} each, :lines the first and last line counted from 1 (`declare anchors` counts from 0 and leaves the last out),"
+            "             :text what those lines say now and :since the publication since which the project says it without interruption ({:n :at :commit}: the first time kimun read it so, and the commit git was at); --proposition adds :certainty, how it stands"
+            "             :since is read from the database kimun keeps of the project and about writes nothing: without a database there is no :since, and the last publication is the last time `kimun eval` or `kimun publications` read the project"
             "  declare members 'PATTERN'   the project files (from the project root) (git's, else the directory's) a (files PATTERN) node reaches, expanded now; read-only"
             "  declare generate [--check]  run the recipes of (generated PATH RECIPE) and write each generated document (atomic; never under kimun/, .git/ or .kimun/; if a recipe fails, none); --check writes nothing and exits 3 if any differs"
             "  declare preview [PATH…]     preview the text of (generated PATH RECIPE) in memory without writing; optional PATH filters to those declared recipes"]
     :example "kimun declare about --path README.md"
     :notes ["names for `about`: `kimun declare terms` · the ID of `about --proposition` is the :id every answer shows"
-            "in eval: (about NAME) · (about-path PATH) · (anchors {:path PATH}) · (q {:r REL :context C}) · why a statement holds: (certainty \"prop:ID\")"
+            "in eval: (about NAME) · (about-path PATH) · (anchors {:path PATH}) · (q {:r REL :context C}) · why a statement holds: (backing {:node \"prop:ID\"}) · (certainty \"prop:ID\")"
+            "a statement the project no longer says: `about --proposition ID` has no results and its :certainty is {:state :not-said :said-since :last-said :stopped-at :history}, or :never-said when no publication said it. Not said is that no source says it now, not that it is false"
             "not yet: there is no way to try a statement without writing it. `declare add` writes the file, and no rule (shape) is checked when adding: check afterwards with `kimun eval '(validate-shapes)'` and take it back with `declare remove`"]}
    {:group "publications"
     :about "what the project said before (ES: publicación): kimun writes a publication each time it reads the project after its sources changed"
@@ -80,7 +91,8 @@
             "  publications diff FROM TO [--context C] [--about NAME]   what changed between two publications: statements that appeared, disappeared, or gained or lost a source file, and the files whose change caused it"
             "             in eval: (publications) · (publication 2 {:context \"qa\"}) · (publication-diff 1 2); every SDK form is listed by `kimun eval '(sdk-catalog)'`"]
     :example "kimun publications show 1"
-    :notes ["since when a statement holds, or when it lost a source: `publications diff FROM TO --about NAME` between each pair; :commit of the later one is the revision that caused it"
+    :notes ["since when a statement is said and by which source, in one answer: `kimun declare about --proposition ID` (:backing, each with :since; :certainty with :said-since, or :stopped-at when it is no longer said)"
+            "when it lost a source: `publications diff FROM TO --about NAME` between each pair; :commit of the later one is the revision that caused it"
             "not yet: checking a rule (shape) as the facts were at a publication. There is no `publications check`; `show PUB --context C` gives the statements to judge by hand"]}
    {:group "stores"
     :about "whether the files are as kimun last saw them: what git says changed, the state of the anchors in those files, and the pointer «looked up to this commit»"
@@ -106,7 +118,9 @@
     :example "kimun eval '(summary)'"
     :notes ["the forms, one per line: `kimun help forms` · one category, or the forms that mention a word, with their whole description and an example: `kimun help forms WORD` (`kimun help forms rdf`)"
             "the same as data: (sdk-catalog) · (sdk-catalog \"WORD\") · (help) lists only the forms of the kernel"
-            "common ones: (q {:r REL :a A :b B :context C}) · (validate-shapes) · (certainty \"prop:ID\") · (anchors {:path PATH}) · (export-rdf {:format :trig :contexts [\"C\"]}) · (publications)"
+            "common ones: (q {:r REL :a A :b B :context C}) · (validate-shapes) · (certainty \"prop:ID\") · (backing {:node \"prop:ID\"}) · (anchors {:path PATH}) · (export-rdf {:format :trig :contexts [\"C\"]}) · (publications)"
+            "exit code: eval exits 0 when the form ran, whatever its value says. (validate-shapes) with :conforms false and (operational-value ID) with :value :false exit 0: plugins, guards and doctor read that value. A command that exits 3 on a violation: `kimun check NAME --context C`, `kimun doctor`"
+            "to keep an answer in a file: `kimun eval '(summary)' > FILE`. eval refuses -o FILE (exit 6) and writes nothing"
             "not yet: trying a statement inside a context without writing it. --memory keeps the files and the database untouched, but what (assert-prop R A B) adds lands in the context kimun.session, not in a context of the project"]}
    {:group "sparql"
     :about "query in a standard language: read-only SPARQL over the RDF (TriG) projection of the project"
@@ -114,12 +128,14 @@
             "             sparql 'SELECT ?a ?r ?b WHERE { ?a ?r ?b } LIMIT 5'   a name an answer shows goes between <>: { ?a <context/relation> <Term> }"]
     :example "kimun sparql 'SELECT ?g ?a ?r ?b WHERE { GRAPH ?g { ?a ?r ?b } } LIMIT 5'"
     :notes ["each context is a named graph: `GRAPH ?g { … }` says which context an answer comes from and --context C asks one; with neither, the contexts are mixed"
-            "the RDF itself: `kimun eval '(export-rdf {:format :trig})'` · in eval: (sparql QUERY {:contexts #{\"C\"}})"]}
+            "the RDF itself: `kimun eval '(export-rdf {:format :trig})'` · in eval: (sparql QUERY {:contexts #{\"C\"}})"
+            ":looked says what the query ran on. :lost counts the parts of the project that have no RDF rule, so the query did not see them, and :lost-what says which by kind and reason, with the id of one; every one of them: `kimun eval '(:lost (export-rdf {:format :trig}))'`"]}
    {:group "check"
     :about "the facts about one term with their value under the rules (SHACL shapes) of a context"
-    :lines ["  check A [--context C]       facts about A with their operational value (SHACL, against the shapes of context C)"]
+    :lines ["  check A [--context C]       facts about A with their operational value (SHACL, against the shapes of context C): :true, :false, :unknown (no shape covers it) or :unavailable (no SHACL engine)"
+            "                              exit 3 (check/violated, as doctor) when a fact is :false, the same answer under :error :data; exit 0 otherwise"]
     :no-example "it needs a term of your project (`kimun declare terms` lists them): `kimun check NAME --context C`"
-    :notes ["every rule at once: `kimun eval '(validate-shapes)'` · `kimun doctor`"
+    :notes ["every rule at once: `kimun eval '(validate-shapes)'` (exits 0 with :conforms false: eval exits by whether the form ran, and plugins, guards and doctor read the value) · `kimun doctor` (exit 3)"
             "not yet: --context chooses the shapes, not the facts. A rule of context C is judged with the facts of every context together, so what another context says can break it; checking a rule against the facts of one context only, or at a past publication, does not exist"]}
    {:group "doctor"
     :about "one diagnosis of the project: declarations, anchors, rules (shapes), what git versions; exit 3 when it finds an error"
@@ -306,20 +322,20 @@
      "       kimun help <group>         the commands of one group, its options and an example that runs"
      "       kimun help forms [WORD]    the forms of eval, one per line; WORD keeps one category or the forms that mention it"
      "       kimun help all             every command of every group on one page"
-     "       options anywhere: --format json|edn|text (json unless asked; text is the one to read) · -o FILE · --help · --version"
+     "       options anywhere: --format json|edn|text (json unless asked; text is the one to read) · --help · --version · to keep an answer: > FILE (-o FILE is only for extract, render and graph export)"
      ""
      "by what you want to do (what is between `` runs as written; CAPITALS are yours to replace):"
      "  start in a project            `kimun help start`   there is no init: a project is its kimun/*.clj files"
-     "  what a file says              `kimun declare about --path README.md`   each statement read from the file, its context and the part of the file"
-     "                                `kimun declare anchors`   those parts with their lines · in eval: (anchors {:path \"README.md\"})"
+     "  what a file says              `kimun declare about --path README.md`   each statement read from the file and its context; under :backing the part of the file, its lines, its text and since which publication"
+     "                                `kimun declare anchors`   every anchored part and whether it still resolves · in eval: (backing {:path \"README.md\"}) · (anchors {:path \"README.md\"})"
      "  what is said about a name     `kimun declare about NAME`   names: `kimun declare terms` · by relation and context: `kimun eval '(q {:r \"REL\" :context \"C\"})'`"
      "  what it said before           `kimun publications`   a publication (ES: publicación) is what kimun saw each time the sources changed"
      "                                `kimun publications show PUB --context C`   what it said then · `kimun publications diff FROM TO`   what changed and the files that caused it"
      "  whether anything changed      `kimun stores changed --since HEAD`   the files that differ from that commit · `kimun history list`   what kimun itself wrote"
-     "  why a statement holds         `kimun declare about --proposition ID`   the statements that back it, each with its file and part (ID: the :id an answer shows)"
-     "                                `kimun eval '(certainty \"prop:ID\")'`   each support and whether it still resolves · since when: `kimun publications diff FROM TO --about NAME`"
-     "  check the rules               `kimun eval '(validate-shapes)'`   every rule (SHACL shape) against the facts of all contexts together"
-     "                                `kimun check NAME --context C`   one term under the rules of C · `kimun doctor`   the whole project"
+     "  why a statement holds         `kimun declare about --proposition ID`   in one answer, under :backing: each source that backs it with its file, part, lines, text and the publication since which it says so (ID: the :id an answer shows)"
+     "                                `kimun eval '(certainty \"prop:ID\")'`   how it stands; one no longer said answers :not-said, since when it was said and the publication where it stopped (:never-said: no publication said it)"
+     "  check the rules               `kimun eval '(validate-shapes)'`   every rule (SHACL shape) against the facts of all contexts together; exits 0 either way, the verdict is :conforms"
+     "                                `kimun check NAME --context C`   one term under the rules of C, same facts; exit 3 when a fact breaks one · `kimun doctor`   the whole project, exit 3 on an error"
      "  export to a standard format   `kimun eval '(export-rdf {:format :trig :contexts [\"C\"]})'`   RDF (TriG or Turtle) · what the export loses: `kimun eval '(export-rdf-check)'`"
      "  query in a standard language  `kimun sparql 'SELECT ?g ?a ?r ?b WHERE { GRAPH ?g { ?a ?r ?b } } LIMIT 5'`   SPARQL; GRAPH ?g or --context C keeps the contexts apart"
      "  test the formal languages     `kimun languages`   the battery of tests of RDF, SKOS, SPARQL, SHACL, OWL RL and five more: per language and level, passed, failed or untested, and what is missing"
@@ -402,6 +418,30 @@
   "The topic of `kimun help forms [WORD]`: the forms of eval. Only a process that holds the
    SDK can list them, so the client forwards it."
   "forms")
+
+(def group-names
+  "The names of the command groups the help knows, retired ones too."
+  (into #{} (comp (map :group) (remove #{"start"})) topics))
+
+(defn output-refusal
+  "`{:message :data}` of the usage error of a command line (positionals `args`, options
+   `opts`) that gives `-o FILE` to a command of kimun that writes no file (`output-takers`
+   are the ones that do), else nil: it printed its answer and left no file, without a
+   word. A group kimun does not know is a plugin of the project, which reads its own
+   options."
+  [args opts]
+  (let [[group sub] args
+        eval? (and (string? group) (str/starts-with? (str/triml group) "("))]
+    (when (and (contains? opts :output)
+               (not (:help opts))
+               (not= "help" group)
+               (or eval? (contains? group-names group))
+               (not (some #(= % (vec (take (count %) args))) output-takers)))
+      {:message (str "`" (if eval? "eval" (str/join " " (remove nil? [group (when (= "graph" group) sub)])))
+                     "` writes no file: -o FILE is only for `extract`, `render` and `graph export`. "
+                     "Nothing was written to " (:output opts) "; redirect the answer instead: kimun "
+                     (if eval? "'(…)'" (str group " …")) " > " (:output opts))
+       :data {:option :output :file (:output opts) :takers (vec (sort (map #(str/join " " %) output-takers)))}})))
 
 (defn help
   "What a command line asking for help is answered, given its positionals: the help of its

@@ -44,6 +44,7 @@
    :database/needs-whole 5         ; the database cannot write this publication over the last one
    :detector/closed 70             ; a closed handle was used again
    :doctor/failed 3                ; the command passes 3 itself
+   :check/violated 3               ; the command passes 3 itself: a fact breaks a shape
    :engine/unsupported 7
    :graph-store/not-storable 5     ; the database has no attribute for a form of the graph
    :graph/unknown-relation 1

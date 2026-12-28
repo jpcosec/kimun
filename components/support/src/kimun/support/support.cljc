@@ -186,6 +186,52 @@
          (cond-> {:ref n :state st :supports ss}
            (and (not= :firm st) (every? :pending off)) (assoc :pending true)))))))
 
+;; SINCE WHEN. The database of a project keeps what it said at each publication, and
+;; `history` below is `{proposition-id {:statement :said-now :said-since …}}` as
+;; `kimun.graph-store.interface/statement-history` answers it. A support is said since
+;; the publication that began the last run of publications saying the proposition that
+;; joins it to its node. Nothing here says whether a statement is so: one that is not
+;; said has no source saying it now.
+
+(defn- since
+  "The publication since which `history` says proposition `id` without interruption,
+   nil when its last publication does not say it."
+  [history id]
+  (let [h (get history id)]
+    (when (:said-now h) (:said-since h))))
+
+(defn dated-supports
+  "The support `rows` (each with the `:proposition` that joins it to its node) with
+   `:since`, the publication since which `history` says that proposition, where it does."
+  [rows history]
+  (mapv #(if-let [p (since history (:proposition %))] (assoc % :since p) %) rows))
+
+(defn dated-certainty
+  "The answer `c` of `certainty` for the statement `id` with what `history` says: its
+   `:statement` and `:said-since`, and `:since` in each support, `by-ref` being
+   `{anchor-ref proposition-id}` of the propositions that join them to it."
+  [c id by-ref history]
+  (let [own (get history id)]
+    (cond-> (update c :supports
+                    (fn [ss] (mapv #(if-let [p (since history (get by-ref (:ref %)))] (assoc % :since p) %) ss)))
+      own (assoc :statement (:statement own) :said-since (:said-since own)))))
+
+(defn unsaid
+  "What `certainty` answers for the statement `id` (reference `node-ref`) the project
+   does not say now, from `history` (nil: no database to ask): `{:ref :state :not-said
+   :statement :said-since :last-said :stopped-at :history}` when a publication said it,
+   `:stopped-at` the first one that no longer did (`:unpublished` when the last
+   publication still says it: the files changed after it); `{:ref :state :never-said}`
+   when none did; `{:ref :state :not-said :history :unavailable}` without database."
+  [node-ref id history]
+  (cond
+    (nil? history) {:ref node-ref :state :not-said :history :unavailable}
+    (get history id) (let [h (get history id)]
+                       (cond-> (merge (array-map :ref node-ref :state :not-said) (dissoc h :id :said-now :history))
+                         (:said-now h) (assoc :last-said (:publication (peek (:history h))) :stopped-at :unpublished)
+                         true (assoc :history (:history h))))
+    :else {:ref node-ref :state :never-said}))
+
 (defn anchor-relation?
   "True when proposition `p` has an `at:` endpoint."
   [p]

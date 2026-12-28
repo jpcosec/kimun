@@ -81,14 +81,26 @@
   "`kimun check A [--context C]`: for each fact whose subject is A, its operational
    value (SHACL: :true | :false | :unknown, or :unavailable without the semantic
    adapter) against the shapes of context C (default: the fact's own); and the
-   state of A's anchors (the existing `declare anchors`)."
+   state of A's anchors (the existing `declare anchors`). When a fact is `:false` (a
+   shape reports a violation on it) the answer is the failure `check/violated`, exit 3
+   as `doctor`, with the same data; a fact no shape covers or that could not be judged
+   does not fail it. The shapes are judged with the facts of every context together."
   [args opts {:keys [cwd] :as ctx}]
   (arity! "check" args 1 "one symbol A")
   (let [{:keys [terms failure]} (resolve-all (:sdk opts) cwd args)]
     (or failure
         (let [a (first terms)
-              facts (shacl/term-facts (:sdk opts) cwd a (select-keys opts [:context]))]
-          (env/ok "check" {:data {:term a :facts facts :anchors (ops-declare/anchors-about a ctx)}})))))
+              facts (shacl/term-facts (:sdk opts) cwd a (select-keys opts [:context]))
+              data {:term a :facts facts :anchors (ops-declare/anchors-about a ctx)}
+              broken (filter #(= :false (:value %)) facts)]
+          (if (seq broken)
+            (env/failure :check/violated
+                         (str (count broken) " of " (count facts) " facts about `" a "` break a rule"
+                              (when (:context opts) (str " of context " (:context opts)))
+                              " (" (str/join ", " (sort (distinct (mapcat :shapes broken)))) "), judged with the facts of every context together: "
+                              (str/join "; " (distinct (keep :message (mapcat :results broken)))))
+                         data 3)
+            (env/ok "check" {:data data}))))))
 
 (defn- advance!
   "`next A --advance [EVENT]`: takes the transition of A's state. With no EVENT the state

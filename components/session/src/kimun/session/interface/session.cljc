@@ -29,6 +29,8 @@
 
 (defn box-db "Delegates to `kimun.session.session/box-db`; see the component interface." [& args] (apply impl/box-db args))
 
+(defn box-store "Delegates to `kimun.session.session/box-store`; see the component interface." [& args] (apply impl/box-store args))
+
 (defn query-fn "Delegates to `kimun.session.session/query-fn`; see the component interface." [& args] (apply impl/query-fn args))
 
 (defn publish! "Delegates to `kimun.session.session/publish!`; see the component interface." [& args] (apply impl/publish! args))

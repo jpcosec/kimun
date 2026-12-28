@@ -10,7 +10,7 @@
     :signature "(propagation-plan edited-path) | (propagation-plan edited-path before-rows)"
     :category "support"
     :read-only true
-    :doc "Compute anchor degradations, Sostén downstream consequences, and non-destructive `:correction-proposal` entries after editing `edited-path`."
+    :doc "What an edit ALREADY MADE to `edited-path` left behind, read from the file as it is on disk now: the anchors in that file that no longer resolve or changed (anchor degradations), where that goes (Sostén downstream consequences) and non-destructive `:correction-proposal` entries. It does not try an edit and is not a what-if: with the file as it is at the commit kimun compares with (stores seen, else HEAD) the plan is empty. To ask what would stop being backed if a source stopped saying something there is no form yet; (backing {:node ref}) lists the supports a node has now, each one independent of the others."
     :example "(propagation-plan \"docs/spec.md\")"}
    {:name "diagram-amend-form"
     :signature "(diagram-amend-form prop action args)"

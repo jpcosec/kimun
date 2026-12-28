@@ -82,7 +82,8 @@
    options raise the babashka.cli ex-info (`:type :org.babashka/cli`); a
    value-taking option without a value raises `:cli/usage`. Options may come
    after positional arguments, also after `--opt value POSITIONAL` (see
-   `parse-all`); a token that starts with `:` is a value, never an option. `:actor` is only there when given (who writes is
+   `parse-all`); a token that starts with `:` is a value, never an option. `-o FILE` on a
+   command that writes no file raises `:cli/usage` (`surface/output-refusal`). `:actor` is only there when given (who writes is
    decided by whoever writes, `kimun.git.author/resolve-author`), `:format` defaults to
    \"json\"."
   ([argv] (parse argv {} {}))
@@ -106,5 +107,7 @@
                                        :else v)])
                             opts))]
      (doseq [k (value-options full)] (require-string! opts k))
+     (when-let [{:keys [message data]} (surface/output-refusal (mapv restore (vec args)) opts)]
+       (err/raise :cli/usage message data))
      {:args (mapv restore (vec args))
       :opts (merge {:format "json"} opts)})))

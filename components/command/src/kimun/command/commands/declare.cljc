@@ -6,6 +6,7 @@
             [kimun.command.args :as args]
             [kimun.envelope.interface :as env]
             [kimun.project-session.interface :as project-session]
+            [kimun.support.interface.support :as support]
             [kimun.declaration-files.interface.declaration-files :as ops]))
 
 (def spec
@@ -74,9 +75,36 @@
   (answer "declare terms" (ops/terms files opts ctx)))
 
 (defn about-of
-  "`declare about`: see `kimun.declaration-files.core/about`."
-  [argv opts ctx]
-  (let [{:keys [data] :as said} (ops/about argv opts ctx)]
+  "`declare about`: see `kimun.declaration-files.core/about`. Of the whole project,
+   `--proposition ID` also answers `:certainty`, the SDK `(certainty \"prop:ID\")` (how it
+   stands and since which publication it is said, or where it stopped), and `:backing`,
+   `(backing {:node \"prop:ID\"})`: each support with its file, part, lines, text and the
+   publication since which it is said; `--path PATH` answers `:backing` with the ones in
+   that file. The forms run in a read-only session in memory and the publications are
+   read from the database the project already has (`project-session/statement-history`):
+   this command writes nothing, so without a database there is no `:since`."
+  [argv opts {:keys [cwd] :as ctx}]
+  (let [{:keys [data] :as said} (ops/about argv opts ctx)
+        whole? (empty? (:files data))
+        id (:proposition data)
+        said (cond
+               (and whole? id)
+               (let [node (str "prop:" id)
+                     [c ss] (project-session/eval-ro (:sdk opts) cwd (list 'certainty node) (list 'backing {:node node}))
+                     h (project-session/statement-history cwd (cons id (map :proposition ss)))
+                     c (cond
+                         (nil? h) c
+                         (= :not-said (:state c)) (support/unsaid (:ref c) id h)
+                         c (support/dated-certainty c id (into {} (map (juxt :ref :proposition)) ss) h))]
+                 (update said :data #(cond-> (assoc % :backing (support/dated-supports ss (or h {})))
+                                       c (assoc :certainty c))))
+
+               (and whole? (:path data))
+               (let [[ss] (project-session/eval-ro (:sdk opts) cwd (list 'backing {:path (:path data)}))
+                     h (project-session/statement-history cwd (map :proposition ss))]
+                 (update said :data assoc :backing (support/dated-supports ss (or h {}))))
+
+               :else said)]
     (when (and (:path data) (empty? (:results data)))
       (env/notice! (str "nothing in the declarations of " (:root data) " names or reaches " (:path data))))
     (answer "declare about" said)))

@@ -83,13 +83,13 @@
     :signature "(operational-value prop-id) | (operational-value prop-id {:context c})"
     :category "query"
     :read-only true
-    :doc "G's operational value of a fact (D-G, 2026-12-15): a SHACL-derived index, never asserted. :true when a shape of the context covers (R A B) (targets A, has sh:property with sh:path R) and pySHACL reports no sh:Violation on it; :false with any violation; :unknown when no shape covers it. Answers {:value :results :shapes :context}."
+    :doc "G's operational value of a fact (D-G, 2026-12-15): a SHACL-derived index, never asserted. :true when a shape of the context covers (R A B) (targets A, has sh:property with sh:path R) and pySHACL reports no sh:Violation on it; :false with any violation; :unknown when no shape covers it. Answers {:value :results :shapes :context}. :context chooses the shapes, not the facts: they are judged with the facts of every context together, so :context \"qa\" in the answer names whose shapes judged, not a judgement inside qa. `kimun eval` exits 0 with :value :false: the verdict is the value; `kimun check NAME --context C` exits 3 on it."
     :example "(operational-value \"prop:0d19…\")"}
    {:name "validate-shapes"
     :signature "(validate-shapes) | (validate-shapes shape-name)"
     :category "semantic"
     :read-only true
-    :doc "Validate the live session's def-type and direct sh:NodeShape constraints against resolved anchors and targets using pySHACL via the semantic adapter, returning {:engine :conforms :results [{:type \"sh:ValidationResult\" :focus :path :value :severity :source-shape :constraint :message}]}."
+    :doc "Validate the live session's def-type and direct sh:NodeShape constraints against resolved anchors and targets using pySHACL via the semantic adapter, returning {:engine :conforms :results [{:type \"sh:ValidationResult\" :focus :path :value :severity :source-shape :constraint :message}]}. Every shape is judged with the facts of all contexts together. `kimun eval` exits 0 with :conforms false: eval exits by whether the form ran and the verdict is the value, which plugins, guards and doctor read; a command that exits 3 on a violation: `kimun check NAME --context C` (one term) or `kimun doctor` (the project)."
     :example "(validate-shapes)"}])
 
 (defn- fns

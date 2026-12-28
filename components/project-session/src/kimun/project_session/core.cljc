@@ -539,6 +539,25 @@
           {:warning w})
         (throw e)))))
 
+(defn statement-history
+  "Since when the project at `cwd` says each proposition of `ids`, read from the
+   database it already has (`kimun.graph-store.interface/statement-history`): `{id
+   history}`. Nothing is written: no database is made and nothing is published, so the
+   last publication is the last time a session kept in the database read the project.
+   Nil when the project has no database yet, and when it cannot be read now (another
+   process holds it, or it does not read back), which a notice says."
+  [cwd ids]
+  (let [root (project-root cwd)
+        config {:dir (database-dir root) :branch (branch root)}]
+    (when (graph-store/stored? config)
+      (try
+        (let [store (graph-store/open-store config)]
+          (try (graph-store/statement-history store (set ids))
+               (finally (graph-store/release-store! store))))
+        (catch Exception e
+          (envelope/notice! (str "since which publication each statement is said was not read: " (ex-message e)))
+          nil)))))
+
 (defn- open-stored-session!
   "Opens a session over the open store `store`, comparing the current
    git-blob watermark against the stored watermark to short-circuit on `:noop`,

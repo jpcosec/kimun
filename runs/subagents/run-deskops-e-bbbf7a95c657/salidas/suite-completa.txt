@@ -1,0 +1,17 @@
+# scripts/test_jvm.sh sin filtro (PARTS=3), código final
+TOTAL {:namespaces 83, :test 475, :pass 5660, :fail 0, :error 0}
+TOTAL {:namespaces 83, :test 409, :pass 4863, :fail 0, :error 0}
+TOTAL {:namespaces 83, :test 461, :pass 3449, :fail 0, :error 0}
+real	11m20.321s
+suite rc=0
+
+# bb lint
+code ok: 399 files, 32 packages
+versions ok: every manifest matches versions.edn
+
+# clojure -M:poly check
+OK
+
+# bb test
+{:test 64, :pass 552, :fail 0, :error 0, :namespaces 9}
+bb test rc=0

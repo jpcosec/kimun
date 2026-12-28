@@ -29,6 +29,21 @@
    answer by itself."
   impl/forms-topic)
 
+(def output-takers
+  "The commands that write their result to the FILE of `-o`, as the first positionals of
+   their command line; every other command refuses the option."
+  impl/output-takers)
+
+(def group-names
+  "The names of the command groups the help knows."
+  impl/group-names)
+
+(defn output-refusal
+  "`{:message :data}` of the usage error of a command line that gives `-o FILE` to a
+   command of kimun that writes no file, else nil."
+  [args opts]
+  (impl/output-refusal args opts))
+
 (defn format-of
   "The `--format` a raw `argv` asks for, for a command line that could not be parsed."
   [argv]

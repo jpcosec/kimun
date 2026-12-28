@@ -10,6 +10,12 @@
 
 (defn consequences "Delegates to `kimun.support.support/consequences`; see the component interface." [& args] (apply impl/consequences args))
 
+(defn dated-certainty "Delegates to `kimun.support.support/dated-certainty`; see the component interface." [& args] (apply impl/dated-certainty args))
+
+(defn dated-supports "Delegates to `kimun.support.support/dated-supports`; see the component interface." [& args] (apply impl/dated-supports args))
+
+(defn unsaid "Delegates to `kimun.support.support/unsaid`; see the component interface." [& args] (apply impl/unsaid args))
+
 (defn latest-replaces "Delegates to `kimun.support.support/latest-replaces`; see the component interface." [& args] (apply impl/latest-replaces args))
 
 (defn reanchor-form "Delegates to `kimun.support.support/reanchor-form`; see the component interface." [& args] (apply impl/reanchor-form args))

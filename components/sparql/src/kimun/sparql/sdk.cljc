@@ -69,7 +69,7 @@
     :signature "(sparql query) | (sparql query {:contexts #{...} :limit 1000})"
     :category "semantic"
     :read-only true
-    :doc "Run a read-only SPARQL query (SELECT, ASK, CONSTRUCT, DESCRIBE) via pyoxigraph over the deterministic TriG projection of the live session. Returns {:form :vars/:rows/:boolean/:triples :looked {:projected-at :contexts :triples :engine :lost}} (+ :truncated true when SELECT rows exceed :limit, default 1000). A name an answer shows is asked between angle brackets (<ctx/relation>, <Term>); one the graph does not have fails with look-alikes. Rejects updates with sparql/read-only and syntax errors with sparql/query-error."
+    :doc "Run a read-only SPARQL query (SELECT, ASK, CONSTRUCT, DESCRIBE) via pyoxigraph over the deterministic TriG projection of the live session. Returns {:form :vars/:rows/:boolean/:triples :looked {:projected-at :contexts :triples :engine :lost :lost-what}} (+ :truncated true when SELECT rows exceed :limit, default 1000). :lost counts the parts of the session that have no RDF rule, so the query did not see them, and :lost-what says which: [{:what :reason :count :example}] by kind and reason, :example the id of one; every one of them: (:lost (export-rdf {:format :trig})). A name an answer shows is asked between angle brackets (<ctx/relation>, <Term>); one the graph does not have fails with look-alikes. Rejects updates with sparql/read-only and syntax errors with sparql/query-error."
     :example "(sparql \"SELECT ?a ?b WHERE { ?a ?r ?b } LIMIT 5\")"}])
 
 (defn- fns

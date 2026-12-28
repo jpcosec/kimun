@@ -1,0 +1,302 @@
+$ kimun eval (summary) -o /tmp/kimun-e-bbbf-NhBtwN/out1.edn --format text
+✗ cli/usage: `eval` writes no file: -o FILE is only for `extract`, `render` and `graph export`. Nothing was written to /tmp/kimun-e-bbbf-NhBtwN/out1.edn; redirect the answer instead: kimun eval … > /tmp/kimun-e-bbbf-NhBtwN/out1.edn
+  file: /tmp/kimun-e-bbbf-NhBtwN/out1.edn
+  option: output
+  takers: ["extract" "graph export" "render"]
+rc=6
+
+ls: cannot access '/tmp/kimun-e-bbbf-NhBtwN/out1.edn': No such file or directory
+$ kimun declare about --path README.md -o /tmp/kimun-e-bbbf-NhBtwN/out2.json --format text
+✗ cli/usage: `declare` writes no file: -o FILE is only for `extract`, `render` and `graph export`. Nothing was written to /tmp/kimun-e-bbbf-NhBtwN/out2.json; redirect the answer instead: kimun declare … > /tmp/kimun-e-bbbf-NhBtwN/out2.json
+  file: /tmp/kimun-e-bbbf-NhBtwN/out2.json
+  option: output
+  takers: ["extract" "graph export" "render"]
+rc=6
+
+ls: cannot access '/tmp/kimun-e-bbbf-NhBtwN/out2.json': No such file or directory
+$ kimun eval (validate-shapes) --format text
+backend: database
+root: /tmp/kimun-e-bbbf-NhBtwN/ej/proyecto
+summary: {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}
+value: {:engine "pyshacl 0.40.2", :conforms false, :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]}
+rc=0
+
+$ kimun check api-de-pagos --context qa --format text
+✗ check/violated: 2 of 3 facts about `api-de-pagos` break a rule of context qa (qa/ModoUnico), judged with the facts of every context together: More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>
+  anchors: []
+  facts: [{:id "0f96c9843ab8d36475191a6f1a70e272b0fd3cf1f7676b1af6b60ec8816d5bca", :r "vocab.rdf/type", :b {:term "despliegue/Servicio"}, :value :unknown, :shapes [], :results []} {:id "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd", :r "despliegue/modo-de-autenticacion", :b {:term "OAuth"}, :value :false, :shapes ["qa/ModoUnico"], :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]} {:id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :r "despliegue/modo-de-autenticacion", :b {:term "SAML"}, :value :false, :shapes ["qa/ModoUnico"], :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}]}]
+  term: api-de-pagos
+rc=3
+
+$ kimun eval (operational-value "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce" {:context "qa"}) --format edn
+{:ok true, :command "eval", :store nil, :revision nil, :data {:root "/tmp/kimun-e-bbbf-NhBtwN/ej/proyecto", :backend :database, :value {:value :false, :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}], :shapes ["qa/ModoUnico"], :context "qa"}, :summary {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}}, :warnings []}
+rc=0
+
+$ kimun sparql SELECT ?g ?a ?r ?b WHERE { GRAPH ?g { ?a ?r ?b } } LIMIT 1 --format text
+form: select
+looked: {:projected-at "2026-12-28T10:56:37.209115743Z", :contexts ["despliegue" "kimun.hierarchy" "produccion" "qa" "vocab.dc" "vocab.dcterms" "vocab.foaf" "vocab.owl" "vocab.rdf" "vocab.rdfs" "vocab.sh" "vocab.skos"], :triples 34868, :engine "pyoxigraph 0.5.13", :lost 33, :lost-what [{:what :command, :reason "commands have no RDF rule in this cut", :count 16, :example "declare/about"} {:what :plugin, :reason "plugins have no RDF rule in this cut", :count 15, :example "code"} {:what :also-at, :reason "1 repeated position(s) with their own :how/:by; only the first :how/:by/:at is projected", :count 2, :example "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}]}
+rows: [{:a {:bnode "b04a93f29f9e89899789d621de41b933"}, :b "vocab.rdf/nil", :g {:kind :context, :name "vocab.skos"}, :r "vocab.rdf/rest"}]
+vars: ["g" "a" "r" "b"]
+rc=0
+
+$ kimun eval (certainty "prop:0000000000000000000000000000000000000000000000000000000000000000") --format edn
+{:ok true, :command "eval", :store nil, :revision nil, :data {:root "/tmp/kimun-e-bbbf-NhBtwN/ej/proyecto", :backend :database, :value {:ref "prop:0000000000000000000000000000000000000000000000000000000000000000", :state :never-said}, :summary {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}}, :warnings []}
+rc=0
+
+$ kimun eval (certainty "prop:b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add") --format edn
+{:ok true, :command "eval", :store nil, :revision nil, :data {:root "/tmp/kimun-e-bbbf-NhBtwN/ej/proyecto", :backend :database, :value {:ref "prop:b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add", :state :not-said, :statement "(despliegue/modo-de-autenticacion api-de-pagos OAuth)", :context "qa", :said-since {:n 1, :at "2026-12-28T10:21:32.630Z", :batch "f7fd54e9-bca5-49e7-9fec-67550df9971a", :commit "e399e110db15dd0d3712de188c4e81d611edf7fd"}, :last-said {:n 2, :at "2026-12-28T10:21:44.403Z", :batch "890a3412-f8ef-4330-af14-d5c1e9eec3ab", :commit "1223a8489812fcc9e2a8ec51809832b366b48add"}, :stopped-at {:n 3, :at "2026-12-28T10:21:56.717Z", :batch "5edd8500-251c-460f-94e1-a94d06053928", :commit "450986cca69795e3a1d2efea24f24b431ca1da5a"}, :history [{:publication {:n 1, :at "2026-12-28T10:21:32.630Z", :batch "f7fd54e9-bca5-49e7-9fec-67550df9971a", :commit "e399e110db15dd0d3712de188c4e81d611edf7fd"}, :said true, :sources ["README.md" "config/qa.yaml"]} {:publication {:n 2, :at "2026-12-28T10:21:44.403Z", :batch "890a3412-f8ef-4330-af14-d5c1e9eec3ab", :commit "1223a8489812fcc9e2a8ec51809832b366b48add"}, :said true, :sources ["README.md"]} {:publication {:n 3, :at "2026-12-28T10:21:56.717Z", :batch "5edd8500-251c-460f-94e1-a94d06053928", :commit "450986cca69795e3a1d2efea24f24b431ca1da5a"}, :said false}]}, :summary {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}}, :warnings []}
+rc=0
+
+$ kimun eval (certainty "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce") --format edn
+{:ok true, :command "eval", :store nil, :revision nil, :data {:root "/tmp/kimun-e-bbbf-NhBtwN/ej/proyecto", :backend :database, :value {:ref "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :state :firm, :supports [{:ref "at:README.md#[[\"API de pagos\" \"QA\"] {:type :paragraph, :n 1}]", :status :resolved, :since {:n 3, :at "2026-12-28T10:21:56.717Z", :batch "5edd8500-251c-460f-94e1-a94d06053928", :commit "450986cca69795e3a1d2efea24f24b431ca1da5a"}} {:ref "at:config/qa.yaml", :status :resolved, :since {:n 2, :at "2026-12-28T10:21:44.403Z", :batch "890a3412-f8ef-4330-af14-d5c1e9eec3ab", :commit "1223a8489812fcc9e2a8ec51809832b366b48add"}}], :statement "(despliegue/modo-de-autenticacion api-de-pagos SAML)", :said-since {:n 2, :at "2026-12-28T10:21:44.403Z", :batch "890a3412-f8ef-4330-af14-d5c1e9eec3ab", :commit "1223a8489812fcc9e2a8ec51809832b366b48add"}}, :summary {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}}, :warnings []}
+rc=0
+
+$ kimun declare about --proposition 9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce --format json
+{
+  "ok" : true,
+  "command" : "declare about",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "proposition" : "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce",
+    "target-proposition" : {
+      "r" : "despliegue/modo-de-autenticacion",
+      "also-at" : [ {
+        "file" : "kimun/qa.clj",
+        "line" : 25,
+        "how" : "observed",
+        "by" : "reading kimun/qa.clj:20"
+      } ],
+      "sources" : [ {
+        "path" : "README.md"
+      }, {
+        "path" : "config/qa.yaml"
+      } ],
+      "source" : {
+        "path" : "README.md"
+      },
+      "id" : "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce",
+      "at" : {
+        "file" : "kimun/qa.clj",
+        "line" : 18
+      },
+      "b" : {
+        "term" : "SAML"
+      },
+      "context" : "qa",
+      "by" : "reading kimun/qa.clj:10",
+      "how" : "observed",
+      "a" : {
+        "term" : "api-de-pagos"
+      }
+    },
+    "proposition-record" : {
+      "r" : "despliegue/modo-de-autenticacion",
+      "also-at" : [ {
+        "file" : "kimun/qa.clj",
+        "line" : 25,
+        "how" : "observed",
+        "by" : "reading kimun/qa.clj:20"
+      } ],
+      "sources" : [ {
+        "path" : "README.md"
+      }, {
+        "path" : "config/qa.yaml"
+      } ],
+      "source" : {
+        "path" : "README.md"
+      },
+      "id" : "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce",
+      "at" : {
+        "file" : "kimun/qa.clj",
+        "line" : 18
+      },
+      "b" : {
+        "term" : "SAML"
+      },
+      "context" : "qa",
+      "by" : "reading kimun/qa.clj:10",
+      "how" : "observed",
+      "a" : {
+        "term" : "api-de-pagos"
+      }
+    },
+    "summary" : {
+      "results" : 2
+    },
+    "levels" : 1,
+    "supports" : [ {
+      "since" : {
+        "n" : 3,
+        "at" : "2026-12-28T10:21:56.717Z",
+        "batch" : "5edd8500-251c-460f-94e1-a94d06053928",
+        "commit" : "450986cca69795e3a1d2efea24f24b431ca1da5a"
+      },
+      "proposition" : "980be18c9aace24008041d0dc743c637b31a200f876b4b426dae71ef478959a4",
+      "ref" : "at:README.md#[[\"API de pagos\" \"QA\"] {:type :paragraph, :n 1}]",
+      "part" : [ [ "API de pagos", "QA" ], {
+        "type" : "paragraph",
+        "n" : 1
+      } ],
+      "file" : "README.md",
+      "lines" : [ 7, 7 ],
+      "declared-at" : {
+        "file" : "kimun/qa.clj",
+        "line" : 17
+      },
+      "status" : "resolved",
+      "of" : "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce",
+      "text" : "La API usa SAML como modo de autenticación."
+    }, {
+      "since" : {
+        "n" : 2,
+        "at" : "2026-12-28T10:21:44.403Z",
+        "batch" : "890a3412-f8ef-4330-af14-d5c1e9eec3ab",
+        "commit" : "1223a8489812fcc9e2a8ec51809832b366b48add"
+      },
+      "proposition" : "1dbe028b8cf899ad1e0810f40a9bdbc3c9389950354f88571d5824937871e94b",
+      "ref" : "at:config/qa.yaml",
+      "part" : [ ],
+      "file" : "config/qa.yaml",
+      "lines" : [ 1, 2 ],
+      "declared-at" : {
+        "file" : "kimun/qa.clj",
+        "line" : 24
+      },
+      "status" : "resolved",
+      "of" : "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce",
+      "text" : "auth:\n  mode: saml"
+    } ],
+    "root" : "/tmp/kimun-e-bbbf-NhBtwN/ej/proyecto",
+    "files" : [ ],
+    "certainty" : {
+      "ref" : "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce",
+      "state" : "firm",
+      "supports" : [ {
+        "ref" : "at:README.md#[[\"API de pagos\" \"QA\"] {:type :paragraph, :n 1}]",
+        "status" : "resolved",
+        "since" : {
+          "n" : 3,
+          "at" : "2026-12-28T10:21:56.717Z",
+          "batch" : "5edd8500-251c-460f-94e1-a94d06053928",
+          "commit" : "450986cca69795e3a1d2efea24f24b431ca1da5a"
+        }
+      }, {
+        "ref" : "at:config/qa.yaml",
+        "status" : "resolved",
+        "since" : {
+          "n" : 2,
+          "at" : "2026-12-28T10:21:44.403Z",
+          "batch" : "890a3412-f8ef-4330-af14-d5c1e9eec3ab",
+          "commit" : "1223a8489812fcc9e2a8ec51809832b366b48add"
+        }
+      } ],
+      "statement" : "(despliegue/modo-de-autenticacion api-de-pagos SAML)",
+      "said-since" : {
+        "n" : 2,
+        "at" : "2026-12-28T10:21:44.403Z",
+        "batch" : "890a3412-f8ef-4330-af14-d5c1e9eec3ab",
+        "commit" : "1223a8489812fcc9e2a8ec51809832b366b48add"
+      }
+    },
+    "results" : [ {
+      "via" : "proposition",
+      "proposition" : {
+        "r" : "despliegue/dice",
+        "sources" : [ {
+          "path" : "README.md"
+        } ],
+        "source" : {
+          "path" : "README.md"
+        },
+        "id" : "980be18c9aace24008041d0dc743c637b31a200f876b4b426dae71ef478959a4",
+        "at" : {
+          "file" : "kimun/qa.clj",
+          "line" : 17
+        },
+        "b" : {
+          "proposition" : "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"
+        },
+        "context" : "qa",
+        "by" : "reading kimun/qa.clj:10",
+        "how" : "observed",
+        "a" : {
+          "anchor" : {
+            "path" : "README.md",
+            "locator" : [ [ "API de pagos", "QA" ], {
+              "type" : "paragraph",
+              "n" : 1
+            } ]
+          }
+        }
+      },
+      "side" : "b",
+      "about" : "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce",
+      "other" : {
+        "anchor" : {
+          "path" : "README.md",
+          "locator" : [ [ "API de pagos", "QA" ], {
+            "type" : "paragraph",
+            "n" : 1
+          } ]
+        }
+      }
+    }, {
+      "via" : "proposition",
+      "proposition" : {
+        "r" : "despliegue/dice",
+        "sources" : [ {
+          "path" : "config/qa.yaml"
+        } ],
+        "source" : {
+          "path" : "config/qa.yaml"
+        },
+        "id" : "1dbe028b8cf899ad1e0810f40a9bdbc3c9389950354f88571d5824937871e94b",
+        "at" : {
+          "file" : "kimun/qa.clj",
+          "line" : 24
+        },
+        "b" : {
+          "proposition" : "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"
+        },
+        "context" : "qa",
+        "by" : "reading kimun/qa.clj:20",
+        "how" : "observed",
+        "a" : {
+          "anchor" : {
+            "path" : "config/qa.yaml",
+            "locator" : [ ]
+          }
+        }
+      },
+      "side" : "b",
+      "about" : "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce",
+      "other" : {
+        "anchor" : {
+          "path" : "config/qa.yaml",
+          "locator" : [ ]
+        }
+      }
+    } ]
+  },
+  "warnings" : [ ]
+}
+rc=0
+
+$ kimun declare about --path README.md --format edn
+{:ok true, :command "declare about", :store nil, :revision nil, :data {:path "README.md", :results [{:via :anchor, :proposition {:r "despliegue/dice", :sources [{:path "README.md"}], :source {:path "README.md"}, :id "75d1707f75e4e4cfde161e856145368c32b582d3de53432b8d46f55150503fb7", :at {:file "kimun/produccion.clj", :line 16}, :b {:proposition "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd"}, :context "produccion", :by "reading kimun/produccion.clj:9", :how :observed, :a {:anchor {:path "README.md", :locator [["API de pagos" "Producción"] {:type :paragraph, :n 1}]}}}, :side :a, :locator [["API de pagos" "Producción"] {:type :paragraph, :n 1}], :other {:proposition "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd"}} {:via :anchor, :proposition {:r "despliegue/dice", :sources [{:path "README.md"}], :source {:path "README.md"}, :id "980be18c9aace24008041d0dc743c637b31a200f876b4b426dae71ef478959a4", :at {:file "kimun/qa.clj", :line 17}, :b {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}, :context "qa", :by "reading kimun/qa.clj:10", :how :observed, :a {:anchor {:path "README.md", :locator [["API de pagos" "QA"] {:type :paragraph, :n 1}]}}}, :side :a, :locator [["API de pagos" "QA"] {:type :paragraph, :n 1}], :other {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}} {:via :source, :proposition {:r "despliegue/modo-de-autenticacion", :also-at [{:file "kimun/produccion.clj", :line 24, :how :observed, :by "reading kimun/produccion.clj:19"}], :sources [{:path "README.md"} {:path "config/produccion.yaml"}], :source {:path "README.md"}, :id "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd", :at {:file "kimun/produccion.clj", :line 17}, :b {:term "OAuth"}, :context "produccion", :by "reading kimun/produccion.clj:9", :how :observed, :a {:term "api-de-pagos"}}} {:via :source, :proposition {:r "despliegue/modo-de-autenticacion", :also-at [{:file "kimun/qa.clj", :line 25, :how :observed, :by "reading kimun/qa.clj:20"}], :sources [{:path "README.md"} {:path "config/qa.yaml"}], :source {:path "README.md"}, :id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :at {:file "kimun/qa.clj", :line 18}, :b {:term "SAML"}, :context "qa", :by "reading kimun/qa.clj:10", :how :observed, :a {:term "api-de-pagos"}}}], :root "/tmp/kimun-e-bbbf-NhBtwN/ej/proyecto", :files [], :summary {:results 4}, :supports [{:since {:n 1, :at "2026-12-28T10:21:32.630Z", :batch "f7fd54e9-bca5-49e7-9fec-67550df9971a", :commit "e399e110db15dd0d3712de188c4e81d611edf7fd"}, :proposition "75d1707f75e4e4cfde161e856145368c32b582d3de53432b8d46f55150503fb7", :ref "at:README.md#[[\"API de pagos\" \"Producción\"] {:type :paragraph, :n 1}]", :part [["API de pagos" "Producción"] {:type :paragraph, :n 1}], :file "README.md", :lines [11 11], :declared-at {:file "kimun/produccion.clj", :line 16}, :status :resolved, :of "prop:b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd", :text "La API usa OAuth como modo de autenticación."} {:since {:n 3, :at "2026-12-28T10:21:56.717Z", :batch "5edd8500-251c-460f-94e1-a94d06053928", :commit "450986cca69795e3a1d2efea24f24b431ca1da5a"}, :proposition "980be18c9aace24008041d0dc743c637b31a200f876b4b426dae71ef478959a4", :ref "at:README.md#[[\"API de pagos\" \"QA\"] {:type :paragraph, :n 1}]", :part [["API de pagos" "QA"] {:type :paragraph, :n 1}], :file "README.md", :lines [7 7], :declared-at {:file "kimun/qa.clj", :line 17}, :status :resolved, :of "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :text "La API usa SAML como modo de autenticación."}]}, :warnings []}
+rc=0
+
+$ kimun help forms propagation-plan
+usage: kimun eval '(FORM …)' — or kimun '(FORM …)'; add --format text to read the answer
+       kimun help forms WORD   one category, or the forms that mention WORD, each with its whole description and an example
+       (w) writes or changes the session; the others only read · as data: kimun eval '(sdk-catalog)' · (sdk-catalog "WORD")
+
+1 form for `propagation-plan`:
+
+support
+  (propagation-plan edited-path) | (propagation-plan edited-path before-rows)
+      What an edit ALREADY MADE to `edited-path` left behind, read from the file as it is on disk now: the anchors in that file that no longer resolve or changed (anchor degradations), where that goes (Sostén downstream consequences) and non-destructive `:correction-proposal` entries. It does not try an edit and is not a what-if: with the file as it is at the commit kimun compares with (stores seen, else HEAD) the plan is empty. To ask what would stop being backed if a source stopped saying something there is no form yet; (supports {:node ref}) lists the supports a node has now, each one independent of the others.
+      e.g. (propagation-plan "docs/spec.md")
+rc=0
+

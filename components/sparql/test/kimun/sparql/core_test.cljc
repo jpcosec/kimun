@@ -42,7 +42,10 @@
           (is (= ["demo.a" "demo.b"] (get-in res [:looked :contexts])))
           (is (pos? (get-in res [:looked :triples])))
           (is (re-find #"^pyoxigraph " (get-in res [:looked :engine])))
-          (is (integer? (get-in res [:looked :lost])))))
+          (is (integer? (get-in res [:looked :lost])))
+          (testing "and what was lost, by kind and reason"
+            (is (= (get-in res [:looked :lost]) (reduce + 0 (map :count (get-in res [:looked :lost-what])))))
+            (is (every? #(= #{:what :reason :count :example} (set (keys %))) (get-in res [:looked :lost-what]))))))
 
       (testing "ASK returns boolean"
         (is (true? (:boolean (sparql/query db "PREFIX a: <https://example.org/a#> ASK { a:Alice a:knows a:Bob }"))))

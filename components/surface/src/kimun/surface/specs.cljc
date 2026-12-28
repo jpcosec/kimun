@@ -60,7 +60,7 @@
    :once        {:desc "Make single observation explicit (stores sense; no daemon)" :coerce :boolean}
    :only        {:ref "SEVERITY" :desc "Filter findings to expected, repairable, or error"}
    :out         {:ref "FILE" :desc "File under the project root to write (`view export`)"}
-   :output      {:alias :o :ref "FILE" :desc "Write the result to FILE (`-` = envelope only)"}
+   :output      {:alias :o :ref "FILE" :desc "extract, render, graph export: write the result to FILE (`-` = envelope only); any other command refuses it"}
    :overwrite   {:desc "Overwrite existing generated files (pkg new / pkg init)" :coerce :boolean}
    :path        {:ref "PATH" :desc "declare about: project file path relative to working directory"}
    :placement   {:ref "P" :desc "Where a projection field is read from: frontmatter, title or section (models add-field)"}

@@ -184,7 +184,7 @@
   :signature "(operational-value prop-id) | (operational-value prop-id {:context c})"
   :category "query"
   :read-only true
-  :doc "G's operational value of a fact (D-G, 2026-12-15): a SHACL-derived index, never asserted. :true when a shape of the context covers (R A B) (targets A, has sh:property with sh:path R) and pySHACL reports no sh:Violation on it; :false with any violation; :unknown when no shape covers it. Answers {:value :results :shapes :context}."
+  :doc "G's operational value of a fact (D-G, 2026-12-15): a SHACL-derived index, never asserted. :true when a shape of the context covers (R A B) (targets A, has sh:property with sh:path R) and pySHACL reports no sh:Violation on it; :false with any violation; :unknown when no shape covers it. Answers {:value :results :shapes :context}. :context chooses the shapes, not the facts: they are judged with the facts of every context together, so :context \"qa\" in the answer names whose shapes judged, not a judgement inside qa. `kimun eval` exits 0 with :value :false: the verdict is the value; `kimun check NAME --context C` exits 3 on it."
   :example "(operational-value \"prop:0d19…\")"}
  {:name "resolve-symbol"
   :signature "(resolve-symbol \"Task\")"
@@ -384,7 +384,7 @@
   :signature "(sparql query) | (sparql query {:contexts #{...} :limit 1000})"
   :category "semantic"
   :read-only true
-  :doc "Run a read-only SPARQL query (SELECT, ASK, CONSTRUCT, DESCRIBE) via pyoxigraph over the deterministic TriG projection of the live session. Returns {:form :vars/:rows/:boolean/:triples :looked {:projected-at :contexts :triples :engine :lost}} (+ :truncated true when SELECT rows exceed :limit, default 1000). A name an answer shows is asked between angle brackets (<ctx/relation>, <Term>); one the graph does not have fails with look-alikes. Rejects updates with sparql/read-only and syntax errors with sparql/query-error."
+  :doc "Run a read-only SPARQL query (SELECT, ASK, CONSTRUCT, DESCRIBE) via pyoxigraph over the deterministic TriG projection of the live session. Returns {:form :vars/:rows/:boolean/:triples :looked {:projected-at :contexts :triples :engine :lost :lost-what}} (+ :truncated true when SELECT rows exceed :limit, default 1000). :lost counts the parts of the session that have no RDF rule, so the query did not see them, and :lost-what says which: [{:what :reason :count :example}] by kind and reason, :example the id of one; every one of them: (:lost (export-rdf {:format :trig})). A name an answer shows is asked between angle brackets (<ctx/relation>, <Term>); one the graph does not have fails with look-alikes. Rejects updates with sparql/read-only and syntax errors with sparql/query-error."
   :example "(sparql \"SELECT ?a ?b WHERE { ?a ?r ?b } LIMIT 5\")"}
  {:name "vocab-overlaps"
   :signature "(vocab-overlaps) | (vocab-overlaps {:prefixes [...]})"
@@ -414,14 +414,20 @@
   :signature "(validate-shapes) | (validate-shapes shape-name)"
   :category "semantic"
   :read-only true
-  :doc "Validate the live session's def-type and direct sh:NodeShape constraints against resolved anchors and targets using pySHACL via the semantic adapter, returning {:engine :conforms :results [{:type \"sh:ValidationResult\" :focus :path :value :severity :source-shape :constraint :message}]}."
+  :doc "Validate the live session's def-type and direct sh:NodeShape constraints against resolved anchors and targets using pySHACL via the semantic adapter, returning {:engine :conforms :results [{:type \"sh:ValidationResult\" :focus :path :value :severity :source-shape :constraint :message}]}. Every shape is judged with the facts of all contexts together. `kimun eval` exits 0 with :conforms false: eval exits by whether the form ran and the verdict is the value, which plugins, guards and doctor read; a command that exits 3 on a violation: `kimun check NAME --context C` (one term) or `kimun doctor` (the project)."
   :example "(validate-shapes)"}
  {:name "certainty"
   :signature "(certainty) | (certainty ref)"
   :category "support"
   :read-only true
-  :doc "How firmly each node stands on its anchors, calculated now and never stored (principle 7). The supports of a node are the at: anchors joined to it by a proposition in either direction, each :missing when it is not found now, else :changed or :resolved against the stored fingerprint: the commit of stores seen (.kimun/seen.edn), else HEAD (no comparison outside a git repository). A re-anchored support found now but different from that commit is :pending (mark it seen with stores seen, or commit). Without arguments {ref -> :firm|:moved|:loose} for every node with supports (:firm all resolved, :moved some resolved and some not, :loose none resolved); a node without supports is absent. With ref {:ref :state :supports [{:ref :status :pending?}]} plus :pending true when it is not firm only because of pending supports, or nil when it has no supports."
+  :doc "How firmly each node stands on its anchors, calculated now and never stored (principle 7). The supports of a node are the at: anchors joined to it by a proposition in either direction, each :missing when it is not found now, else :changed or :resolved against the stored fingerprint: the commit of stores seen (.kimun/seen.edn), else HEAD (no comparison outside a git repository). A re-anchored support found now but different from that commit is :pending (mark it seen with stores seen, or commit). Without arguments {ref -> :firm|:moved|:loose} for every node with supports (:firm all resolved, :moved some resolved and some not, :loose none resolved); a node without supports is absent. With ref {:ref :state :supports [{:ref :status :pending?}]} plus :pending true when it is not firm only because of pending supports, or nil when it has no supports. A statement (prop:ID) also has :statement, :said-since and, in each support, :since: the publication since which the project says it without interruption, {:n :at :commit :batch}. They need the database of the project: a session in memory (--memory) has none of them. A prop:ID the project does not say now is never nil: {:ref :state :not-said :statement :said-since :last-said :stopped-at :history} when a publication said it, :stopped-at the first publication that no longer did and :history one entry per publication where it began, stopped or changed the files it is read from ({:publication :said :sources}); {:ref :state :never-said} when no publication of the database said it (they start when the database was made); {:ref :state :not-said :history :unavailable} in memory. Not said means that no source says it now, not that it is false. The file, part, lines and text of each support: (backing {:node ref})."
   :example "(certainty \"Decision\")"}
+ {:name "backing"
+  :signature "(backing) | (backing {:node ref}) | (backing {:path p})"
+  :category "support"
+  :read-only true
+  :doc "What backs each node, down to the source: one row per at: anchor joined to a node by a standing proposition, [{:of :file :part :lines :text :status :since :ref :proposition :declared-at}]. :of is the node backed (a term, or prop:ID for a statement), :file and :part the file and the part of it ([] is the whole file), :lines its first and last line counted from 1 and :text what those lines say now (both absent when the part is not found now; a :text longer than 2000 characters is cut and says :text-cut true), :status as in certainty (:resolved, :changed, :missing), :since the publication since which the project says it without interruption ({:n :at :commit :batch}: the first time kimun read it so, and the commit git was at; absent in a session without database, --memory), :proposition the id of the statement that joins them and :declared-at where a declaration says it. :node keeps the supports of one node, :path those in one file. Why a statement holds in one answer: (backing {:node \"prop:ID\"})."
+  :example "(backing {:path \"README.md\"})"}
  {:name "consequences"
   :signature "(consequences) | (consequences ref)"
   :category "support"
@@ -534,7 +540,7 @@
   :signature "(propagation-plan edited-path) | (propagation-plan edited-path before-rows)"
   :category "support"
   :read-only true
-  :doc "Compute anchor degradations, Sostén downstream consequences, and non-destructive `:correction-proposal` entries after editing `edited-path`."
+  :doc "What an edit ALREADY MADE to `edited-path` left behind, read from the file as it is on disk now: the anchors in that file that no longer resolve or changed (anchor degradations), where that goes (Sostén downstream consequences) and non-destructive `:correction-proposal` entries. It does not try an edit and is not a what-if: with the file as it is at the commit kimun compares with (stores seen, else HEAD) the plan is empty. To ask what would stop being backed if a source stopped saying something there is no form yet; (backing {:node ref}) lists the supports a node has now, each one independent of the others."
   :example "(propagation-plan \"docs/spec.md\")"}
  {:name "reversibility"
   :signature "(reversibility preview-entry)"

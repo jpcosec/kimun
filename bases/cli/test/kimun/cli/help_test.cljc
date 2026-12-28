@@ -81,10 +81,10 @@
 
 (defn- ran?
   "True when `envelope` is the answer of a command that ran: ok, or the diagnosis of
-   `doctor`, which fails when the project has a finding (this one has: the rule of QA is
-   judged with the facts of every context)."
+   `doctor` or of `check`, which fail when the project has a finding (this one has: the
+   rule of QA is judged with the facts of every context)."
   [envelope]
-  (or (:ok envelope) (= "doctor/failed" (get-in envelope [:error :type]))))
+  (or (:ok envelope) (contains? #{"doctor/failed" "check/violated"} (get-in envelope [:error :type]))))
 
 (deftest every-command-of-the-first-screen-runs
   (let [id (fact-id)
@@ -226,3 +226,153 @@
         (is (= "text" fmt) (pr-str argv))
         (is (= 6 (envelope/exit-code envelope)) (pr-str argv))
         (is (str/starts-with? (out/emit envelope fmt) "✗ ") (pr-str argv))))))
+
+;; What kimun says of itself, and of what backs a statement, is so
+;; (runs/agente-nuevo/2026-12-28-tercera-corrida.md, «falso o engañoso»).
+
+(deftest why-a-statement-holds-is-one-answer-down-to-the-source
+  ;; question 10 of the test of the new agent: file, part, lines, text and revision of each
+  (let [id (fact-id)
+        data (:data (run "declare" "about" "--proposition" id))
+        by-file (into {} (map (juxt :file identity)) (:backing data))
+        readme (by-file "README.md")
+        config (by-file "config/qa.yaml")]
+    (is (= 2 (count (:backing data))))
+    (testing "the part of the README: its lines counted from 1, its text and the publication that first said it"
+      (is (= [["API de pagos" "QA"] {:type :paragraph :n 1}] (:part readme)))
+      (is (= [7 7] (:lines readme)))
+      (is (= "La API usa SAML como modo de autenticación." (str/trim (:text readme))))
+      (is (= (nth (str/split-lines (slurp (str (fs/path *p* "README.md")))) 6) (str/trim-newline (:text readme))))
+      (is (= :resolved (:status readme)))
+      (is (= 3 (get-in readme [:since :n])))
+      (is (= (git! *p* "log" "--format=%H" "-1" "--" "README.md") (get-in readme [:since :commit]))))
+    (testing "the whole file of the configuration, said since the second publication"
+      (is (= [] (:part config)))
+      (is (= [1 (count (str/split-lines (slurp (str (fs/path *p* "config/qa.yaml")))))] (:lines config)))
+      (is (str/includes? (:text config) "mode: saml"))
+      (is (= 2 (get-in config [:since :n])))
+      (is (= (git! *p* "log" "--format=%H" "-1" "--" "config/qa.yaml") (get-in config [:since :commit]))))
+    (testing "each one names the statement it backs and the one that joins them"
+      (is (= #{(str "prop:" id)} (set (map :of (:backing data)))))
+      (is (= (set (map (comp :id :proposition) (:results data))) (set (map :proposition (:backing data))))))
+    (testing "and how the statement itself stands, since when"
+      (is (= :firm (get-in data [:certainty :state])))
+      (is (= "(despliegue/modo-de-autenticacion api-de-pagos SAML)" (get-in data [:certainty :statement])))
+      (is (= 2 (get-in data [:certainty :said-since :n])))
+      (is (= [3 2] (map (comp :n :since) (get-in data [:certainty :supports])))))
+    (testing "the same from eval, and by file"
+      (let [value #(get-in (run "eval" %) [:data :value])]
+        (is (= (:backing data) (value (str "(backing {:node \"prop:" id "\"})"))))
+        (is (= (:certainty data) (value (str "(certainty \"prop:" id "\")"))))
+        (is (= #{"QA" "Producción"}
+               (set (map #(second (first (:part %))) (value "(backing {:path \"README.md\"})"))))
+            "QA and Producción, one part of the README each")))
+    (testing "what a file says comes with its lines and its text"
+      (let [ss (get-in (run "declare" "about" "--path" "README.md") [:data :backing])]
+        (is (= [[7 7] [11 11]] (sort (map :lines ss))))
+        (is (every? #(str/includes? (:text %) "modo de autenticación") ss))
+        (is (= #{1 3} (set (map (comp :n :since) ss))))))
+    (testing "in memory there is no publication to say since when"
+      (let [c (get-in (run "eval" "--memory" (str "(certainty \"prop:" id "\")")) [:data :value])]
+        (is (= :firm (:state c)))
+        (is (not-any? :since (:supports c)))
+        (is (not (contains? c :said-since)))))))
+
+(deftest a-statement-no-longer-said-is-not-one-never-said
+  ;; question 12: OAuth in QA, said by two files, then by one, then by none
+  (let [oauth (:id (first (filter #(= "(despliegue/modo-de-autenticacion api-de-pagos OAuth)" (:statement %))
+                                  (get-in (run "publications" "show" "2" "--context" "qa") [:data :statements]))))
+        value #(get-in (run "eval" %) [:data :value])
+        c (value (str "(certainty \"prop:" oauth "\")"))]
+    (is (string? oauth))
+    (testing "it stopped at the third publication; before, the README and the configuration, then only the README"
+      (is (= :not-said (:state c)))
+      (is (= "(despliegue/modo-de-autenticacion api-de-pagos OAuth)" (:statement c)))
+      (is (= [1 2 3] (map (comp :n c) [:said-since :last-said :stopped-at])))
+      (is (= [[1 true ["README.md" "config/qa.yaml"]] [2 true ["README.md"]] [3 false nil]]
+             (map (juxt (comp :n :publication) :said :sources) (:history c))))
+      (is (= (git! *p* "rev-parse" "HEAD") (get-in c [:stopped-at :commit]))))
+    (testing "nothing in the answer says whether it is so"
+      (is (not (re-find #"(?i)false|untrue|wrong" (pr-str (dissoc c :history)))))
+      (is (not (contains? c :supports))))
+    (testing "one no publication said answers that, not nil"
+      (is (= {:ref (str "prop:" (apply str (repeat 64 "0"))) :state :never-said}
+             (value (str "(certainty \"prop:" (apply str (repeat 64 "0")) "\")")))))
+    (testing "in memory kimun cannot tell them apart, and says so"
+      (is (= {:state :not-said :history :unavailable}
+             (select-keys (get-in (run "eval" "--memory" (str "(certainty \"prop:" oauth "\")")) [:data :value])
+                          [:state :history]))))
+    (testing "a term without supports is still nil"
+      (is (nil? (value "(certainty \"OAuth\")"))))
+    (testing "`declare about --proposition` of it has no results and says since when"
+      (let [data (:data (run "declare" "about" "--proposition" oauth))]
+        (is (= [] (:results data)))
+        (is (= [] (:backing data)))
+        (is (= c (:certainty data)))))))
+
+(deftest a-check-that-reports-a-violation-exits-with-3
+  (testing "`check`: the answer is the same, as the data of the failure"
+    (let [e (run "check" "api-de-pagos" "--context" "qa")]
+      (is (false? (:ok e)))
+      (is (= "check/violated" (get-in e [:error :type])))
+      (is (= 3 (envelope/exit-code e)))
+      (is (= (envelope/exit-code (run "doctor")) (envelope/exit-code e)) "as doctor")
+      (is (= #{:false :unknown} (set (map (comp keyword name :value) (get-in e [:error :data :facts])))))
+      (is (str/includes? (get-in e [:error :message]) "qa/ModoUnico"))
+      (is (str/includes? (get-in e [:error :message]) "judged with the facts of every context together"))))
+  (testing "a term no rule covers exits with 0"
+    (is (= 0 (envelope/exit-code (run "check" "SAML" "--context" "qa")))))
+  (testing "eval exits with 0, and its help says why and which command does not"
+    (let [e (run "eval" "(validate-shapes)")]
+      (is (false? (get-in e [:data :value :conforms])))
+      (is (= 0 (envelope/exit-code e))))
+    (doseq [text [(surface/help ["eval"]) (surface/help ["check"])
+                  (get-in (run "help" "forms" "validate-shapes") [:data :usage])
+                  (get-in (run "help" "forms" "operational-value") [:data :usage])]]
+      (is (re-find #"exits? 0" text))
+      (is (re-find #"`kimun check NAME --context C`|exit 3 \(check/violated" text)))
+    (is (str/includes? surface/usage "exit 3 when a fact breaks one"))
+    (is (str/includes? (surface/help ["check"]) "not yet: --context chooses the shapes, not the facts")
+        "and it still says whose facts it judges")))
+
+(deftest -o-writes-a-file-or-says-it-does-not
+  (let [out (str (fs/path *p* "fuera.edn"))]
+    (doseq [argv [["eval" "(summary)" "-o" out] ["(summary)" "-o" out] ["declare" "about" "--path" "README.md" "--output" out]
+                  ["sparql" "ASK { ?a ?b ?c }" "-o" out] ["publications" "-o" out "--format" "text"]]]
+      (let [e (apply run argv)]
+        (is (= "cli/usage" (get-in e [:error :type])) (pr-str argv))
+        (is (= 6 (envelope/exit-code e)) (pr-str argv))
+        (is (str/includes? (get-in e [:error :message]) "writes no file") (pr-str argv))
+        (is (str/includes? (get-in e [:error :message]) (str "> " out)) "it says how to keep the answer")
+        (is (not (fs/exists? out)) (pr-str argv))))
+    (testing "the one that writes still does, inside the project"
+      (let [e (run "graph" "export" "-o" "fuera.json")]
+        (is (true? (:ok e)) (pr-str (:error e)))
+        (is (fs/exists? (fs/path *p* "fuera.json")))
+        (fs/delete (fs/path *p* "fuera.json"))))
+    (testing "asking for help with it is still help"
+      (is (true? (:ok (run "eval" "-o" out "--help")))))
+    (testing "the first screen no longer offers it anywhere"
+      (is (not (re-find #"options anywhere:[^\n]*· -o FILE ·" surface/usage)))
+      (is (str/includes? surface/usage "-o FILE is only for extract, render and graph export")))))
+
+(deftest sparql-says-what-the-query-did-not-see
+  (let [looked (get-in (run "sparql" "ASK { ?a ?b ?c }") [:data :looked])
+        lost (get-in (run "eval" "(:lost (export-rdf {:format :trig}))") [:data :value])]
+    (is (pos? (:lost looked)))
+    (is (= (:lost looked) (reduce + (map :count (:lost-what looked)))))
+    (is (every? #(and (:what %) (string? (:reason %)) (:example %)) (:lost-what looked)))
+    (testing "and the form its help names lists each one"
+      (is (str/includes? (surface/help ["sparql"]) "(:lost (export-rdf {:format :trig}))"))
+      (is (= (:lost looked) (count lost)))
+      (is (= (set (map (comp name :what) (:lost-what looked))) (set (map (comp name :what) lost)))))))
+
+(deftest propagation-plan-says-it-looks-at-edits-already-made
+  (let [text (get-in (run "help" "forms" "propagation-plan") [:data :usage])
+        listed (first (filter #(str/starts-with? % "  (propagation-plan") (str/split-lines (get-in (run "help" "forms") [:data :usage]))))]
+    (is (str/includes? listed "ALREADY MADE"))
+    (is (str/includes? text "is not a what-if"))
+    (testing "and so it is: with nothing edited the plan is empty"
+      (let [plan (get-in (run "eval" "(propagation-plan \"README.md\")") [:data :value])]
+        (is (map? plan))
+        (is (every? empty? (filter coll? (vals plan))))))))

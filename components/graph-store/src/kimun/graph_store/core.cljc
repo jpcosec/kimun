@@ -234,6 +234,13 @@
         (swap! stores assoc k (assoc (new-store config) :key k :refs 0)))
       (get (swap! stores update-in [k :refs] inc) k))))
 
+(defn stored?
+  "True when the database `open-store` would open for the same `config` is on disk
+   already; nothing is opened or made."
+  [{:keys [dir project branch] :or {project "kimun" branch "main"}}]
+  (and (not= :mem dir)
+       (database/exists? {:storage-dir (str (fs/absolutize (str dir))) :project project :branch branch})))
+
 (defonce ^:private lingering? (atom false))
 
 (defn- close-store!
@@ -365,3 +372,43 @@
            (publications/changes (db-of was) (db-of now)
                                  (database/touched (connection store) lo hi)
                                  opts))))
+
+(defn- written-at
+  "The indexes in `pubs` (the publications of `conn`, oldest first) of the ones that
+   wrote something of a proposition of `ids`, sorted. Looked for by halves: a run of
+   publications the history says wrote nothing of them is not looked into."
+  [conn pubs ids]
+  (let [wrote? (fn [lo hi]
+                 (some ids (database/touched conn
+                                             (when (pos? lo) (:t (nth pubs (dec lo))))
+                                             (:t (nth pubs hi)))))
+        look (fn look [lo hi]
+               (cond
+                 (not (wrote? lo hi)) []
+                 (= lo hi) [lo]
+                 :else (let [mid (quot (+ lo hi) 2)]
+                         (into (look lo mid) (look (inc mid) hi)))))]
+    (if (seq pubs) (look 0 (dec (count pubs))) [])))
+
+(defn statement-history
+  "Since when the project says each proposition of `ids`: `{id history}`
+   (`publications/history`) for the ones some publication of `store` said, the others
+   absent. What the database held is read only at the publications that wrote something
+   of them (`written-at`, over `database/touched`): at the others it said what the one
+   before said."
+  [store ids]
+  (settle! store)
+  (let [conn (connection store)
+        pubs (database/publications conn)
+        ids (set ids)
+        wrote (if (seq ids) (written-at conn pubs ids) [])]
+    (if (empty? wrote)
+      {}
+      (let [said (into {} (for [i wrote]
+                            [i (publications/said-of (db-of (value-at store (nth pubs i))) ids)]))
+            at-each (vec (rest (reductions (fn [before i] (get said i before)) {} (range (count pubs)))))
+            told (mapv publications/told pubs)]
+        (into {} (for [id ids
+                       :let [h (publications/history told (mapv #(get % id) at-each))]
+                       :when h]
+                   [id h]))))))

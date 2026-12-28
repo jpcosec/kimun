@@ -1,0 +1,26 @@
+  67042 ms  kimun.cli.bundle-repl-test
+  65167 ms  kimun.cli.repl-plugins-test
+  38285 ms  kimun.service.close-test
+  21146 ms  kimun.cli.publications-test
+  15597 ms  kimun.cli.commands.grep-test
+   5875 ms  kimun.cli.main-test
+TOTAL {:namespaces 28, :test 147, :pass 1896, :fail 0, :error 0}
+ 181991 ms  kimun.cli.resident-test
+  85990 ms  kimun.cli.help-test
+  60465 ms  kimun.command.commands.evaluate-test
+  47446 ms  kimun.cli.service-flow-test
+  16069 ms  kimun.cli.models-test
+   8518 ms  kimun.shacl.core-test
+TOTAL {:namespaces 28, :test 146, :pass 1473, :fail 0, :error 0}
+ 241215 ms  kimun.cli.release-test
+  92121 ms  kimun.cli.code-mode-mcp-test
+  56851 ms  kimun.cli.fields-test
+  19720 ms  kimun.cli.sdk.core-test
+  14615 ms  kimun.cli.pkg-test
+  13381 ms  kimun.command.commands.code2-test
+TOTAL {:namespaces 27, :test 148, :pass 2278, :fail 0, :error 0}
+
+real	8m19.976s
+user	38m58.604s
+sys	1m54.782s
+validacion rc=0

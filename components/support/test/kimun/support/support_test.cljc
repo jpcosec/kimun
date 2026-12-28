@@ -125,3 +125,60 @@
       (is (= {:firm 1 :moved 0 :loose 0 :none 2} (support/zone {"a" :firm} ["a" "b" "c"])))
       (finally
         (fs/delete-tree dir)))))
+
+(deftest since-when-a-support-and-a-statement-are-said
+  (let [pub (fn [n] {:n n :commit (str "c" n)})
+        history {"s" {:id "s" :statement "(dice A B)" :said-now true :said-since (pub 2)
+                      :history [{:publication (pub 2) :said true :sources ["a.md"]}]}
+                 "j1" {:id "j1" :said-now true :said-since (pub 3)}
+                 "gone" {:id "gone" :statement "(dice A C)" :context "qa" :said-now false :said-since (pub 1)
+                         :last-said (pub 2) :stopped-at (pub 3)
+                         :history [{:publication (pub 1) :said true :sources ["a.md"]} {:publication (pub 3) :said false}]}
+                 "j2" {:id "j2" :said-now false :said-since (pub 1) :stopped-at (pub 2)}}]
+    (testing "a support is dated by the proposition that joins it, when the last publication says it"
+      (is (= [{:proposition "j1" :since (pub 3)} {:proposition "j2"} {:proposition "nuevo"}]
+             (support/dated-supports [{:proposition "j1"} {:proposition "j2"} {:proposition "nuevo"}] history)))
+      (is (= [{:proposition "j1"}] (support/dated-supports [{:proposition "j1"}] {}))))
+    (testing "a statement that stands: its own since, and the one of each support"
+      (is (= {:ref "prop:s" :state :firm :statement "(dice A B)" :said-since (pub 2)
+              :supports [{:ref "at:a.md" :status :resolved :since (pub 3)} {:ref "at:b.md" :status :resolved}]}
+             (support/dated-certainty {:ref "prop:s" :state :firm
+                                       :supports [{:ref "at:a.md" :status :resolved} {:ref "at:b.md" :status :resolved}]}
+                                      "s" {"at:a.md" "j1" "at:b.md" "j2"} history))))
+    (testing "one not said now: where it stopped, never said, or no database to ask"
+      (is (= {:ref "prop:gone" :state :not-said :statement "(dice A C)" :context "qa" :said-since (pub 1)
+              :last-said (pub 2) :stopped-at (pub 3) :history (:history (history "gone"))}
+             (support/unsaid "prop:gone" "gone" history)))
+      (is (= {:ref "prop:x" :state :never-said} (support/unsaid "prop:x" "x" history)))
+      (is (= {:ref "prop:x" :state :not-said :history :unavailable} (support/unsaid "prop:x" "x" nil))))
+    (testing "the files changed after the last publication, which still says it"
+      (is (= {:state :not-said :said-since (pub 2) :last-said (pub 2) :stopped-at :unpublished}
+             (select-keys (support/unsaid "prop:s" "s" history) [:state :said-since :last-said :stopped-at]))))))
+
+(deftest supports-are-told-down-to-the-source
+  (let [dir (project)]
+    (try
+      (testing "each with its file, its part, its lines from 1 and what they say; in memory, no publication"
+        (is (= [{:of "Decision" :file "doc.md" :part [["Doc"] {:type :paragraph :n 1}] :lines [3 3] :text "Uno."
+                 :status :resolved :ref p1}
+                {:of "Decision" :file "doc.md" :part [["Doc"] {:type :paragraph :n 3}] :lines [7 7] :text "Tres."
+                 :status :resolved :ref p3}]
+               (mapv #(dissoc % :proposition :declared-at) (value dir "(backing {:node \"Decision\"})"))))
+        (is (= (value dir "(backing)") (value dir "(backing {:path \"doc.md\"})")))
+        (is (= [] (value dir "(backing {:path \"otro.md\"})")))
+        (is (= [] (value dir "(backing {:node \"Tarea\"})")))
+        (is (every? #(and (string? (:proposition %)) (= "kimun/m.clj" (get-in % [:declared-at :file])))
+                    (value dir "(backing)"))))
+      (testing "a part edited is told as it is now; one not found has no lines and no text"
+        (spit (str (fs/path dir "doc.md")) "# Doc\n\nUno.\n\nDos.\n")
+        (is (= [[:resolved [3 3] "Uno."] [:missing nil nil]]
+               (mapv (juxt :status :lines :text) (value dir "(backing {:node \"Decision\"})")))))
+      (testing "the whole file is all its lines, and a long text is cut and says so"
+        (spit (str (fs/path dir "largo.md")) (str (apply str (repeat 300 "palabras ")) "\nfin\n"))
+        (spit (str (fs/path dir "kimun" "m.clj")) (str model "(apoya (at \"largo.md\") Informe)\n"))
+        (let [[row] (value dir "(backing {:node \"Informe\"})")]
+          (is (= [[] [1 2] 2000 true] [(:part row) (:lines row) (count (:text row)) (:text-cut row)]))))
+      (testing "a statement no source says, asked in memory, is not nil"
+        (is (= {:ref "prop:abc" :state :not-said :history :unavailable} (value dir "(certainty \"prop:abc\")"))))
+      (finally
+        (fs/delete-tree dir)))))

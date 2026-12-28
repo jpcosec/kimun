@@ -1,0 +1,95 @@
+$ kimun publications show 2 --context qa --format text
+contexts: {"despliegue" 2, "kimun.hierarchy" 21, "produccion" 3, "qa" 9, "vocab.dc" 107, "vocab.dcterms" 673, "vocab.foaf" 556, "vocab.owl" 449, "vocab.rdf" 127, "vocab.rdfs" 87, "vocab.sh" 1116, "vocab.skos" 248}
+count: 9
+filter: {:context "qa"}
+publication: {:n 2, :at "2026-12-28T10:21:44.403Z", :batch "890a3412-f8ef-4330-af14-d5c1e9eec3ab", :commit "1223a8489812fcc9e2a8ec51809832b366b48add"}
+root: /tmp/kimun-e-bbbf-NhBtwN/ej/proyecto
+statements: [{:statement "(vocab.rdf/type qa/ModoUnico vocab.sh/NodeShape)", :context "qa", :sources [], :declared-at ["kimun/qa.clj:28"], :id "0616b12dc4b709a027c6ec8bac5b4c69b067c4d6580e022a09d41ad505ccdb01"} {:statement "(vocab.sh/targetClass qa/ModoUnico despliegue/Servicio)", :context "qa", :sources [], :declared-at ["kimun/qa.clj:28"], :id "225877a54427e2ece3a15cd7ee045e3d639828535158d14e2fdf3bdf461c8329"} {:statement "(vocab.sh/property qa/ModoUnico _aa8f3612e4faf016ead1)", :context "qa", :sources [], :declared-at ["kimun/qa.clj:28"], :id "0a4d0ec40a16c189e1ef0294427409d0ac1dfe438080cc7dc6a7b573f8bd184e"} {:statement "(vocab.sh/path _aa8f3612e4faf016ead1 despliegue/modo-de-autenticacion)", :context "qa", :sources [], :declared-at ["kimun/qa.clj:28"], :id "0956e54aec921f1fb3a46b6ef1b662dd2a5fcded6952f783350567d960c21fa9"} {:statement "(vocab.sh/maxCount _aa8f3612e4faf016ead1 1)", :context "qa", :sources [], :declared-at ["kimun/qa.clj:28"], :id "bbd4f546dc17113544df4c7398c372a9ed0c74fc7d30b0a6811d8e6eeb160bb1"} {:statement "(despliegue/modo-de-autenticacion api-de-pagos OAuth)", :context "qa", :sources ["README.md"], :declared-at ["kimun/qa.clj:18" "kimun/qa.clj:25"], :id "b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add"} {:statement "(despliegue/dice (at \"README.md\" [\"API de pagos\" \"QA\"] {:type :paragraph, :n 1}) (despliegue/modo-de-autenticacion api-de-pagos OAuth))", :context "qa", :sources ["README.md"], :declared-at ["kimun/qa.clj:17"], :id "93ab00b6b1cc219a3fae5f9a5e13137c99a85a590095aa763dcbb270cb16f269"} {:statement "(despliegue/modo-de-autenticacion api-de-pagos SAML)", :context "qa", :sources ["config/qa.yaml"], :declared-at ["kimun/qa.clj:25"], :id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"} {:statement "(despliegue/dice (at \"config/qa.yaml\") (despliegue/modo-de-autenticacion api-de-pagos SAML))", :context "qa", :sources ["config/qa.yaml"], :declared-at ["kimun/qa.clj:24"], :id "1dbe028b8cf899ad1e0810f40a9bdbc3c9389950354f88571d5824937871e94b"}]
+rc=0
+
+$ kimun eval (certainty "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce") --format edn
+{:ok true, :command "eval", :store nil, :revision nil, :data {:root "/tmp/kimun-e-bbbf-NhBtwN/ej/proyecto", :backend :database, :value {:ref "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :state :firm, :supports [{:ref "at:README.md#[[\"API de pagos\" \"QA\"] {:type :paragraph, :n 1}]", :status :resolved} {:ref "at:config/qa.yaml", :status :resolved}]}, :summary {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}}, :warnings []}
+rc=0
+
+$ kimun declare about --proposition 9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce --format edn
+{:ok true, :command "declare about", :store nil, :revision nil, :data {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :levels 1, :proposition-record {:r "despliegue/modo-de-autenticacion", :also-at [{:file "kimun/qa.clj", :line 25, :how :observed, :by "reading kimun/qa.clj:20"}], :sources [{:path "README.md"} {:path "config/qa.yaml"}], :source {:path "README.md"}, :id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :at {:file "kimun/qa.clj", :line 18}, :b {:term "SAML"}, :context "qa", :by "reading kimun/qa.clj:10", :how :observed, :a {:term "api-de-pagos"}}, :target-proposition {:r "despliegue/modo-de-autenticacion", :also-at [{:file "kimun/qa.clj", :line 25, :how :observed, :by "reading kimun/qa.clj:20"}], :sources [{:path "README.md"} {:path "config/qa.yaml"}], :source {:path "README.md"}, :id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :at {:file "kimun/qa.clj", :line 18}, :b {:term "SAML"}, :context "qa", :by "reading kimun/qa.clj:10", :how :observed, :a {:term "api-de-pagos"}}, :results [{:via :proposition, :proposition {:r "despliegue/dice", :sources [{:path "README.md"}], :source {:path "README.md"}, :id "980be18c9aace24008041d0dc743c637b31a200f876b4b426dae71ef478959a4", :at {:file "kimun/qa.clj", :line 17}, :b {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}, :context "qa", :by "reading kimun/qa.clj:10", :how :observed, :a {:anchor {:path "README.md", :locator [["API de pagos" "QA"] {:type :paragraph, :n 1}]}}}, :side :b, :about "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :other {:anchor {:path "README.md", :locator [["API de pagos" "QA"] {:type :paragraph, :n 1}]}}} {:via :proposition, :proposition {:r "despliegue/dice", :sources [{:path "config/qa.yaml"}], :source {:path "config/qa.yaml"}, :id "1dbe028b8cf899ad1e0810f40a9bdbc3c9389950354f88571d5824937871e94b", :at {:file "kimun/qa.clj", :line 24}, :b {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}, :context "qa", :by "reading kimun/qa.clj:20", :how :observed, :a {:anchor {:path "config/qa.yaml", :locator []}}}, :side :b, :about "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :other {:anchor {:path "config/qa.yaml", :locator []}}}], :root "/tmp/kimun-e-bbbf-NhBtwN/ej/proyecto", :files [], :summary {:results 2}}, :warnings []}
+rc=0
+
+$ kimun eval (operational-value "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce" {:context "qa"}) --format edn
+{:ok true, :command "eval", :store nil, :revision nil, :data {:root "/tmp/kimun-e-bbbf-NhBtwN/ej/proyecto", :backend :database, :value {:value :false, :results [{:type "sh:ValidationResult", :focus "api-de-pagos", :path "despliegue/modo-de-autenticacion", :value nil, :severity "sh:Violation", :source-shape "qa/ModoUnico", :constraint "sh:MaxCountConstraintComponent", :message "More than 1 values on <urn:kimun:term:api-de-pagos>-><urn:kimun:term:despliegue%2Fmodo-de-autenticacion>"}], :shapes ["qa/ModoUnico"], :context "qa"}, :summary {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}}, :warnings []}
+rc=0
+
+$ kimun eval (certainty "prop:0000000000000000000000000000000000000000000000000000000000000000") --format edn
+{:ok true, :command "eval", :store nil, :revision nil, :data {:root "/tmp/kimun-e-bbbf-NhBtwN/ej/proyecto", :backend :database, :value nil, :summary {:relations 332, :propositions 3397, :types 0, :type-bindings 0, :plugins 15, :commands 16}}, :warnings []}
+rc=0
+
+$ kimun help forms propagation
+usage: kimun eval '(FORM …)' — or kimun '(FORM …)'; add --format text to read the answer
+       kimun help forms WORD   one category, or the forms that mention WORD, each with its whole description and an example
+       (w) writes or changes the session; the others only read · as data: kimun eval '(sdk-catalog)' · (sdk-catalog "WORD")
+
+2 forms for `propagation`:
+
+search
+  (corpus-rank query) | (corpus-rank query {:limit n :path-prefix p :graph-boost x})
+      Rank project documents by Okapi BM25 combined with neighbor score propagation along Kernel DB graph edges.
+      e.g. (corpus-rank "database publication" {:limit 10})
+
+support
+  (propagation-plan edited-path) | (propagation-plan edited-path before-rows)
+      Compute anchor degradations, Sostén downstream consequences, and non-destructive `:correction-proposal` entries after editing `edited-path`.
+      e.g. (propagation-plan "docs/spec.md")
+rc=0
+
+$ kimun help forms certainty
+usage: kimun eval '(FORM …)' — or kimun '(FORM …)'; add --format text to read the answer
+       kimun help forms WORD   one category, or the forms that mention WORD, each with its whole description and an example
+       (w) writes or changes the session; the others only read · as data: kimun eval '(sdk-catalog)' · (sdk-catalog "WORD")
+
+5 forms for `certainty`:
+
+support
+  (certainty) | (certainty ref)
+      How firmly each node stands on its anchors, calculated now and never stored (principle 7). The supports of a node are the at: anchors joined to it by a proposition in either direction, each :missing when it is not found now, else :changed or :resolved against the stored fingerprint: the commit of stores seen (.kimun/seen.edn), else HEAD (no comparison outside a git repository). A re-anchored support found now but different from that commit is :pending (mark it seen with stores seen, or commit). Without arguments {ref -> :firm|:moved|:loose} for every node with supports (:firm all resolved, :moved some resolved and some not, :loose none resolved); a node without supports is absent. With ref {:ref :state :supports [{:ref :status :pending?}]} plus :pending true when it is not firm only because of pending supports, or nil when it has no supports.
+      e.g. (certainty "Decision")
+  (consequences) | (consequences ref)
+      Where a change goes: from every node whose certainty is not :firm, the nodes with a path from it over the propositions that are not anchor relations (both directions, breadth first, no repeats): [{:from ref :state :reaches [refs]}]. With ref, only from that node (empty when it is firm or has no supports).
+      e.g. (consequences)
+  (reanchor! {:node ref :at "at:..." :reason s :to file :old "at:..." :by author}) (w)
+      Review a node: declare (as declare-add!) a new proposition joining it to the new anchor :at with the relation of its old anchor relation (the first standing proposition, by :id, joining the node to an anchor, or to the anchor :old when given; same side), written as ^{:by author :at <now> :reason s :replaces <old id>} form. The old declaration stays written; a proposition another one :replaces no longer supports anything, so certainty counts the new anchor instead. :to defaults to the file that declares the old proposition; :by to KIMUN_AUTHOR, git user.name or "kimun-sdk". Fails with support/no-reason (missing or blank :reason), support/bad-anchor, support/no-anchor (the node has no anchor relation), support/bad-node or support/unsupported-node. Returns the declare-add! answer plus :replaces (the id of the old proposition).
+      e.g. (reanchor! {:node "Decision" :at "at:docs/a.md#[[\"Doc\"] {:type :paragraph :n 1}]" :reason "the paragraph moved"})
+
+authoring
+  (decompose-doc path)
+      Decompose a Markdown, Clojure, or text file into ordered blocks with Kimun locators, AST outline, anchors, and types. The anchors are measured as certainty measures them: resolved now and compared with the commit of stores seen (else HEAD) in a git repository; a re-anchored row that differs from that commit carries :pending true.
+      e.g. (decompose-doc "README.md")
+
+action
+  (react) (w)
+      Compute certainty exactly as (certainty) does, then run the :anchor-changed hooks once per node whose state is :moved or :loose (nodes by reference, hooks by name), the node as the subject; their code gets {:event :anchor-changed :subject ref :certainty state :db-summary}. Returns {:certainty {ref state} :hooks [run-hook answers, each with :subject and :certainty]}. What they calculate (:calculated), observe (:observed) or propose (:proposed) is added to the live session only, blocked in --read-only mode. (certainty) and every query never fire a hook. An :observe hook answers {:observed [{:r :a :value}]}: a value that is (at ...) is the endpoint and carries :fingerprint, the hash anchoring gives of that part now (action/bad-result when it does not resolve). A :propose hook answers {:propositions [[r a b] ...] :why s}: proposals with :id, :how :proposed, :by the hook and :why, also appended as :proposed events (:author-kind :hook) to kimun/contributions.edn unless that hook's proposal is already pending.
+      e.g. (react)
+rc=0
+
+$ kimun declare anchors --format text
+anchors: [{:role :a, :r "despliegue/dice", :proposition "75d1707f75e4e4cfde161e856145368c32b582d3de53432b8d46f55150503fb7", :hash "b73093931b7f5e8d641417672badc9889b23b0aaff5f0bb2ade77a67cf2acd4a", :ref "at:README.md#[[\"API de pagos\" \"Producción\"] {:type :paragraph, :n 1}]", :candidates [], :other {:proposition "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd"}, :other-ref "prop:b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd", :lines [10 11], :opened true, :declared-at {:file "kimun/produccion.clj", :line 16}, :status :resolved, :kind :block, :by "reading kimun/produccion.clj:9", :how :observed, :anchor {:path "README.md", :locator [["API de pagos" "Producción"] {:type :paragraph, :n 1}]}} {:role :a, :r "despliegue/dice", :proposition "08db32343e00965f5f9b29298c69eb93685b8c19db75380b0a00781bae37c593", :hash "116d60dc9a788889b96b405b089a4bbd8e39aaeb5fa7fb9e0aa3a0b332fd61d1", :ref "at:config/produccion.yaml", :candidates [], :other {:proposition "b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd"}, :other-ref "prop:b915945af82946ddd2596dcabb47435807dd2cb9029aa9739e1dd14038e82cbd", :opened true, :declared-at {:file "kimun/produccion.clj", :line 23}, :status :resolved, :kind :file, :by "reading kimun/produccion.clj:19", :how :observed, :anchor {:path "config/produccion.yaml", :locator []}} {:role :a, :r "despliegue/dice", :proposition "980be18c9aace24008041d0dc743c637b31a200f876b4b426dae71ef478959a4", :hash "b1109d45f43be19e60b4459fd06ecabbf500c0a9c25944edcfc5ec1e65a0bb2c", :ref "at:README.md#[[\"API de pagos\" \"QA\"] {:type :paragraph, :n 1}]", :candidates [], :other {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}, :other-ref "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :lines [6 7], :opened true, :declared-at {:file "kimun/qa.clj", :line 17}, :status :resolved, :kind :block, :by "reading kimun/qa.clj:10", :how :observed, :anchor {:path "README.md", :locator [["API de pagos" "QA"] {:type :paragraph, :n 1}]}} {:role :a, :r "despliegue/dice", :proposition "1dbe028b8cf899ad1e0810f40a9bdbc3c9389950354f88571d5824937871e94b", :hash "4aa83301c843345557bae12545575aee52bfea353dc9105fe23de215b5c7dd06", :ref "at:config/qa.yaml", :candidates [], :other {:proposition "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce"}, :other-ref "prop:9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :opened true, :declared-at {:file "kimun/qa.clj", :line 24}, :status :resolved, :kind :file, :by "reading kimun/qa.clj:20", :how :observed, :anchor {:path "config/qa.yaml", :locator []}}]
+files: [{:file "kimun/despliegue.clj", :context "despliegue", :propositions [{:r "vocab.rdf/type", :a {:term "despliegue/Servicio"}, :b {:term "vocab.rdfs/Class"}, :context "despliegue", :at {:file "kimun/despliegue.clj", :line 9}, :id "6a729cf53ffaee8d480e853460a1d9b3bf298f0eab9d77ed693d015cfa21d2ec", :how :declared, :by nil} {:r "vocab.rdf/type", :a {:term "api-de-pagos"}, :b {:term "despliegue/Servicio"}, :context "despliegue", :at {:file "kimun/despliegue.clj", :line 10}, :id "0f96c9843ab8d36475191a6f1a70e272b0fd3cf1f7676b1af6b60ec8816d5bca", :how :declared, :by nil}]} {:file "kimun/produccion.clj", :context "produccion", :propositions []} {:file "kimun/qa.clj", :context "qa", :propositions [{:r "vocab.rdf/type", :a {:term "qa/ModoUnico"}, :b {:term "vocab.sh/NodeShape"}, :context "qa", :at {:file "kimun/qa.clj", :line 28}, :id "0616b12dc4b709a027c6ec8bac5b4c69b067c4d6580e022a09d41ad505ccdb01", :how :declared, :by nil} {:r "vocab.sh/targetClass", :a {:term "qa/ModoUnico"}, :b {:term "despliegue/Servicio"}, :context "qa", :at {:file "kimun/qa.clj", :line 28}, :id "225877a54427e2ece3a15cd7ee045e3d639828535158d14e2fdf3bdf461c8329", :how :declared, :by nil} {:r "vocab.sh/property", :a {:term "qa/ModoUnico"}, :b {:term "_aa8f3612e4faf016ead1"}, :context "qa", :at {:file "kimun/qa.clj", :line 28}, :id "0a4d0ec40a16c189e1ef0294427409d0ac1dfe438080cc7dc6a7b573f8bd184e", :how :declared, :by nil} {:r "vocab.sh/path", :a {:term "_aa8f3612e4faf016ead1"}, :b {:term "despliegue/modo-de-autenticacion"}, :context "qa", :at {:file "kimun/qa.clj", :line 28}, :id "0956e54aec921f1fb3a46b6ef1b662dd2a5fcded6952f783350567d960c21fa9", :how :declared, :by nil} {:r "vocab.sh/maxCount", :a {:term "_aa8f3612e4faf016ead1"}, :b 1, :context "qa", :at {:file "kimun/qa.clj", :line 28}, :id "bbd4f546dc17113544df4c7398c372a9ed0c74fc7d30b0a6811d8e6eeb160bb1", :how :declared, :by nil}]}]
+head: nil
+pointer: nil
+root: /tmp/kimun-e-bbbf-NhBtwN/ej/proyecto
+since: nil
+summary: {:files 3, :anchors 4, :opened 4, :by-status {:resolved 4}}
+rc=0
+
+$ kimun publications diff 2 3 --about api-de-pagos --format text
+appeared: [{:statement "(despliegue/dice (at \"README.md\" [\"API de pagos\" \"QA\"] {:type :paragraph, :n 1}) (despliegue/modo-de-autenticacion api-de-pagos SAML))", :context "qa", :sources ["README.md"], :declared-at ["kimun/qa.clj:17"], :id "980be18c9aace24008041d0dc743c637b31a200f876b4b426dae71ef478959a4"}]
+changed: [{:statement "(despliegue/modo-de-autenticacion api-de-pagos SAML)", :context "qa", :sources ["README.md" "config/qa.yaml"], :declared-at ["kimun/qa.clj:18" "kimun/qa.clj:25"], :id "9010cb56fe268a890b42d197819dc65e7718f64b486f4035250bd398d18f23ce", :sources-gained ["README.md"], :declared-at-gained ["kimun/qa.clj:18"]}]
+declarations-changed: false
+disappeared: [{:statement "(despliegue/modo-de-autenticacion api-de-pagos OAuth)", :context "qa", :sources ["README.md"], :declared-at ["kimun/qa.clj:18" "kimun/qa.clj:25"], :id "b2db2b871cdeef8d2b6cf18e9967fc2d8b9611592bf6c0e1ac6c260792ce9add"} {:statement "(despliegue/dice (at \"README.md\" [\"API de pagos\" \"QA\"] {:type :paragraph, :n 1}) (despliegue/modo-de-autenticacion api-de-pagos OAuth))", :context "qa", :sources ["README.md"], :declared-at ["kimun/qa.clj:17"], :id "93ab00b6b1cc219a3fae5f9a5e13137c99a85a590095aa763dcbb270cb16f269"}]
+files-changed: ["README.md"]
+filter: {:about "api-de-pagos"}
+from: {:n 2, :at "2026-12-28T10:21:44.403Z", :batch "890a3412-f8ef-4330-af14-d5c1e9eec3ab", :commit "1223a8489812fcc9e2a8ec51809832b366b48add"}
+root: /tmp/kimun-e-bbbf-NhBtwN/ej/proyecto
+summary: {:appeared 1, :disappeared 2, :changed 1}
+to: {:n 3, :at "2026-12-28T10:21:56.717Z", :batch "5edd8500-251c-460f-94e1-a94d06053928", :commit "450986cca69795e3a1d2efea24f24b431ca1da5a"}
+rc=0
+

@@ -213,3 +213,61 @@
       (finally
         (graph-store/release-store! store)
         (fs/delete-tree dir)))))
+
+(defn- id-of
+  "The id of the statement `text` among those of context QA at publication `n`."
+  [store n text]
+  (:id ((by-statement (:statements (graph-store/said-at store n {:context "qa"}))) text)))
+
+(deftest since-when-a-statement-is-said
+  (with-published (conj revisions (assoc (first revisions) :head "0000000dddddddd"))
+    (fn [store]
+      (let [saml (id-of store 3 (qa "SAML"))
+            oauth (id-of store 1 (qa "OAuth"))
+            readme-saml (id-of store 3 (str "(despliegue/dice (at \"README.md\" [\"API\" \"QA\"] {:type :paragraph, :n 1}) " (qa "SAML") ")"))
+            config-saml (id-of store 3 (str "(despliegue/dice (at \"config/qa.yaml\") " (qa "SAML") ")"))
+            never (apply str (repeat 64 "0"))
+            h (graph-store/statement-history store [saml oauth readme-saml config-saml never])
+            n-of (comp :n :publication)]
+        (testing "one no publication said is absent"
+          (is (= #{saml oauth readme-saml config-saml} (set (keys h)))))
+        (testing "each backing statement since the publication that first said it"
+          (is (= 3 (:n (:said-since (h readme-saml)))))
+          (is (= "450986cccccccccc" (:commit (:said-since (h readme-saml)))))
+          (is (= 2 (:n (:said-since (h config-saml)))))
+          (is (= "1223a84bbbbbbbbb" (:commit (:said-since (h config-saml))))))
+        (testing "one that stopped: the last that said it, the first that did not, and what it was read from"
+          (let [{:keys [said-now said-since last-said stopped-at history statement context]} (h saml)]
+            (is (false? said-now))
+            (is (= (qa "SAML") statement))
+            (is (= "qa" context))
+            (is (= [2 3 4] (map :n [said-since last-said stopped-at])))
+            (is (= [[2 true ["config/qa.yaml"]] [3 true ["README.md" "config/qa.yaml"]] [4 false nil]]
+                   (map (juxt n-of :said :sources) history)))))
+        (testing "one said again after it stopped: since the publication it came back at"
+          (let [{:keys [said-now said-since history] :as o} (h oauth)]
+            (is (true? said-now))
+            (is (= 4 (:n said-since)))
+            (is (not (contains? o :stopped-at)))
+            (is (= [[1 true ["README.md" "config/qa.yaml"]] [2 true ["README.md"]] [3 false nil]
+                    [4 true ["README.md" "config/qa.yaml"]]]
+                   (map (juxt n-of :said :sources) history)))))
+        (testing "asked one by one it is the same"
+          (is (= (h oauth) (get (graph-store/statement-history store [oauth]) oauth))))
+        (is (= {} (graph-store/statement-history store [])))
+        (is (= {} (graph-store/statement-history store [never])))))))
+
+(deftest the-history-of-a-statement-from-what-each-publication-said
+  (let [pubs (mapv #(hash-map :n %) [1 2 3 4])
+        st (fn [& sources] {:id "x" :statement "(r a b)" :context "c" :sources (vec sources)})]
+    (is (nil? (publications/history pubs [nil nil nil nil])))
+    (is (= {:id "x" :statement "(r a b)" :context "c" :said-now true :said-since {:n 2}
+            :history [{:publication {:n 2} :said true :sources ["f"]}]}
+           (publications/history pubs [nil (st "f") (st "f") (st "f")])))
+    (is (= {:said-now false :said-since {:n 1} :last-said {:n 2} :stopped-at {:n 3}}
+           (select-keys (publications/history pubs [(st "f") (st "f") nil nil])
+                        [:said-now :said-since :last-said :stopped-at])))
+    (testing "a file more or less is a step, and does not move since when it is said"
+      (let [h (publications/history pubs [(st "f") (st "f" "g") (st "g") (st "g")])]
+        (is (= {:n 1} (:said-since h)))
+        (is (= [1 2 3] (map (comp :n :publication) (:history h))))))))

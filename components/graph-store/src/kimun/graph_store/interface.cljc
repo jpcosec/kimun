@@ -9,6 +9,12 @@
   [config]
   (impl/open-store config))
 
+(defn stored?
+  "True when the database of `config` (as `open-store` takes it) is on disk already;
+   opens and makes nothing."
+  [config]
+  (impl/stored? config))
+
 (defn release-store!
   "Lets go of `store`; the last one waits for what is left to write and closes."
   [store]
@@ -80,3 +86,13 @@
    every change."
   [store from to opts]
   (impl/changes-between store from to opts))
+
+(defn statement-history
+  "Since when the project says each proposition of `ids`: `{id {:id :statement
+   :context :said-now :said-since :history [{:publication p :said b :sources
+   [path]}]}}`, plus `:last-said` and `:stopped-at` when the last publication does
+   not say it; an id no publication said is absent. `:said-since` is the publication
+   that began the last run of publications saying it, and `:history` has one entry
+   per publication where it began, stopped or changed the files it is read from."
+  [store ids]
+  (impl/statement-history store ids))

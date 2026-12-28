@@ -16,7 +16,7 @@
   {:model  {:alias :m :ref "MODEL" :desc "Path to MODEL.edn or declared def-projection name"}
    :input  {:alias :i :ref "FILE"  :desc "Markdown file to extract or validate"}
    :data   {:alias :d :ref "FILE"  :desc "Payload file (.json, .yaml, .yml) to render or validate"}
-   :output {:alias :o :ref "FILE"  :desc "Write the result to FILE (`-` = envelope only)"}
+   :output {:alias :o :ref "FILE"  :desc "extract, render, graph export: write the result to FILE (`-` = envelope only); any other command refuses it"}
    :mode   {:ref "MODE" :desc "validate: render-validity (default) | strict-roundtrip"}})
 
 (defn resolve-model

@@ -199,3 +199,54 @@
   [was now]
   (vec (sort (filter #(not= (get was %) (get now %))
                      (distinct (concat (keys was) (keys now)))))))
+
+;; ---------------------------------------------------------------------------
+;; Since when a statement is said
+
+(defn said-of
+  "`{id statement}` of the propositions of the kernel `db` whose id is in `ids`."
+  [db ids]
+  (let [by-id (indexed db)]
+    (into {} (for [id ids
+                   :let [p (get by-id id)]
+                   :when p]
+               [id (statement by-id p)]))))
+
+(defn history
+  "Since when a statement is said, from what each publication said of it: `pubs` the
+   publications oldest first, as they are told, and `said` its statement at each one,
+   nil where the project did not say it. Nil when none said it, else `{:id :statement
+   :context :said-now :said-since :history}`: the statement as it was last said,
+   whether the last publication says it, the publication that began the last run of
+   publications saying it, and one `:history` entry per publication where that
+   changed, `{:publication p :said true :sources [path]}` when it began to be said or
+   the files it is read from changed, `{:publication p :said false}` when it stopped.
+   When the last publication does not say it, also `:last-said`, the last one that
+   did, and `:stopped-at`, the first after it that did not. Stopping is having no
+   source left that says it: nothing here says whether it is so."
+  [pubs said]
+  (let [steps (reduce (fn [acc [pub st]]
+                        (let [now (if st {:said true :sources (:sources st)} {:said false})
+                              before (some-> (peek acc) (dissoc :publication))]
+                          (if (= now (or before {:said false}))
+                            acc
+                            (conj acc (assoc now :publication pub)))))
+                      []
+                      (map vector pubs said))]
+    (when (seq steps)
+      (let [last-statement (last (remove nil? said))
+            said-now (:said (peek steps))
+            ;; the steps of the last run of publications saying it
+            run (->> (if said-now steps (pop steps)) reverse (take-while :said))
+            stopped (when-not said-now (:publication (peek steps)))]
+        (cond-> (array-map :id (:id last-statement)
+                           :statement (:statement last-statement))
+          (:context last-statement) (assoc :context (:context last-statement))
+          true (assoc :said-now (boolean said-now)
+                      :said-since (:publication (last run)))
+          stopped (assoc :last-said (last (take-while #(not= stopped %) pubs))
+                         :stopped-at stopped)
+          true (assoc :history (mapv #(if (:said %)
+                                        (array-map :publication (:publication %) :said true :sources (:sources %))
+                                        (array-map :publication (:publication %) :said false))
+                                     steps)))))))

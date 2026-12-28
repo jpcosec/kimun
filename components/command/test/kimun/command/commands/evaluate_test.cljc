@@ -65,19 +65,30 @@
                   (str "(ns datos (:require [vocab.rdf :as rdf]))\n"
                        "(relation age \"A has age B.\" {:kind :datatype})\n"
                        "(rdf/type bob Person)\n(age bob " age ")\n"))
+          ;; a fact that breaks a shape is the failure check/violated (3) with the same data
+          facts-of (fn [e] (if (:ok e) (get-in e [:data :facts]) (get-in e [:error :data :facts])))
+          check (fn [& argv] (apply run dir "check" "bob" argv))
           age-value (fn [& argv]
-                      (let [e (apply run dir "check" "bob" argv)]
-                        (is (true? (:ok e)) (pr-str e))
-                        (some #(when (= "datos/age" (:r %)) (name (:value %))) (get-in e [:data :facts]))))]
+                      (let [e (apply check argv)]
+                        (is (or (:ok e) (= "check/violated" (get-in e [:error :type]))) (pr-str e))
+                        (some #(when (= "datos/age" (:r %)) (name (:value %))) (facts-of e))))]
       (fs/create-dirs (fs/path dir "kimun"))
       (spit (str (fs/path dir "kimun" "formas.clj"))
             (str "(ns formas (:require [vocab.sh :as sh] [datos :as d]))\n"
                  "(sh/NodeShape PersonShape {sh/targetClass Person sh/property [{sh/path d/age sh/minInclusive 0}]})\n"))
       (spit data (facts -3))
       (is (= "unknown" (age-value)))
+      (is (true? (:ok (check))) "no shape covers it: nothing is broken")
       (is (= "false" (age-value "--context" "formas")))
+      (testing "a violation exits with 3, as doctor, and says the shape and what the engine said"
+        (let [e (check "--context" "formas")]
+          (is (= 3 (:exit e)))
+          (is (= "check/violated" (get-in e [:error :type])))
+          (is (re-find #"1 of \d+ facts about `bob` break a rule of context formas \(PersonShape\), judged with the facts of every context together: Value is not >= " (get-in e [:error :message])))
+          (is (= "bob" (get-in e [:error :data :term])))))
       (spit data (facts 3))
-      (is (= "true" (age-value "--context" "formas"))))))
+      (is (= "true" (age-value "--context" "formas")))
+      (is (true? (:ok (check "--context" "formas")))))))
 
 (defn- git! [dir & args]
   (let [r (apply babashka.process/shell {:dir (str dir) :out :string :err :string :continue true} "git" args)]

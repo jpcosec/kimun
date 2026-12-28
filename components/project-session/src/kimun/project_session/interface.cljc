@@ -72,6 +72,12 @@
   [cwd opts f]
   (impl/with-read-session cwd opts f))
 
+(defn statement-history
+  "Since when the project at `cwd` says each proposition of `ids`, read from the database
+   it already has without writing in it: `{id history}`, nil without a readable database."
+  [cwd ids]
+  (impl/statement-history cwd ids))
+
 (defn eval-ro
   "Evaluates `forms` in a read-only in-memory session of the project at `root` with `sdk`; returns their values."
   [& args]

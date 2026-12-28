@@ -117,6 +117,17 @@
                                       (cond-> {:name inside} (seq similar) (assoc :similar similar))))
                          found)))))))
 
+(defn- lost-what
+  "What the projection could not carry to RDF, told by kind and reason: `[{:what
+   :reason :count :example}]` of the `:lost` entries of `kimun.rdf.turtle/compile-db`,
+   `:example` the id of one of them, the most frequent first."
+  [lost]
+  (->> (group-by (juxt :what :reason) lost)
+       (map (fn [[[what reason] xs]]
+              (array-map :what what :reason reason :count (count xs) :example (:id (first xs)))))
+       (sort-by (juxt (comp - :count) (comp str :what) (comp str :reason)))
+       vec))
+
 (defn query
   "Runs read-only SPARQL `sparql-str` (SELECT, ASK, CONSTRUCT, DESCRIBE) over
    the TriG projection of `db` via `SemanticEngine/sparql`.
@@ -127,7 +138,9 @@
    - `:limit`: positive max row count for SELECT (default 1000)
    - `:engine`: `SemanticEngine` instance (default `(kimun.semantic-engine.process/engine)`)
    Returns `{:form ... :vars/:rows/:boolean/:triples :looked {...}}` (+ `:truncated true`
-   when SELECT rows exceed `:limit`)."
+   when SELECT rows exceed `:limit`). `:looked` says what was asked: `:lost` how many
+   parts of `db` have no RDF rule and are not in the graph the query ran on, and
+   `:lost-what` which, by kind and reason (`lost-what`)."
   ([db sparql-str] (query db sparql-str {}))
   ([db sparql-str opts]
    (when-not (and (string? sparql-str) (not (str/blank? sparql-str)))
@@ -156,7 +169,8 @@
                  :contexts contexts-used
                  :triples (:triples compiled)
                  :engine (:engine res)
-                 :lost (count (:lost compiled))}]
+                 :lost (count (:lost compiled))
+                 :lost-what (lost-what (:lost compiled))}]
      (case form
        :select
        (let [all-rows (vec (:rows res))

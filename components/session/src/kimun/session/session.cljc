@@ -728,3 +728,9 @@
   "The live db of the session held in the atom `session-box`."
   [session-box]
   (:db (snapshot @session-box)))
+
+(defn box-store
+  "The store of the database the session held in the atom `session-box` keeps
+   (`kimun.graph-store.interface`), nil when it runs in memory."
+  [session-box]
+  (some-> @session-box :state deref :store))
