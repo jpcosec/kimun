@@ -1,20 +1,24 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-28T09:06:46Z'
+  at: '2026-12-28T10:16:55Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-kimun-corre-una-bateria-de-lenguajes-formales-y-dice-por-lenguaje-y-nivel-que-pasa-y-que-falta
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
 - docs/v2/drafts/bateria-lenguajes-formales.md
 - runs/agente-nuevo/2026-12-28-segunda-corrida.md
 - desk/drawer/plans/grafo-contextual-crab-sobre-datomic/README.md
 - docs/v2/17-estandares.md
+- components/language-battery/test/kimun/language_battery/battery_test.cljc
+- 0799ef57
 depends_on: []
 pills: []
 files: []
@@ -22,7 +26,8 @@ pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
-atoms: []
+atoms:
+- atom-una-fila-de-la-bateria-de-lenguajes-no-dice-passed-sin-haber-corrido-contra-su-oraculo
 ---
 
 # kimun corre una batería de lenguajes formales y dice, por lenguaje y nivel, qué pasa y qué falta
