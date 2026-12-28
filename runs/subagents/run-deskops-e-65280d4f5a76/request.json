@@ -1,0 +1,36 @@
+{
+  "task_id": "task-kimun-corre-una-bateria-de-lenguajes-formales-y-dice-por-lenguaje-y-nivel-que-pasa-y-que-falta",
+  "role": "executor",
+  "agent": "deskops-e-65280d4f5a76",
+  "branch": "deskops/deskops-e-65280d4f5a76",
+  "worktree": ".worktrees/deskops-e-65280d4f5a76",
+  "runtime_profile": "claude",
+  "validation": [
+    [
+      "scripts/test_jvm.sh",
+      "kimun.cli",
+      "kimun.command",
+      "kimun.surface",
+      "kimun.sdk",
+      "kimun.rdf",
+      "kimun.sparql",
+      "kimun.vocabulary",
+      "kimun.errors",
+      "kimun.service"
+    ],
+    [
+      "bb",
+      "lint"
+    ],
+    [
+      "bb"
+    ],
+    [
+      "lint"
+    ]
+  ],
+  "limits": {
+    "max_turns": 200,
+    "max_duration": "2h"
+  }
+}
