@@ -548,8 +548,10 @@
   [root sources store opts session-box base-opts readers-cache]
     (try
       (let [all-files (repo-files root)
-            new-wm (watermark/compute host/host root sources all-files)
             old-wm (graph-store/latest-watermark store)
+            ;; against the entries kept: a sync writes the one of a file it read as the
+            ;; hash of its text, and git says the one of a committed file as its blob
+            new-wm (watermark/compute host/host root sources all-files (:files old-wm))
             diff (watermark/diff old-wm new-wm)
             known (saved-problems root old-wm)
             ;; a database whose problems are not known cannot say them: read everything again

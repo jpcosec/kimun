@@ -35,6 +35,7 @@
    "declare"  (fn [sub args opts ctx] (lazy-call 'kimun.command.commands.declare/dispatch sub args opts ctx))
    "fields"   (fn [sub args opts ctx] (lazy-call 'kimun.command.commands.fields/dispatch sub args opts ctx))
    "history"  (fn [sub args opts ctx] (lazy-call 'kimun.command.commands.history/dispatch sub args opts ctx))
+   "publications" (fn [sub args opts ctx] (lazy-call 'kimun.command.commands.publications/dispatch sub args opts ctx))
    "edit"     (fn [sub args opts ctx] (lazy-call 'kimun.command.commands.edit/dispatch sub args opts ctx))
    "sparql"   (fn [sub args opts ctx] (lazy-call 'kimun.command.commands.sparql/dispatch sub args opts ctx))
    "graph"    (fn [sub args opts ctx] (lazy-call 'kimun.command.commands.graph/dispatch sub args opts ctx))

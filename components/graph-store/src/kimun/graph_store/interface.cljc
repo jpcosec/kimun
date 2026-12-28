@@ -55,3 +55,28 @@
   "Closes the databases nobody holds, once what is left is written."
   []
   (impl/close-stores!))
+
+(defn publications
+  "The publications of the database of `store`, oldest first: `{:n :at :commit
+   :batch}`, number in order, ISO instant, the commit git was at and the batch. They
+   start when the database was made."
+  [store]
+  (impl/publications store))
+
+(defn said-at
+  "What the project said at the publication `name` means (its number, its batch or
+   the start of its commit): `{:publication p :statements [{:statement :context
+   :sources :declared-at :id}] :contexts {context n}}`. `opts` `{:context c :about
+   name}` choose the statements; with neither, those read from project files.
+   Raises `:publication/unknown` and `:publication/ambiguous`."
+  [store name opts]
+  (impl/said-at store name opts))
+
+(defn changes-between
+  "What changed between the publications `from` and `to` mean: `{:from p :to p
+   :files-changed [path] :declarations-changed b :appeared [statement]
+   :disappeared [statement] :changed [statement with :sources-gained :sources-lost
+   :declared-at-gained :declared-at-lost]}`; `opts` as in `said-at`, with neither
+   every change."
+  [store from to opts]
+  (impl/changes-between store from to opts))

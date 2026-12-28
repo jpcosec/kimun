@@ -6,9 +6,13 @@
 (defn compute
   "Watermark of `root` for `decl-sources` (`{:file :text}`) and `file-paths`:
    `{:schema-version :parser-version :head :decl-fp :decl-merkle-root
-   :merkle-root :files-tree :files {path sha}}`."
-  [host root decl-sources file-paths]
-  (core/compute host root decl-sources file-paths))
+   :merkle-root :files-tree :files {path sha}}`. `known`, the `:files` of the
+   watermark kept until now, keeps the entry of every file that still has the
+   content it says, so only what changed differs from it."
+  ([host root decl-sources file-paths]
+   (core/compute host root decl-sources file-paths))
+  ([host root decl-sources file-paths known]
+   (core/compute host root decl-sources file-paths known)))
 
 (defn diff
   "Compares `old-wm` with `new-wm`: `{:mode :noop|:incremental-files|:rebuild
@@ -24,7 +28,7 @@
 
 (defn observe
   "`wm` with the entries of `paths` as the files under `root` are now, without those of
-   `gone`: what a sync takes before reading them."
+   `gone`, and with the commit HEAD is at now: what a sync takes before reading them."
   [host root wm paths gone]
   (core/observe host root wm paths gone))
 

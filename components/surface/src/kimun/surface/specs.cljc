@@ -7,13 +7,14 @@
 (def group-specs
   "Union of option specs for all CLI command groups, matching each group's
    `spec` var plus resident lifecycle options."
-  {:actor       {:ref "A" :desc "history list/revert: filter by activity actor / actor of the revert"}
+  {:about       {:ref "NAME" :desc "publications show/diff: only the statements naming this term, relation or file"}
+   :actor       {:ref "A" :desc "history list/revert: filter by activity actor / actor of the revert"}
    :author      {:ref "NAME" :desc "Vocabulary author recorded as :by metadata"}
    :beats       {:ref "N" :desc "Stop after N observations (stores heartbeat; default: until interrupted)"}
    :by          {:ref "NAME" :desc "declare add: the author the form is signed with (default: $KIMUN_AUTHOR, else git config user.name, else kimun-<entry>)"}
    :check       {:desc "declare generate: do not write; say which generated files differ from what their recipe gives today (exit 3 if any)" :coerce :boolean}
    :cluster     {:desc "Group inferred AST structures across files (`types compact`)" :coerce :boolean}
-   :context     {:ref "NAME" :desc "declare add: create the file given by --to with (ns NAME) when it does not exist; check: the context whose shapes judge the facts"}
+   :context     {:ref "NAME" :desc "declare add: create the file given by --to with (ns NAME) when it does not exist; check: the context whose shapes judge the facts; publications show/diff: only the statements of this context"}
    :cors        {:desc "Send CORS headers and answer the OPTIONS preflight (needs a token)" :coerce :boolean}
    :data        {:alias :d :ref "FILE" :desc "Payload file (.json, .yaml, .yml) to render or validate"}
    :declared-only {:desc "declare read: do not run the readers of (reading …); only what the declarations say" :coerce :boolean}

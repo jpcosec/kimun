@@ -6,6 +6,7 @@
             [clojure.string :as str]
             [kimun.kernel.interface.err :as err]
             [kimun.database.interface :as database]
+            [kimun.graph-store.publications :as publications]
             [kimun.graph-store.stored :as stored]
             [kimun.graph.interface.db :as db]))
 
@@ -310,3 +311,57 @@
   [store]
   (settle! store)
   (db-of (or (:value (load-state (connection store))) (db/empty-db))))
+
+;; ---------------------------------------------------------------------------
+;; The publications of a store
+
+(defn publications
+  "The publications of the database of `store`, oldest first, once everything it
+   was given is written: `{:n :at :commit :batch}` each. They start when the
+   database was made."
+  [store]
+  (settle! store)
+  (mapv publications/told (database/publications (connection store))))
+
+(defn- found
+  "The publication of the database of `store` that `name` means, as the database
+   says it (`publications/named`)."
+  [store name]
+  (settle! store)
+  (publications/named (database/publications (connection store)) name))
+
+(defn- value-at
+  "What the database of `store` held at publication `pub`."
+  [store pub]
+  (:value (stored/read-state (database/entities (database/db (connection store) (:t pub))
+                                                stored/attributes))))
+
+(defn said-at
+  "What the project said at the publication of `store` that `name` means:
+   `{:publication p :statements [..] :contexts {context n}}`
+   (`publications/statements`, which `opts` goes to)."
+  [store name opts]
+  (let [pub (found store name)]
+    (assoc (publications/statements (db-of (value-at store pub)) opts)
+           :publication (publications/told pub))))
+
+(defn changes-between
+  "What changed between the publications of `store` that `from` and `to` mean:
+   `{:from p :to p :files-changed [path] :declarations-changed b :appeared [..]
+   :disappeared [..] :changed [..]}` (`publications/changes`, which `opts` goes to).
+   The propositions looked at are the ones the publications in between wrote
+   something of (`database/touched`), each compared as it was at both ends;
+   `:files-changed` are the files read whose content differs between the two."
+  [store from to opts]
+  (let [a (found store from)
+        b (found store to)
+        was (value-at store a)
+        now (value-at store b)
+        [lo hi] (sort [(:t a) (:t b)])]
+    (merge {:from (publications/told a)
+            :to (publications/told b)
+            :files-changed (publications/files-changed (::files was) (::files now))
+            :declarations-changed (not= (:rules a) (:rules b))}
+           (publications/changes (db-of was) (db-of now)
+                                 (database/touched (connection store) lo hi)
+                                 opts))))

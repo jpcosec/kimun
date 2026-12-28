@@ -450,6 +450,73 @@
   [conn]
   (shielded #(head-of (now (live conn)))))
 
+;; ---------------------------------------------------------------------------
+;; The publications there are
+
+(defn publications
+  "The publications of `conn` written to their end, oldest first: `{:n :t :batch
+   :at :head :files-root :rules}`, `:n` counting from 1, `:at` the instant it was
+   written and the last three as it said them, when it did. They start when this
+   database was made: one set aside and made again keeps none of the earlier."
+  [conn]
+  (shielded
+   #(let [value (now (live conn))
+          said (fn [attr]
+                 (into {} (q* [:find '?tx '?v :where ['?tx attr '?v]] [value])))
+          heads (said :pub/head)
+          roots (said :pub/files-root)
+          rules (said :pub/rules)]
+      (->> (q* '[:find ?t ?tx ?b ?at
+                 :where [_ :head/t ?t ?tx true] [?tx :pub/batch ?b] [?tx :db/txInstant ?at]]
+               [((api 'history) value)])
+           sort
+           (map-indexed (fn [i [t tx batch at]]
+                          (cond-> {:n (inc i) :t t :batch batch :at at}
+                            (heads tx) (assoc :head (heads tx))
+                            (roots tx) (assoc :files-root (roots tx))
+                            (rules tx) (assoc :rules (rules tx)))))
+           vec))))
+
+(def ^:private said-of-a-proposition
+  "The attributes whose datoms say something of a proposition: `[own hung]`, those
+   of its entity and, by the ref to it, those of what hangs from it."
+  [#{"prop" "proposition"} {"anchoring" :anchoring/prop "sourcing" :sourcing/prop}])
+
+(defn touched
+  "The `:prop/id` of every proposition of which something was written after
+   publication `from` and up to publication `to` (both `:t`; `from` nil: since the
+   database was made): of itself, of where it is said or of the files it was read
+   from. It is read from the transactions of those publications and from the
+   history, so it names the ones that are no longer there; one written again as it
+   was is named too."
+  [conn from to]
+  (shielded
+   #(let [c (live conn)
+          history ((api 'history) (now c))
+          [own hung] said-of-a-proposition
+          kind (into {} (keep (fn [[a ident]]
+                                (when-let [k (or (when (own (namespace ident)) :own)
+                                                 (get hung (namespace ident)))]
+                                  [a k])))
+                     (q* '[:find ?a ?ident :where [?a :db/ident ?ident]] [history]))
+          by-kind (reduce (fn [acc d]
+                            (if-let [k (kind (nth d 1))]
+                              (update acc k (fnil conj #{}) (nth d 0))
+                              acc))
+                          {}
+                          (mapcat :data ((api 'tx-range) c {:start (inc (or from 0)) :end (inc to) :limit -1})))
+          ;; the owner of what hangs, whenever it was said
+          owners (fn [attr es]
+                   (when (seq es)
+                     (into #{} (keep (fn [d] (when (es (nth d 0)) (nth d 2))))
+                           ((api 'datoms) history {:index :aevt :components [attr] :limit -1}))))
+          props (reduce into (or (:own by-kind) #{})
+                        (for [[attr es] (dissoc by-kind :own)] (owners attr es)))]
+      (if (empty? props)
+        #{}
+        (into #{} (keep (fn [d] (when (props (nth d 0)) (nth d 2))))
+              ((api 'datoms) history {:index :aevt :components [:prop/id] :limit -1}))))))
+
 (defn publish!
   "Writes one publication on `conn`: `:ops`, with `:batch` (made up when missing),
    `:head`, `:files-root` and `:rules` on its transaction, which also moves the head

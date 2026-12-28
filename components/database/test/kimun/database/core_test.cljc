@@ -297,3 +297,106 @@
                                          "bb" "-cp" (System/getProperty "java.class.path") "-e" code)]
     (is (str/starts-with? out ":database/needs-jvm ") err)
     (is (str/includes? out "kimun service"))))
+
+;; ---------------------------------------------------------------------------
+;; The publications there are, and what each one wrote
+
+(defn- read-from
+  "The ops saying proposition `id` was also read from `file`, as its sourcing `i`."
+  [id i file]
+  [{:entity/id (str "anchor:" file) :entity/kind :anchor :anchor/path file}
+   {:sourcing/id (str id "@" i) :sourcing/prop [:prop/id id] :sourcing/seq i
+    :sourcing/source [:entity/id (str "anchor:" file)]}])
+
+(defn- said-at
+  "The ops saying proposition `id` is said at `line` of `file`, as its anchoring `i`."
+  [id i file line]
+  [{:anchoring/id (str id "#" i) :anchoring/prop [:prop/id id] :anchoring/seq i
+    :anchoring/file file :anchoring/line line}])
+
+(defn- as-it-was
+  "`{id #{file}}` and `{id #{[file line]}}` of the propositions of `db`: what a
+   difference between two publications is a difference of."
+  [db]
+  {:ids (ids db)
+   :read (set (database/q '[:find ?id ?path
+                            :where [?s :sourcing/prop ?p] [?p :prop/id ?id]
+                            [?s :sourcing/source ?f] [?f :anchor/path ?path]]
+                          db))
+   :said (set (database/q '[:find ?id ?file ?line
+                            :where [?a :anchoring/prop ?p] [?p :prop/id ?id]
+                            [?a :anchoring/file ?file] [?a :anchoring/line ?line]]
+                          db))})
+
+(defn- differing
+  "The ids that `as-it-was` says differently of in `a` and `b`."
+  [a b]
+  (let [of (fn [m id] [(contains? (:ids m) id)
+                       (set (filter #(= id (first %)) (:read m)))
+                       (set (filter #(= id (first %)) (:said m)))])]
+    (set (filter #(not= (of a %) (of b %))
+                 (into (:ids a) (:ids b))))))
+
+(deftest publications-are-listed-in-order-with-what-each-said-of-itself
+  (let [conn (mem)]
+    (is (= [] (database/publications conn)) "none before the first one")
+    (let [{t1 :t} (database/publish! conn {:batch "one" :head "aaa111" :files-root "r1" :rules "d1"
+                                           :ops (prop "a" "f.md")})
+          {t2 :t} (database/publish! conn {:basis t1 :batch "two" :head "bbb222" :files-root "r2" :rules "d1"
+                                           :ops (prop "b" "f.md")})
+          {t3 :t} (database/publish! conn {:basis t2 :batch "three" :ops (prop "c" "f.md")})
+          pubs (database/publications conn)]
+      (is (= [{:n 1 :t t1 :batch "one" :head "aaa111" :files-root "r1" :rules "d1"}
+              {:n 2 :t t2 :batch "two" :head "bbb222" :files-root "r2" :rules "d1"}
+              {:n 3 :t t3 :batch "three"}]
+             (mapv #(dissoc % :at) pubs))
+          "one that said no commit has none")
+      (is (every? #(instance? java.util.Date (:at %)) pubs))
+      (is (= (sort-by :at pubs) pubs))
+      (testing "each is read as it was"
+        (is (= [#{"a"} #{"a" "b"} #{"a" "b" "c"}]
+               (mapv #(ids (database/db conn (:t %))) pubs))))
+      (testing "one refused is not a publication"
+        (is (= :database/conflict (error-type #(database/publish! conn {:basis t1 :ops (prop "z" "f.md")}))))
+        (is (= 3 (count (database/publications conn))))))
+    (database/close! conn)))
+
+(deftest a-load-by-phases-is-one-publication
+  (let [conn (mem)]
+    (with-redefs-fn {#'core/tx-room 5}
+      #(database/publish! conn {:batch "big" :ops (into [] (mapcat (fn [i] (prop (str "p" i) "f.md"))) (range 6))}))
+    (is (= ["big"] (mapv :batch (database/publications conn))))
+    (is (= 6 (count (database/touched conn nil (:t (database/head conn))))))
+    (database/close! conn)))
+
+(deftest what-was-touched-between-two-publications-is-what-differs-between-them
+  (let [conn (mem)
+        {t1 :t} (database/publish! conn {:ops (concat (prop "stays" "f.md") (said-at "stays" 0 "k.clj" 1)
+                                                      (prop "goes" "f.md") (read-from "goes" 0 "f.md")
+                                                      (prop "loses" "f.md") (read-from "loses" 0 "f.md")
+                                                      (read-from "loses" 1 "g.md")
+                                                      (prop "moves" "f.md") (said-at "moves" 0 "k.clj" 3)
+                                                      (prop "swaps" "f.md") (read-from "swaps" 0 "f.md")
+                                                      (read-from "swaps" 1 "g.md"))})
+        {t2 :t} (database/publish! conn {:basis t1
+                                         :ops (concat [[:db/retractEntity [:sourcing/id "goes@0"]]
+                                                       [:db/retractEntity [:prop/id "goes"]]
+                                                       [:db/retractEntity [:sourcing/id "loses@1"]]]
+                                                      (said-at "moves" 0 "k.clj" 7)
+                                                      ;; the same two files, said in the other order
+                                                      (read-from "swaps" 0 "g.md")
+                                                      (read-from "swaps" 1 "f.md")
+                                                      (prop "comes" "g.md"))})
+        {t3 :t} (database/publish! conn {:basis t2 :ops (prop "last" "f.md")})
+        at #(as-it-was (database/db conn %))]
+    (testing "it names what is no longer there, and what only changed where it is said or read"
+      (is (= #{"goes" "loses" "moves" "swaps" "comes"} (database/touched conn t1 t2))))
+    (testing "nothing that differs between the two is left out"
+      (is (= #{"goes" "loses" "moves" "comes"} (differing (at t1) (at t2))))
+      (is (empty? (remove (database/touched conn t1 t2) (differing (at t1) (at t2)))))
+      (is (empty? (remove (database/touched conn t1 t3) (differing (at t1) (at t3))))))
+    (testing "the range is of the publications after the first and up to the second"
+      (is (= #{"last"} (database/touched conn t2 t3)))
+      (is (= #{"goes" "loses" "moves" "swaps" "comes" "last"} (database/touched conn t1 t3)))
+      (is (= #{} (database/touched conn t3 t3))))
+    (database/close! conn)))

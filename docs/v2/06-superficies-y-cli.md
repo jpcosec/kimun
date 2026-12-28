@@ -14,7 +14,7 @@ al: 2026-12-28
 > distribución, `08`; la inclusión en git, `13`. Los anillos y reglas de dependencia son `03`.
 
 > La superficie es la de `kimun --help`: `eval`, `repl`, `plugins list|show`, `types list|check|compact`,
-> `pkg check|list|new`, `sparql`, `vocab check|compile`, `view export`, `stores health|sense|changed|seen|heartbeat`,
+> `pkg check|list|new`, `sparql`, `vocab check|compile`, `view export`, `publications [list]|show|diff`, `stores health|sense|changed|seen|heartbeat`,
 > `include check|gitignore|hook`, `extract`, `render`, `validate`, `fields get|set`, `declare
 > read|add|anchors|terms|about|members|generate|preview`, `serve`, `mcp` y `code catalog|eval`; los
 > módulos viven en `bases/cli/src/kimun/cli/**`, `bases/http/src/kimun/http/**` y
@@ -65,13 +65,13 @@ Códigos de salida (`kimun.errors.interface.errors`): 0 ok, 1 `missing`/`empty`,
 | exit | cuándo |
 |---|---|
 | 0 | ok |
-| 1 | `*/missing` o `*/empty` por nombre (`graph/empty`, `docs/missing`, `models/no-file`, `eval/missing`, `file/not-found`), y los `unknown` de catálogo: `eval/ambiguous`, `ref/unknown`, `view/unknown`, `notation/unknown`, `scxml/unknown-machine`, `cli/unknown-model` (los `*/ambiguous` van a 2) |
+| 1 | `*/missing` o `*/empty` por nombre (`graph/empty`, `docs/missing`, `models/no-file`, `eval/missing`, `file/not-found`), y los `unknown` de catálogo: `eval/ambiguous`, `ref/unknown`, `view/unknown`, `notation/unknown`, `scxml/unknown-machine`, `cli/unknown-model`, `publication/unknown` (los `*/ambiguous` van a 2) |
 | 2 | `*/ambiguous` |
 | 3 | rechazo de entrada, y el bundle/pod que no verifica (`:pod/verify-failed`): namespaces `models` `validate` `docs` `fields` `graph` `semantic` `include` `declare` `git` `code-mode` `session` `author` `types` `plugins` `ref` `view` `notation` `export` `projection`, más las familias que rompe la entrada del usuario `action` `amend` `canon` `datalog` `db` `pkg` `persist` `propagate` `reason` `repl` `sparql` `support` `trees` `vocab` `database` (auditado el 2026-12-14: eran 70); `:plan/rejected` salvo chequeo de capability; `:eval/read-only`, `:validate/missing`, `:doctor/failed` |
 | 4 | `*/conflict`, `*/stale`, `plan/conflict`, `store/stale`, `store/busy`, `database/conflict`, `database/locked`, `pkg/exists`, `resident/already-running`, `write/*` (dos caminos reclamando un destino) |
 | 5 | namespaces `markdown` `serve`; `store/corrupt`, `mcp/no-runner`, `graph-store/not-storable` (una forma del grafo para la que la base no tiene atributo), `database/needs-whole` (una publicación que la base no puede escribir sobre la anterior en una transacción); `cli/no-store`, `cli/store-exists` (estos dos viven en `errors.cljc` pero no tienen productor en `src/` el 2026-12-14: sin store, los comandos leen las declaraciones del proyecto) |
 | 6 | `cli/usage`, `:pod/usage`, `org.babashka/cli`, `eval/not-available` |
-| 7 | capability que la operación no tiene, y el pod que no se puede bajar o no existe para esta plataforma (`:pod/download-failed`, `:pod/unsupported-platform`): `plan/rejected` con `{:check :capability}`, `path/forbidden`, `path/not-a-file`, `sparql/read-only`, `engine/unsupported`, `pkg/engine-not-synced`, `authoring/locked-sources-required`, `rdf/*`, `database/needs-jvm` |
+| 7 | capability que la operación no tiene, y el pod que no se puede bajar o no existe para esta plataforma (`:pod/download-failed`, `:pod/unsupported-platform`): `plan/rejected` con `{:check :capability}`, `path/forbidden`, `path/not-a-file`, `sparql/read-only`, `engine/unsupported`, `pkg/engine-not-synced`, `authoring/locked-sources-required`, `rdf/*`, `database/needs-jvm`, `publication/no-database` (la sesión trabaja en memoria y no guarda publicaciones) |
 | 70 | cualquier otra cosa, y los internos deliberados: `action/failed`, `cli/unexpected`, `database/closed`, `detector/closed` |
 
 ## 2. Estado en disco
@@ -153,6 +153,36 @@ Lo que una sesión afirma sobrevive a `reload!` solo si se persiste como **decla
 #### El grupo `pod` (2026-12-14)
 
 Lookup determinista del pod, el mismo en todo lector (`kimun.tree-sitter.interface/lookup-pod`): **(a)** `$KIMUN_POD`; **(b)** la caché de usuario `~/.kimun/pods/<versión-kimun>/<plataforma>/pod-kimun-treesitter` (donde instala `pod install`); **(c)** el build de desarrollo del checkout `pods/treesitter/target/release/…`; **(d)** el `lib/` del bundle junto al `bb` en ejecución (`<dir del bb>/../lib/…`; el launcher del bundle lo cubre además vía (a) exportando `KIMUN_POD`). Sin pod, leer Markdown sigue siendo `:markdown/parser-unavailable` (exit 5), ahora con `:looked` (cada candidato con su `:exists?`) y el `:hint` «run `kimun pod install`…» en el mensaje. Errores de `pod install`, tipados como el resto de la CLI (§1): uso ⇒ `:cli/usage` / `:pod/usage` (6); bundle o pod que no verifica ⇒ `:pod/verify-failed` (3); descarga fallida o plataforma sin pod publicado ⇒ `:pod/download-failed` / `:pod/unsupported-platform` (7). Dentro del grupo, `--version V` nombra la release a instalar (el parser lo reescribe a `--pod-version` antes de parsear; el `--version` pelado sigue siendo el de la CLI). El grupo no se reenvía al residente. Desde un `bb` propio (proyecto que vendoriza), la misma operación es `(kimun.tree-sitter.interface/install-pod! {:version "…"})`.
+
+### publications
+
+Una **publicación** es lo que kimun escribe en la base del proyecto (§2) cada vez que lo lee después
+de que sus fuentes cambiaron: una transacción con su lote y el commit en que estaba git. Un comando
+sobre un proyecto que no cambió no escribe ninguna. El grupo las lee; no escribe archivos del
+proyecto. Necesita la base: con `--memory`, `--no-reading` o la base tomada por otro proceso, las
+formas del SDK responden `publication/no-database` (7).
+
+La historia **empieza cuando se creó la base**: una base que se aparta y se rehace (otra versión de
+esquema, una que no abre) no conserva las publicaciones anteriores. Hay una base por rama de git.
+
+| subcomando | opciones | `:data` y notas |
+|---|---|---|
+| `publications [list]` | | `{:root :count :publications [{:n :at :commit :batch}]}`, de la más antigua a la más nueva: número de orden desde 1, instante ISO, el commit en que estaba git (`:pub/head`; falta fuera de git) y el lote |
+| `publications show PUB` | `[--context C] [--about NAME]` | `{:root :publication :count :statements :contexts}`: lo que el proyecto decía en esa publicación. Cada afirmación es `{:statement :context :sources :declared-at :id}`: la proposición como la escribe una declaración, con las proposiciones que nombra escritas enteras y las partes de archivo como `(at "ruta" …)`; los archivos de los que se leyó; y los lugares `archivo:línea` de las declaraciones que la dicen. `--context` deja las de un contexto; `--about` las que nombran un término, una relación (con o sin su contexto) o un archivo, o que se leyeron de él. Sin opciones salen solo las leídas de archivos del proyecto (`:showing` lo dice) y `:contexts` cuenta todas por contexto |
+| `publications diff FROM TO` | `[--context C] [--about NAME]` | `{:root :from :to :files-changed :declarations-changed :appeared :disappeared :changed :summary}`: `:appeared` y `:disappeared` son las afirmaciones que solo dice TO o solo FROM; `:changed`, las que dicen las dos y ganaron o perdieron una fuente o un lugar (`:sources-gained`, `:sources-lost`, `:declared-at-gained`, `:declared-at-lost`; `:sources` es lo de TO); `:files-changed`, los archivos leídos cuyo contenido difiere entre las dos, que es la causa, y `:declarations-changed` si cambiaron las declaraciones de `kimun/`. El commit de la causa es `:commit` de `:to` |
+
+`PUB`, `FROM` y `TO` nombran una publicación por su número de orden, por su lote (entero o su
+comienzo) o por el comienzo del commit que vio, desde cuatro caracteres. Un nombre que ninguna tiene
+es `publication/unknown` (1) y el mensaje lista las que hay; un commit que vieron varias es
+`publication/ambiguous` (2). Las mismas respuestas dan en el SDK `(publications)`,
+`(publication PUB {:context C :about NAME})` y `(publication-diff FROM TO {…})`, que están en
+`(sdk-catalog)` (categoría `publications`) y en `(help)`.
+
+Qué se compara: las proposiciones de las que alguna publicación entre las dos escribió algo salen
+de la historia de la base (`database/touched`), y cada una se compara como estaba en una y en otra
+(`database/db conn t`); el resultado es el mismo que comparar todas
+(`kimun.graph-store.publications-test`). No valida reglas en una publicación pasada ni consulta con
+Datalog sobre ella.
 
 ### stores
 

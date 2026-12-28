@@ -49,6 +49,8 @@
    :graph/unknown-relation 1
    :mcp/read-only 3                ; mutating tool rejected in read-only mode
    :pkg/engine-not-synced 7
+   :publication/no-database 7      ; the session runs in memory: it keeps no publications
+   :publication/unknown 1          ; no publication has that name (`*/ambiguous` is 2 by name)
    :pkg/exists 4
    :resident/already-running 4
    ;; `kimun pod install` (docs/v2/06 pod group): usage is 6 like every CLI
@@ -83,7 +85,7 @@
 
 (defn exit-for
   "Exit code for error `type` (a namespaced keyword) with its `data`: 0 for nil;
-   1 missing; 2 ambiguous; 3 rejection (`:plan/rejected` unless the failed
+   1 missing (and `:publication/unknown`); 2 ambiguous; 3 rejection (`:plan/rejected` unless the failed
    check is `:capability`, which is 7; `:models/*`, `:validate/*`, and the other
    command-group namespaces, e.g. a duplicate document, plus the families a
    user's input can break: `:action/*` `:amend/*` `:canon/*` `:datalog/*`
@@ -100,7 +102,7 @@
    lacks (`:plan/rejected` with `{:check :capability}`, `:path/forbidden`,
    `:path/not-a-file`, `:sparql/read-only`,
    `:engine/unsupported`, `:pkg/engine-not-synced`,
-   `:authoring/locked-sources-required`, `:database/needs-jvm`, `:rdf/*`, `:pod/download-failed`,
+   `:authoring/locked-sources-required`, `:database/needs-jvm`, `:publication/no-database`, `:rdf/*`, `:pod/download-failed`,
    `:pod/unsupported-platform` and the rest of the `pod` family); 70 anything else, including
    the internal ones listed in `exit-by-type`."
   ([type] (exit-for type nil))

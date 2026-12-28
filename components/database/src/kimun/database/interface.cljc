@@ -60,3 +60,13 @@
   "`{:t t :batch b}` of the last publication of `conn` written to its end, or nil; `(db conn t)` is the database as published."
   [conn]
   (impl/head conn))
+
+(defn publications
+  "The publications of `conn` written to their end, oldest first: `{:n :t :batch :at :head :files-root :rules}`; `(db conn t)` is the database as each left it. They start when this database was made."
+  [conn]
+  (impl/publications conn))
+
+(defn touched
+  "The `:prop/id` of every proposition of which something was written after publication `from` and up to `to` (both `:t`), itself, where it is said or the files it was read from; those no longer there too."
+  [conn from to]
+  (impl/touched conn from to))

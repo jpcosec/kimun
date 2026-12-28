@@ -35,12 +35,46 @@
                         :parser-version ts/parser-version
                         :declarations entries})))
 
+(defn- git-blob
+  "The git blob hash of `bytes`, in the object format of the hash `like`."
+  [like ^bytes bytes]
+  (let [md (java.security.MessageDigest/getInstance (if (= 64 (count like)) "SHA-256" "SHA-1"))]
+    (.update md (.getBytes (str "blob " (alength bytes) "\u0000") "UTF-8"))
+    (str/join (map #(format "%02x" (bit-and % 0xff)) (.digest md bytes)))))
+
+(defn- mark-of
+  "The entry of a file whose content is `bytes`: `known`, its entry until now, when it
+   says that content, else its SHA-256."
+  [known ^bytes bytes]
+  (let [sha (str "sha256:" (write-seen/content-hash bytes))]
+    (if (and known (not= known sha) (= known (git-blob known bytes)))
+      known
+      sha)))
+
+(defn- kept-form
+  "`mark`, the entry computed for the file `f`, or `known`, its entry until now, when
+   the two are written differently (a git blob hash and a SHA-256 of the same content
+   are not equal) and `known` says the content `f` has."
+  [known mark ^java.io.File f]
+  (if (and known
+           (not= known mark)
+           (not= (str/starts-with? known "sha256:") (str/starts-with? mark "sha256:"))
+           (not= "unreadable" known)
+           (not= "unreadable" mark)
+           (= known (mark-of known (fs/read-all-bytes (str f)))))
+    known
+    mark))
+
 (defn compute
   "Computes the current project watermark without opening clean git-tracked
    files: `{:schema-version :parser-version :head :decl-fp :files {path sha}}`.
    Clean tracked files keep their git blob SHA; dirty/staged/untracked files
-   in `file-paths` use their working-tree byte SHA-256."
-  [host root decl-sources file-paths]
+   in `file-paths` use their working-tree byte SHA-256. `known` is the `:files` of
+   the watermark kept until now: a file whose entry there says the content it has
+   keeps that entry, however it is written, so a file that did not change never
+   looks changed because a sync wrote its entry one way and this one the other."
+  ([host root decl-sources file-paths] (compute host root decl-sources file-paths nil))
+  ([host root decl-sources file-paths known]
   (let [head (try (git/repo-head root)
                   (catch clojure.lang.ExceptionInfo _ nil))
         clean-blobs (or (when head (git/blob-hashes root [".kimun"])) {})
@@ -54,16 +88,19 @@
                                (remove #(str/starts-with? % "kimun/")))
                          file-paths)
         files-map (reduce (fn [m p]
-                            (cond
-                              (let [f (java.io.File. (str root) (str p))] (and (.isFile f) (not (.canRead f))))
-                              (assoc m p "unreadable")
- (and (contains? clean-blobs p) (not (contains? dirty-paths p)))
-                              (assoc m p (get clean-blobs p))
+                            (let [f (java.io.File. (str root) (str p))
+                                  as-known #(kept-form (get known p) % f)]
+                              (cond
+                                (and (.isFile f) (not (.canRead f)))
+                                (assoc m p "unreadable")
 
-                              :else
-                              (if-let [h (write-seen/file-hash (fs/path root p))]
-                                (assoc m p (str "sha256:" h))
-                                m)))
+                                (and (contains? clean-blobs p) (not (contains? dirty-paths p)))
+                                (assoc m p (as-known (get clean-blobs p)))
+
+                                :else
+                                (if-let [h (write-seen/file-hash (fs/path root p))]
+                                  (assoc m p (as-known (str "sha256:" h)))
+                                  m))))
                           {}
                           (sort candidates))
         files-tree (merkle/build-tree host files-map)
@@ -78,7 +115,7 @@
      :decl-merkle-root (:root (merkle/build-tree host decl-leaves))
      :merkle-root (:root files-tree)
      :files-tree files-tree
-     :files files-map}))
+     :files files-map})))
 
 (defn diff
   "Compares persisted `old-wm` with `new-wm` returning `{:mode :noop|:incremental-files|:rebuild
@@ -120,22 +157,6 @@
 ;; ---------------------------------------------------------------------------
 ;; A watermark kept up to date file by file, saying the content that was read
 
-(defn- git-blob
-  "The git blob hash of `bytes`, in the object format of the hash `like`."
-  [like ^bytes bytes]
-  (let [md (java.security.MessageDigest/getInstance (if (= 64 (count like)) "SHA-256" "SHA-1"))]
-    (.update md (.getBytes (str "blob " (alength bytes) "\u0000") "UTF-8"))
-    (str/join (map #(format "%02x" (bit-and % 0xff)) (.digest md bytes)))))
-
-(defn- mark-of
-  "The entry of a file whose content is `bytes`: `known`, its entry until now, when it
-   says that content, else its SHA-256."
-  [known ^bytes bytes]
-  (let [sha (str "sha256:" (write-seen/content-hash bytes))]
-    (if (and known (not= known sha) (= known (git-blob known bytes)))
-      known
-      sha)))
-
 (defn- re-root
   "`wm` with a `:merkle-root` that tells its `:files` apart from the ones of `old`."
   [host old wm]
@@ -148,12 +169,14 @@
       (seq changes) (assoc :merkle-root (canon/digest host {:root (:merkle-root old) :changes changes})))))
 
 (defn observe
-  "`wm` with the entries of `paths` as the files under `root` are now, and without those of
-   `gone`, which the project no longer has, whether deleted or now ignored by git: what a
-   sync takes before reading them."
+  "`wm` with the entries of `paths` as the files under `root` are now, without those of
+   `gone`, which the project no longer has, whether deleted or now ignored by git, and
+   with the commit HEAD is at now: what a sync takes before reading them."
   [host root wm paths gone]
   (re-root host wm
-           (update wm :files
+           (update (assoc wm :head (try (git/repo-head root)
+                                        (catch clojure.lang.ExceptionInfo _ nil)))
+                   :files
                    (fn [files]
                      (reduce (fn [m p]
                                (let [p (clean-rel p)

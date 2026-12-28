@@ -37,7 +37,12 @@
     (doseq [t [:pkg/exists :resident/already-running :write/duplicate-path :write/lock-timeout
                :database/locked :database/conflict]]
       (is (= 4 (errors/exit-for t)) (str t)))
-    (is (= 1 (errors/exit-for :scxml/unknown-machine))))
+    (is (= 1 (errors/exit-for :scxml/unknown-machine)))
+    ;; a publication nobody has by that name is missing; one several have, ambiguous
+    (is (= 1 (errors/exit-for :publication/unknown)))
+    (is (= 2 (errors/exit-for :publication/ambiguous)))
+    ;; a session in memory keeps no publications: what it lacks is the database
+    (is (= 7 (errors/exit-for :publication/no-database))))
   (testing "the machinery failing is 5, and the deliberate internal ones stay 70"
     
     (is (= 5 (errors/exit-for :store/corrupt)))

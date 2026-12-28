@@ -21,6 +21,9 @@
  {:form "(relations)" :doc "List registered relations."}
  {:form "(views)" :doc "List declared views sorted by name."}
  {:form "(summary)" :doc "Return DB counts summary."}
+ {:form "(publications)" :doc "List the publications of the project (each time kimun read it after its sources changed), oldest first."}
+ {:form "(publication pub [opts])" :doc "What the project said at publication pub (its number, batch or commit): statements and the files each was read from."}
+ {:form "(publication-diff from to [opts])" :doc "What changed between two publications: statements that appeared, disappeared, or gained or lost a source file."}
  {:form "(do f1 f2 ...)" :doc "Evaluate forms sequentially, threading DB state."}
  {:form "(help)" :doc "List available REPL forms."}]
  :sdk
@@ -542,4 +545,22 @@
   :category "views"
   :read-only true
   :doc "Build an append-only declarative amendment (`:redirect`, `:retype`, `:rename`) with `:replaces` and `:reason` without rewriting history. There is no `:retract`: to take a proposition out, remove the form that declares it (`kimun declare remove --to FILE 'FORM'`); any other action is amend/unknown-action."
-  :example "(diagram-amend-form prop :retype {:relation \"refines\" :reason \"more specific\"})"}]}
+  :example "(diagram-amend-form prop :retype {:relation \"refines\" :reason \"more specific\"})"}
+ {:name "publications"
+  :signature "(publications)"
+  :category "publications"
+  :read-only true
+  :doc "List the publications of the project, oldest first: a publication is what kimun wrote in the database of the project each time it read it after its sources changed. Each is {:n :at :commit :batch}: its number in order from 1, when, the commit git was at, and its batch. They start when the database of the project was created."
+  :example "(publications)"}
+ {:name "publication"
+  :signature "(publication pub) | (publication pub {:context c :about name})"
+  :category "publications"
+  :read-only true
+  :doc "What the project said at publication pub, named by its number (1 is the first), its batch or the start of its commit: {:publication :statements :contexts}. A statement is {:statement :context :sources :declared-at :id}: the proposition as a declaration writes it, the files it was read from and the places a declaration says it. :context keeps one context; :about keeps what names a term, a relation or a file; with neither, only what was read from project files. :contexts counts every statement per context. An unknown name lists the publications there are."
+  :example "(publication 2 {:context \"qa\"})"}
+ {:name "publication-diff"
+  :signature "(publication-diff from to) | (publication-diff from to {:context c :about name})"
+  :category "publications"
+  :read-only true
+  :doc "What changed between two publications (named as in publication): {:from :to :files-changed :declarations-changed :appeared :disappeared :changed}. :appeared and :disappeared are the statements only the second or only the first says; :changed are the ones both say that gained or lost a source file or a place (:sources-gained :sources-lost :declared-at-gained :declared-at-lost); :files-changed are the files read whose content differs, which is what caused it."
+  :example "(publication-diff 1 2)"}]}
