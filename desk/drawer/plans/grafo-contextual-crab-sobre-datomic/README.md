@@ -1,0 +1,131 @@
+# El grafo contextual (CRAB) sobre Datomic: plan
+
+Borrador del 2026-12-28, pedido por JP. Todavía no son tareas: cada nodo se escribe como tarea
+cuando le toca (`deskops add task --from-drawer`).
+
+## De dónde sale
+
+- Una conversación de JP sobre Datomic, CRAB y lenguajes formales (2026-12-28). No está en el repo
+  y no es autoridad: el asistente de esa conversación leyó el código sin correrlo.
+- La propuesta de JP: `kimun-spec-grafo-contextual.md`.
+- Cómo usa kimun Datomic hoy, con `ruta:línea`: `runs/research/2026-12-28-crab-datomic/uso-actual-de-datomic.md`.
+- MilaDB quedó descartado como motor por ahora (`docs/v2/drafts/evaluacion-miladb.md`, en la rama
+  `deskops/deskops-e-72afd53bf471`). El motor sigue siendo Datomic Local.
+
+## El problema
+
+Datomic Local es hoy un respaldo en disco del grafo de mapas. Las consultas corren sobre una copia
+en memoria, la historia no se lee, `with` no se usa, la relación y el contexto son strings y la
+procedencia va en EDN opaco. Las ideas de la conversación suponen lo contrario: que la base
+publicada es el grafo.
+
+## Nodos
+
+Estado: **lista** (se puede escribir como tarea), **diseño** (necesita antes el borrador de su
+fase) o **decisión** (necesita una respuesta de JP).
+
+### A. La base publicada es el grafo
+
+| # | Nodo | Depende de | Estado |
+|---|---|---|---|
+| A0 | Borrador de diseño de las fases A a D, medido sobre este repo: esquema, orden de cortes, costos | — | lista |
+| A1 | `d-q` y `pull` leen la base publicada, con refs nativas; se va la vista `:mem` reconstruida | A0 | diseño |
+| A2 | Los lectores del mapa (`:propositions`) pasan a consultar, un lector por tarea | A1 | diseño |
+| A3 | La cabeza esperada se comprueba dentro de la transacción, y una publicación se ve entera o no se ve | A0 | diseño |
+| A4 | Una proposición quitada no deja una entidad a medias | A1 | diseño |
+| A5 | Las seis operaciones (`q`, `pull`, `with`, `transact`, `as-of`, `history`) son la superficie del núcleo, y los evaluadores se escriben sobre ellas | A1 | diseño |
+
+Cruza con tareas abiertas: «los comandos que solo leen usan la sesión abierta» y «un valor que no
+se puede volver a leer se rechaza» tocan `project-session` y `datom-mapping`.
+
+### B. El tiempo se consulta
+
+| # | Nodo | Depende de | Estado |
+|---|---|---|---|
+| B1 | La transacción de una publicación dice quién, por qué y con qué lote, con PROV, y se puede consultar | A0 | diseño |
+| B2 | «Qué cambió» entre dos publicaciones: altas y bajas de proposiciones y anchorings, con su causa | B1 | diseño |
+| B3 | Consultar «como estaba en la publicación t» desde la CLI y el SDK | A1 | diseño |
+| B4 | La historia no se pierde cuando la base se rehace desde los archivos | A0 | decisión: ¿la base es derivada (se puede botar) o guarda historia que no está en ningún otro lado? |
+| B5 | Lo calculado y lo efímero no acumulan historia (`:db/noHistory` o base aparte) | A0 | diseño |
+| B6 | La historia de la valoración de un hecho: qué sostenía kimun en cada publicación y por qué cambió | B2, G2 | diseño |
+
+### C. Especulación
+
+| # | Nodo | Depende de | Estado |
+|---|---|---|---|
+| C1 | Un cambio se valida sobre el valor hipotético (`with`): hooks, formas y reglas corren ahí, y recién entonces se publica | A1, A3 | diseño |
+| C2 | `what-if` usa `with` en vez de copiar mapas | C1 | diseño |
+
+### D. El esquema dice CRAB
+
+| # | Nodo | Depende de | Estado |
+|---|---|---|---|
+| D1 | La relación y el contexto son entidades (refs), y se puede predicar sobre ellas | A0 | diseño |
+| D2 | La firma de una relación (tipos de sus argumentos, contextos donde vale) es dato del esquema | D1 | diseño |
+| D3 | RAB separado de CRAB, como pide la propuesta | D1 | decisión: hoy el id es `digest {:r :a :b :context}`; separar cambia todos los ids |
+| D4 | La jerarquía de contextos y sus reglas de transporte son datos; ninguna inferencia cruza contextos sin una regla que lo autorice | D1 | diseño |
+| D5 | Las alineaciones entre términos (`skos:exactMatch`, puentes) se consultan en el motor | D1 | diseño |
+| D6 | `:why`, `:fingerprint`, las fuentes y las actividades salen del EDN opaco y se consultan | A0 | diseño |
+| D7 | Fuente, revisión y ocurrencia como entidades; el anchoring apunta a una ocurrencia (Web Annotation) | D6 | diseño |
+| D8 | El árbol estructural (Merkle) de cada revisión se guarda y se comparte entre revisiones | D7 | decisión: dónde vive el árbol (la propuesta dice «almacén de árboles versionados») |
+
+### G. Sentido y verdad (capa G)
+
+| # | Nodo | Depende de | Estado |
+|---|---|---|---|
+| G1 | Spec de la capa G sobre sentido × verdad, leyendo wittgenstein y la propuesta del grafo contextual (`desk/drawer/tasks/task-g1-…`) | — | lista; el spec lo aprueba JP |
+| G2 | Sentido (`sinnvoll`, `sinnlos`, `unsinnig`) y verdad (anclado, derivado) como datos; se va `:proposed` | G1 | decisión: la aprobación de G1 |
+| G3 | Retirado, desconocido y falso se distinguen; retractar no dice «falso» | G2 | decisión |
+| G4 | Composición: premisas → conclusión con la regla usada; varias justificaciones por hecho | G2, D1 | decisión |
+| G5 | Corridas de verificador con su alcance y su resultado (EARL); pasar una forma certifica esa forma, no el hecho | G2, D7 | decisión |
+| G6 | Contradicción: una regla que hace incompatibles dos afirmaciones en un contexto | G4 | decisión |
+
+### E. Un motor, varios lenguajes
+
+| # | Nodo | Depende de | Estado |
+|---|---|---|---|
+| E1 | SHACL, SPARQL y OWL dejan de recibir el grafo entero como texto en cada llamada: una vista RDF por publicación | A1 | diseño |
+| E2 | La jerarquía (`subclass*`) y las reglas de un vocabulario son reglas Datalog del motor | A1 | diseño |
+| E3 | Qué parte de SHACL y de OWL RL se compila a Datalog, medida contra pyshacl y owlrl como oráculos | E2, L1 | diseño |
+| E4 | SPARQL queda como interfaz de intercambio, no como consulta interna | E3 | diseño |
+| E5 | Una máquina SCXML corre sobre la base: el estado son datoms y una transición es una transacción con su PROV | C1, B1 | diseño |
+| E6 | Las reglas y las operaciones se escriben como proposiciones (código como datos) | E2, G4 | diseño |
+| E7 | Los embeddings son un índice derivado, atado a identidad, contexto y versión del modelo, sin autoridad sobre los hechos | D1 | diseño; cruza con la tarea abierta de search y embeddings |
+
+### L. Los lenguajes formales como batería de pruebas
+
+La hipótesis de la conversación: OWL, SHACL, SHRDLU o ELIZA son pruebas de lo que CRAB puede
+expresar y ejecutar; CRAB sería el lenguaje común, «una especie de Lisp vectorial». Tres niveles
+por formalismo, que no se implican: **representa** (CRAB codifica sus estructuras), **conserva el
+significado**, **ejecuta igual** (da los mismos resultados que su implementación de referencia).
+Cada operación que no sale dice qué le falta al núcleo.
+
+| # | Nodo | Depende de | Estado |
+|---|---|---|---|
+| L1 | Borrador de la batería: por formalismo, qué capacidad prueba, el caso mínimo, el oráculo y cómo se mide cada nivel | — | lista |
+| L2 | RDF y SKOS: ida y vuelta y taxonomías | L1 | diseño |
+| L3 | SHACL y OWL RL contra pyshacl y owlrl | L1, E3 | diseño |
+| L4 | SPARQL: las consultas de aceptación dan lo mismo en Datalog | L1, E4 | diseño |
+| L5 | SCXML: una máquina de ejemplo da la misma traza | L1, E5 | diseño |
+| L6 | Prolog: unificación, recursión y resolución | L1, E2 | diseño |
+| L7 | ELIZA: patrones y transformaciones simbólicas | L1, E6 | diseño |
+| L8 | SHRDLU: contexto, planificación y acción (hay spec en wittgenstein, `matrix-shrdlu-spec`) | L1, E5, G4 | diseño |
+| L9 | Lisp: composición, evaluación y código como datos | L1, E6 | diseño |
+
+### W. El borde con wittgenstein
+
+Fuera de este repo salvo el contrato. La conversación propone unificar el contrato de datos CRAB
+entre los dos proyectos, no fusionarlos.
+
+| # | Nodo | Depende de | Estado |
+|---|---|---|---|
+| W1 | El contrato CRAB compartido (identidades, contexto, sentido, verdad, evidencia) escrito una vez | G1, D1 | decisión de JP: en qué repo vive |
+| W2 | Compilador de mundos locales: de la base a las matrices de un juego (`W_i`), como vista regenerable | W1, D2, D4 | decisión |
+| W3 | Lo que el motor matricial concluye vuelve como hechos derivados, con las premisas y la regla que lo justifican | W2, G4 | decisión |
+
+## Orden
+
+1. A0, G1 y L1 en paralelo: son borradores y no tocan código.
+2. Con A0: A1, A3 y B1; después A2, B2, B3, C1 y D1.
+3. Con G1 aprobado: G2 en adelante.
+4. Con L1: L2, y el resto de la batería a medida que E avanza.
