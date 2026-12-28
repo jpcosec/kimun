@@ -1,0 +1,28 @@
+{
+  "key": "task-disenar-el-contexto-como-propiedades-compartidas-la-metodologia-para-resolver-choques-y-el-reemplazo",
+  "kind": "preflight",
+  "input_sha256": "db8c4d3fc6b0c1a8ac24359d289753c1e287383b27bba8fa382cbf6218cd049c",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-28T18:12:23+00:00",
+  "finished": "2026-12-28T18:12:44+00:00"
+}
