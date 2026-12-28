@@ -274,7 +274,6 @@ include:
   - desk/tasks/task-un-valor-que-no-se-puede-volver-a-leer-se-rechaza-al-declararlo-y-no-deja-el-proyecto-sin-abrir.md
   - desk/tasks/task-search-responde-sin-esperar-a-que-se-calculen-los-embeddings-y-lo-calculado-se-conserva.md
   - desk/tasks/task-los-comandos-que-solo-leen-usan-la-sesion-abierta-del-servicio-y-cada-patron-de-archivos-se-compila.md
-  - desk/tasks/task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio.md
 - model: RunDoc
   paths:
   - path: runs/subagents/run-deskops-e-72afd53bf471/run.md
@@ -291,21 +290,12 @@ include:
     name: run-deskops-e-57df8c3b34ec
 - model: ReviewDoc
   paths:
-  - path: desk/reviews/task-medir-miladb-con-las-proposiciones-reales-contra-database-sobre-datomic-local/preflight-1.md
-    name: review-task-medir-miladb-con-las-proposiciones-reales-contra-database-sobre-datomic-local-preflight-1
-  - path: desk/reviews/task-disenar-la-bateria-de-lenguajes-formales-que-prueba-lo-que-crab-puede-expresar-y-ejecutar/preflight-1.md
-    name: review-task-disenar-la-bateria-de-lenguajes-formales-que-prueba-lo-que-crab-puede-expresar-y-ejecutar-preflight-1
   - path: desk/reviews/task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte/preflight-1.md
     name: review-task-g1-reescribir-el-spec-de-la-capa-g-sobre-sentido-y-verdad-leyendo-wittgenstein-crab-y-el-grafo-conte-preflight-1
-  - path: desk/reviews/task-disenar-y-medir-como-la-base-publicada-pasa-a-ser-el-grafo-lectura-tiempo-especulacion-y-esquema-cra/preflight-1.md
-    name: review-task-disenar-y-medir-como-la-base-publicada-pasa-a-ser-el-grafo-lectura-tiempo-especulacion-y-esquema-cra-preflight-1
   - path: desk/reviews/task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio/preflight-1.md
     name: review-task-la-base-publicada-guarda-la-relacion-y-el-contexto-como-entidades-y-nada-en-edn-opaco-por-proposicio-preflight-1
   - path: desk/reviews/task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual/preflight-1.md
     name: review-task-z0-el-proyecto-de-ejemplo-y-las-preguntas-con-que-un-agente-nuevo-prueba-el-grafo-contextual-preflight-1
-- model: InboxNoteDoc
-  paths:
-  - desk/inbox/20261228-023917-suggestion-hace-falta-el-rbol-merkle-con-git-datomic-y-huellas-por-pedazo.md
 graph_backend: networkx
 policy: {}
 project_graph:
