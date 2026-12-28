@@ -1,0 +1,34 @@
+kimun declare — what the project says today: its declarations (kimun/*.clj) and what their (reading …) readers read from the project files; add and remove are its two writes
+
+commands:
+  declare read [FILE…] [--declared-only]   evaluate declaration files (Clojure; none: the *.clj under kimun/) as one project and show their propositions, and the ones their (reading …) readers read from the project files; --declared-only runs no reader
+  declare add --to FILE 'FORM' [--context NAME [--require NS]...]   append one form to a declaration file if the set still evaluates and the form is new (--context creates the file, requiring each NS: vocab.X under the alias X); one of the two writes of the group
+             [--by NAME] [--entry NAME]   the author the form is signed with (default $KIMUN_AUTHOR, else git user.name, else kimun-<entry>)
+  declare remove --to FILE 'FORM'                  take that same top-level form out of the file if the project still evaluates without it; git keeps the history
+  declare anchors [FILE…] [--since COMMIT]   resolve the (at …) anchors of declarations against the files; with a commit (or the pointer of a store here) git says what changed; read-only
+  declare terms [FILE…]       every term of the declarations with how many propositions name it and its dotted ancestors (implicit ones marked); read-only
+  declare about TERM [FILE…] [--exact] · about --path PATH [FILE…]   the propositions where TERM (or a more specific one) appears; or what is known of a project file (anchors on it, (files …) patterns that reach it, the term that is that path); read-only
+             · about --proposition ID   one proposition by canonical ID and the ones that reference it
+  declare members 'PATTERN'   the project files (from the project root) (git's, else the directory's) a (files PATTERN) node reaches, expanded now; read-only
+  declare generate [--check]  run the recipes of (generated PATH RECIPE) and write each generated document (atomic; never under kimun/, .git/ or .kimun/; if a recipe fails, none); --check writes nothing and exits 3 if any differs
+  declare preview [PATH…]     preview the text of (generated PATH RECIPE) in memory without writing; optional PATH filters to those declared recipes
+
+options (the ones of every command: `kimun help all`):
+  --by NAME          declare add: the author the form is signed with (default: $KIMUN_AUTHOR, else git config user.name, else kimun-<entry>)
+  --check            declare generate: do not write; say which generated files differ from what their recipe gives today (exit 3 if any)
+  --context NAME     declare add: create the file given by --to with (ns NAME) when it does not exist; check: the context whose shapes judge the facts; publications show/diff: only the statements of this context
+  --declared-only    declare read: do not run the readers of (reading …); only what the declarations say
+  --entry NAME       declare add: the entry writing (cli, mcp…); names the last-resort author kimun-NAME (default cli)
+  --exact            declare about: only the term itself, not the more specific ones (UI.view.dashboard under UI.view)
+  --path PATH        declare about: project file path relative to working directory
+  --proposition ID   declare about: inspect a proposition by canonical ID and propositions referencing it
+  --require NS       declare add: a context the new file requires, vocab.X under the alias X (with --context; repeatable)
+  --since COMMIT     Commit to compare the working tree with (stores changed; default: pointer)
+  --to FILE          declare add/remove: declaration file under the project to append to or remove a form from
+
+an example that runs as written in a project (add --format text to read it):
+example: kimun declare about --path README.md
+
+· names for `about`: `kimun declare terms` · the ID of `about --proposition` is the :id every answer shows
+· in eval: (about NAME) · (about-path PATH) · (anchors {:path PATH}) · (q {:r REL :context C}) · why a statement holds: (certainty "prop:ID")
+· not yet: there is no way to try a statement without writing it. `declare add` writes the file, and no rule (shape) is checked when adding: check afterwards with `kimun eval '(validate-shapes)'` and take it back with `declare remove`

@@ -10,7 +10,7 @@
   (apply (requiring-resolve sym) args))
 
 (def usage
-  "Usage text shown by `kimun`, `kimun help` and `--help`."
+  "The first screen of the help: what `kimun`, `kimun help` and `--help` show."
   surface/usage)
 
 (def group-specs
@@ -20,6 +20,11 @@
 (def formats
   "Accepted values of `--format`."
   surface/formats)
+
+(defn format-of
+  "The `--format` a raw `argv` asks for, for a command line that could not be parsed."
+  [argv]
+  (surface/format-of argv))
 
 (defn run
   "Runs `argv` with environment map `env` and working directory `cwd`; returns

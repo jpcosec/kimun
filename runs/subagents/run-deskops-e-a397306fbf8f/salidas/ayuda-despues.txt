@@ -1,0 +1,38 @@
+kimun — what a project says, where it says it and since when (content-addressed knowledge store, SLDB v2)
+
+usage: kimun <group> <command> [options]
+       kimun eval '<form>'        evaluate a form; a bare '(...)' is eval too
+       kimun help <group>         the commands of one group, its options and an example that runs
+       kimun help forms [WORD]    the forms of eval, one per line; WORD keeps one category or the forms that mention it
+       kimun help all             every command of every group on one page
+       options anywhere: --format json|edn|text (json unless asked; text is the one to read) · -o FILE · --help · --version
+
+by what you want to do (what is between `` runs as written; CAPITALS are yours to replace):
+  start in a project            `kimun help start`   there is no init: a project is its kimun/*.clj files
+  what a file says              `kimun declare about --path README.md`   each statement read from the file, its context and the part of the file
+                                `kimun declare anchors`   those parts with their lines · in eval: (anchors {:path "README.md"})
+  what is said about a name     `kimun declare about NAME`   names: `kimun declare terms` · by relation and context: `kimun eval '(q {:r "REL" :context "C"})'`
+  what it said before           `kimun publications`   a publication (ES: publicación) is what kimun saw each time the sources changed
+                                `kimun publications show PUB --context C`   what it said then · `kimun publications diff FROM TO`   what changed and the files that caused it
+  whether anything changed      `kimun stores changed --since HEAD`   the files that differ from that commit · `kimun history list`   what kimun itself wrote
+  why a statement holds         `kimun declare about --proposition ID`   the statements that back it, each with its file and part (ID: the :id an answer shows)
+                                `kimun eval '(certainty "prop:ID")'`   each support and whether it still resolves · since when: `kimun publications diff FROM TO --about NAME`
+  check the rules               `kimun eval '(validate-shapes)'`   every rule (SHACL shape) against the facts of all contexts together
+                                `kimun check NAME --context C`   one term under the rules of C · `kimun doctor`   the whole project
+  export to a standard format   `kimun eval '(export-rdf {:format :trig :contexts ["C"]})'`   RDF (TriG or Turtle) · what the export loses: `kimun eval '(export-rdf-check)'`
+  query in a standard language  `kimun sparql 'SELECT ?g ?a ?r ?b WHERE { GRAPH ?g { ?a ?r ?b } } LIMIT 5'`   SPARQL; GRAPH ?g or --context C keeps the contexts apart
+  find                          `kimun search WORDS`   terms · `kimun grep PATTERN`   text of the files · `kimun graph find TEXT`   nodes
+  write                         `kimun declare add --to kimun/FILE.clj 'FORM'` · `kimun declare remove --to kimun/FILE.clj 'FORM'` · undo: `kimun history revert ID`
+
+not yet — no command and no form does these, so do not look for one:
+  try a statement without writing it, inside a context (declare add writes; eval --memory puts it in the context kimun.session)
+  check a rule against the facts of one context only, or as the facts were at a past publication
+  run a battery of tests of the languages (RDF, SHACL, SPARQL, OWL); kimun vocab check only sees vocabularies a repo compiles itself
+
+groups — `kimun help GROUP`:
+  declare publications stores history eval sparql check doctor related rel common next graph
+  search grep models extract render validate fields edit view vocab types plugins pkg
+  code include pod pdf serve mcp repl resident
+  retired, each names its replacement: anchors anchor derive
+
+exit codes: 0 ok · 1 missing · 2 ambiguous · 3 rejected · 4 conflict · 5 store · 6 usage · 7 capability · 70 unexpected

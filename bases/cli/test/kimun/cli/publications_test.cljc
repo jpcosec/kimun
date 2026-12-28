@@ -172,11 +172,13 @@
   (let [lines (str/split-lines (get-in (run "--help") [:data :usage]))
         at (first (keep-indexed (fn [i l] (when (str/includes? l "publicación") i)) lines))]
     (is (some? at) "the word a newcomer looks for")
-    (is (< at 15) "before the list of every command")
-    (is (some #(str/starts-with? % "  publications diff FROM TO") (take 20 lines)))
-    (is (some #(str/includes? % "start when the database of the project was created") (take 20 lines))))
-  (testing "and the help of the group is those lines"
+    (is (< at 20) "among the things one wants to do")
+    (is (some #(str/includes? % "`kimun publications diff FROM TO`") lines))
+    (is (some #(str/includes? % "`kimun publications show PUB --context C`") lines)))
+  (testing "and the help of the group says the rest"
     (let [usage (surface/help ["publications"])]
+      (is (str/includes? usage "start when the database of the project was created"))
+      (is (str/includes? usage "no `publications check`") "what it does not do yet")
       (is (str/includes? usage "publications show PUB"))
       (is (str/includes? usage "publications diff FROM TO"))
       (is (not (str/includes? usage "declare read"))))

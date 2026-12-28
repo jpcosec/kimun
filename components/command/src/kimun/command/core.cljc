@@ -69,7 +69,7 @@
   surface/group-specs)
 
 (def usage
-  "Usage text shown by `kimun`, `kimun help` and `--help`."
+  "The first screen of the help: what `kimun`, `kimun help` and `--help` show."
   surface/usage)
 
 (defn version-data
@@ -82,11 +82,11 @@
   [base]
   (keys (merge groups (:groups base))))
 
-(defn- format-of
-  "The `--format` value present in raw `argv`, for rendering parse errors."
-  [argv]
-  (let [v (second (drop-while #(not= "--format" %) argv))]
-    (if (contains? args/formats v) v "json")))
+(defn- forms-help
+  "The help of `help forms [WORD]`: the forms of eval the sessions of `sdk` offer, as text."
+  [sdk cwd word]
+  (let [catalog (get ((sdk-of sdk) {:root cwd :session-box (atom nil)}) 'sdk-catalog)]
+    (lazy-call 'kimun.sdk.interface/catalog-text (if word (catalog word) (catalog)) word)))
 
 (def ^:private starting-words
   "What one types looking for the command that starts a project."
@@ -95,6 +95,9 @@
 (defn- route [{:keys [args opts]} ctx argv groups]
   (let [[group sub] args]
     (cond
+      (and (= "help" group) (= surface/forms-topic sub) (:sdk-var ctx))
+      (env/ok "help" {:data {:usage (forms-help (:sdk-var ctx) (:cwd ctx) (get args 2))}})
+
       (or (empty? argv) (:help opts) (= "help" group))
       (env/ok "help" {:data {:usage (surface/help args)}})
 
@@ -147,7 +150,7 @@
   (let [argv (rewrite-pod-version (vec argv))
         parsed (errors/wrap #(args/parse argv env group-specs))]
     (if (false? (:ok parsed))
-      {:envelope parsed :fmt (format-of argv)}
+      {:envelope parsed :fmt (surface/format-of argv)}
       (let [ctx {:env env :cwd cwd :sdk-var (:sdk base) :service (:service base)}
             envelope (env/collecting-notices
                       (fn [] (errors/wrap #(route (assoc-in parsed [:opts :sdk] (sdk-of (:sdk base)))

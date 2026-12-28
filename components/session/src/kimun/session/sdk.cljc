@@ -30,7 +30,7 @@
    {:form "(publication pub [opts])" :doc "What the project said at publication pub (its number, batch or commit): statements and the files each was read from."}
    {:form "(publication-diff from to [opts])" :doc "What changed between two publications: statements that appeared, disappeared, or gained or lost a source file."}
    {:form "(do f1 f2 ...)" :doc "Evaluate forms sequentially, threading DB state."}
-   {:form "(help)" :doc "List available REPL forms."}])
+   {:form "(help)" :doc "List the forms of the kernel (these). Every form: (sdk-catalog), or `kimun help forms` to read them one per line."}])
 
 (def ^:private catalog
   [{:name "publications"

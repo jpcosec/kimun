@@ -1,7 +1,8 @@
 (ns kimun.cli.main
   "Entry point of the `kimun` CLI (docs/v2/06 §1), a client: it answers `--help`, `--version`
-   and `resident` by itself and forwards everything else to the service of the project,
-   printing what comes back. It runs no command of its own."
+   and `resident` by itself and forwards everything else to the service of the project
+   (`help forms` too: the forms of eval are the ones of the SDK), printing what comes back. It
+   runs no command of its own."
   (:require [kimun.cli.client :as client]
             [kimun.cli.lifecycle :as lifecycle]
             [kimun.cli.line :as line]
@@ -11,7 +12,8 @@
 
 (defn answered-here
   "`{:envelope :fmt}` for a command line that needs no service (help, version and
-   `resident`), else nil: one that does not stand goes to the service, which says why."
+   `resident`), else nil: one that does not stand goes to the service, which says why, and so
+   does `help forms`."
   [argv env cwd]
   (let [{:keys [args opts bad]} (line/parse argv)
         [group sub] args
@@ -24,6 +26,9 @@
        :fmt (if (surface/formats fmt) fmt "json")}
 
       (seq bad) nil
+
+      ;; the forms of eval are listed by who holds the SDK
+      (and (= "help" group) (= surface/forms-topic sub)) nil
 
       (or (empty? argv) (:help opts) (= "help" group))
       {:envelope (envelope/ok "help" {:data {:usage (surface/help args)}}) :fmt "text"}

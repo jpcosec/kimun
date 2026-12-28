@@ -1,9 +1,11 @@
 (ns kimun.surface.core
-  "What the command line offers, as data: the usage text, the version of the running
-   product and the global options. The client answers `--help` and `--version` from it, and
-   the commands render the same."
+  "What the command line offers, as data: the first screen of the help, by what one wants
+   to do; the help of each group (its commands, its options, an example that runs); the
+   version of the running product and the global options. The client answers `--help` and
+   `--version` from it, and the commands render the same."
   (:require [clojure.java.io :as io]
-            [clojure.string :as str]))
+            [clojure.string :as str]
+            [kimun.surface.specs :as specs]))
 
 (def formats
   "Accepted values of `--format`."
@@ -19,154 +21,388 @@
    :help    {:desc "Show usage (of the group or command it follows)" :alias :h :coerce :boolean}
    :version {:desc "Show version" :coerce :boolean}})
 
+(defn format-of
+  "The `--format` a raw `argv` asks for (`--format V` or `--format=V`), for a command line
+   that could not be parsed; json when it names none, or one that does not exist."
+  [argv]
+  (let [v (some (fn [[t following]]
+                  (cond (= "--format" t) following
+                        (str/starts-with? (str t) "--format=") (subs t 9)))
+                (partition 2 1 [nil] (take-while #(not= "--" %) argv)))]
+    (if (contains? formats v) v "json")))
+
+(def ^:private exit-codes
+  "exit codes: 0 ok · 1 missing · 2 ambiguous · 3 rejected · 4 conflict · 5 store · 6 usage · 7 capability · 70 unexpected")
+
+(def ^:private global-options
+  ["options of every command:"
+   "  --store PATH    store directory (.kimun or its project dir); else $KIMUN_STORE, else walk-up"
+   "  --format FMT    json (default) | edn | text | md | yaml | ast"
+   "  --actor NAME    actor recorded in transactions (default $KIMUN_AUTHOR, else git user.name)"
+   "  --debug         print the stacktrace of an unexpected error to stderr"
+   "  --wait          if another process is writing the store, wait for it (default: fail with store/busy)"
+   "  -o/--output FILE   write the result instead of printing · -f/--file FILE   read the input/query from a file"])
+
+(def ^:private topics
+  "The help of each group, in the order `help all` lists them: `:about` what it is for,
+   `:lines` its commands (each with its continuation lines), `:example` a command line that
+   runs as written in any project (or `:no-example`, why it has none), `:notes` what a
+   newcomer needs besides, and what the group does not do yet. `start` is a topic, not a
+   group."
+  [{:group "start"
+    :about "how to start: there is no init, a project is its kimun/*.clj files"
+    :lines ["  start   in an existing project, with nothing written yet: `kimun grep PATTERN` and `kimun declare members 'docs/**/*.md'`;"
+            "          then write kimun/NAME.clj with a (reading …) and run `kimun declare read` (README, «A project that already exists»)"]
+    :example "kimun declare read"
+    :notes ["then: `kimun --help` lists what to ask by what you want to do"]}
+   {:group "declare"
+    :about "what the project says today: its declarations (kimun/*.clj) and what their (reading …) readers read from the project files; add and remove are its two writes"
+    :lines ["  declare read [FILE…] [--declared-only]   evaluate declaration files (Clojure; none: the *.clj under kimun/) as one project and show their propositions, and the ones their (reading …) readers read from the project files; --declared-only runs no reader"
+            "  declare add --to FILE 'FORM' [--context NAME [--require NS]...]   append one form to a declaration file if the set still evaluates and the form is new (--context creates the file, requiring each NS: vocab.X under the alias X); one of the two writes of the group"
+            "             [--by NAME] [--entry NAME]   the author the form is signed with (default $KIMUN_AUTHOR, else git user.name, else kimun-<entry>)"
+            "  declare remove --to FILE 'FORM'                  take that same top-level form out of the file if the project still evaluates without it; git keeps the history"
+            "  declare anchors [FILE…] [--since COMMIT]   resolve the (at …) anchors of declarations against the files; with a commit (or the pointer of a store here) git says what changed; read-only"
+            "  declare terms [FILE…]       every term of the declarations with how many propositions name it and its dotted ancestors (implicit ones marked); read-only"
+            "  declare about TERM [FILE…] [--exact] · about --path PATH [FILE…]   the propositions where TERM (or a more specific one) appears; or what is known of a project file (anchors on it, (files …) patterns that reach it, the term that is that path); read-only"
+            "             · about --proposition ID   one proposition by canonical ID and the ones that reference it"
+            "  declare members 'PATTERN'   the project files (from the project root) (git's, else the directory's) a (files PATTERN) node reaches, expanded now; read-only"
+            "  declare generate [--check]  run the recipes of (generated PATH RECIPE) and write each generated document (atomic; never under kimun/, .git/ or .kimun/; if a recipe fails, none); --check writes nothing and exits 3 if any differs"
+            "  declare preview [PATH…]     preview the text of (generated PATH RECIPE) in memory without writing; optional PATH filters to those declared recipes"]
+    :example "kimun declare about --path README.md"
+    :notes ["names for `about`: `kimun declare terms` · the ID of `about --proposition` is the :id every answer shows"
+            "in eval: (about NAME) · (about-path PATH) · (anchors {:path PATH}) · (q {:r REL :context C}) · why a statement holds: (certainty \"prop:ID\")"
+            "not yet: there is no way to try a statement without writing it. `declare add` writes the file, and no rule (shape) is checked when adding: check afterwards with `kimun eval '(validate-shapes)'` and take it back with `declare remove`"]}
+   {:group "publications"
+    :about "what the project said before (ES: publicación): kimun writes a publication each time it reads the project after its sources changed"
+    :lines ["  publications                 list them, oldest first: number (1 is the first), when, the commit git was at, batch; they start when the database of the project was created"
+            "  publications show PUB [--context C] [--about NAME]   what the project said at publication PUB (its number, its batch or the start of its commit): each statement, its context and the files it was read from"
+            "             with no option only what was read from project files; --context C every statement of that context; --about NAME the ones naming a term, a relation or a file"
+            "  publications diff FROM TO [--context C] [--about NAME]   what changed between two publications: statements that appeared, disappeared, or gained or lost a source file, and the files whose change caused it"
+            "             in eval: (publications) · (publication 2 {:context \"qa\"}) · (publication-diff 1 2); every SDK form is listed by `kimun eval '(sdk-catalog)'`"]
+    :example "kimun publications show 1"
+    :notes ["since when a statement holds, or when it lost a source: `publications diff FROM TO --about NAME` between each pair; :commit of the later one is the revision that caused it"
+            "not yet: checking a rule (shape) as the facts were at a publication. There is no `publications check`; `show PUB --context C` gives the statements to judge by hand"]}
+   {:group "stores"
+    :about "whether the files are as kimun last saw them: what git says changed, the state of the anchors in those files, and the pointer «looked up to this commit»"
+    :lines ["  stores health [--full]      verdict: ok | degraded (run: …) | needs-human (inspect: …); opens only what git says changed since the pointer"
+            "  stores sense [--once] [--full]   one read-only observation: structured signals; opens only what git says changed since the pointer (--full: every document)"
+            "  stores changed [--since COMMIT]   what git says changed since COMMIT (default: the pointer) and the state of the marks in those files; read-only"
+            "  stores seen [--set COMMIT]   the pointer \"looked up to this commit\" (seen.edn): read it, or move it (COMMIT; HEAD is one); writes only seen.edn"
+            "  stores heartbeat [--interval SECONDS] [--beats N] [--full]   repeat that observation; NDJSON stream on stdout, writes nothing"]
+    :example "kimun stores changed --since HEAD"
+    :notes ["`stores changed` with no --since needs the pointer: `kimun stores seen --set HEAD` creates it"
+            "to show that nothing was modified: `stores changed --since HEAD` answers :dirty false and no files; `kimun history list` is what kimun itself wrote"]}
+   {:group "history"
+    :about "what kimun itself wrote in the project (the activities every write records) and how to undo it"
+    :lines ["  history list [--group G] [--actor A] [--path P] [--since ISO] · history show ID"
+            "                              the provenance activities every write records (refs/kimun/activities)"
+            "  history revert ID | --group G [--actor A] [--reason R]"
+            "                              revert activities LIFO; a conflict writes nothing"]
+    :example "kimun history list"
+    :notes ["an empty list: kimun has written nothing in this project"]}
+   {:group "eval"
+    :about "evaluate forms over the live project: queries (q, d-q), the SDK (validate-shapes, certainty, anchors, export-rdf, sparql, …) and plain Clojure"
+    :lines ["  eval [EXPR | -f FILE | --stdin] [--memory|--engine ENGINE] [--read-only] [--no-reading] [--tolerant]   evaluate Clojure / Datalog / SDK S-expressions over kernel DB; a bare '(...)' is eval"]
+    :example "kimun eval '(summary)'"
+    :notes ["the forms, one per line: `kimun help forms` · one category, or the forms that mention a word, with their whole description and an example: `kimun help forms WORD` (`kimun help forms rdf`)"
+            "the same as data: (sdk-catalog) · (sdk-catalog \"WORD\") · (help) lists only the forms of the kernel"
+            "common ones: (q {:r REL :a A :b B :context C}) · (validate-shapes) · (certainty \"prop:ID\") · (anchors {:path PATH}) · (export-rdf {:format :trig :contexts [\"C\"]}) · (publications)"
+            "not yet: trying a statement inside a context without writing it. --memory keeps the files and the database untouched, but what (assert-prop R A B) adds lands in the context kimun.session, not in a context of the project"]}
+   {:group "sparql"
+    :about "query in a standard language: read-only SPARQL over the RDF (TriG) projection of the project"
+    :lines ["  sparql QUERY | -f|--file FILE [--context C] [--limit N]   read-only SPARQL query (SELECT/ASK/CONSTRUCT/DESCRIBE) over TriG projection"
+            "             sparql 'SELECT ?a ?r ?b WHERE { ?a ?r ?b } LIMIT 5'   a name an answer shows goes between <>: { ?a <context/relation> <Term> }"]
+    :example "kimun sparql 'SELECT ?g ?a ?r ?b WHERE { GRAPH ?g { ?a ?r ?b } } LIMIT 5'"
+    :notes ["each context is a named graph: `GRAPH ?g { … }` says which context an answer comes from and --context C asks one; with neither, the contexts are mixed"
+            "the RDF itself: `kimun eval '(export-rdf {:format :trig})'` · in eval: (sparql QUERY {:contexts #{\"C\"}})"]}
+   {:group "check"
+    :about "the facts about one term with their value under the rules (SHACL shapes) of a context"
+    :lines ["  check A [--context C]       facts about A with their operational value (SHACL, against the shapes of context C)"]
+    :no-example "it needs a term of your project (`kimun declare terms` lists them): `kimun check NAME --context C`"
+    :notes ["every rule at once: `kimun eval '(validate-shapes)'` · `kimun doctor`"
+            "not yet: --context chooses the shapes, not the facts. A rule of context C is judged with the facts of every context together, so what another context says can break it; checking a rule against the facts of one context only, or at a past publication, does not exist"]}
+   {:group "doctor"
+    :about "one diagnosis of the project: declarations, anchors, rules (shapes), what git versions; exit 3 when it finds an error"
+    :lines ["  doctor [--strict] [--full] [--only expected|repairable|error]   unified project diagnostics classifying findings into expected, repairable, or error, one per cause (--full: one per case)"]
+    :example "kimun doctor"
+    :notes ["its shape findings are those of `kimun eval '(validate-shapes)'`: every rule against the facts of all contexts together"]}
+   {:group "related"
+    :about "what a term is joined to"
+    :lines ["  related A                   what A is joined to; symbols resolve to graph terms (exact name, else declared title/label; ambiguous exit 2, missing exit 1 with suggestions)"]
+    :no-example "it needs a term of your project (`kimun declare terms` lists them): `kimun related NAME`"}
+   {:group "rel"
+    :about "how two terms are related"
+    :lines ["  rel A B                     how A and B are related"]
+    :no-example "it needs two terms of your project (`kimun declare terms` lists them): `kimun rel A B`"}
+   {:group "common"
+    :about "what two terms have in common"
+    :lines ["  common A B                  what A and B have in common"]
+    :no-example "it needs two terms of your project (`kimun declare terms` lists them): `kimun common A B`"}
+   {:group "next"
+    :about "the state of a term in its state machine (SCXML) and the events it accepts"
+    :lines ["  next A [--advance [--event E]]   A's state in its SCXML machine and the events it accepts; --advance takes the transition (revertible with history revert)"]
+    :no-example "it needs a term of your project that a state machine governs: `kimun next NAME`"}
+   {:group "graph"
+    :about "the propositions as a graph of nodes and links: neighbours, paths, cycles, order, components"
+    :lines ["  graph data [--relation R] [--kind K] [--limit N]   the propositions as a node/link graph (the same `/api/graph` serves)"
+            "  graph cycles [--relation R] [--limit N]   the cycles of the relations"
+            "  graph node ID               one node with what leaves and reaches it"
+            "  graph edges-from NODE       the propositions whose subject is NODE"
+            "  graph edges-to NODE         the propositions whose object is NODE"
+            "  graph neighbors NODE [--relation R]   the nodes joined to NODE"
+            "  graph descendants NODE --relation R   the transitive closure of a relation from NODE"
+            "  graph parent NODE --relation R   the nodes that reach NODE in one step over R"
+            "  graph roots --relation R    the tops of R (nodes that reach another one and that nobody reaches)"
+            "  graph find TEXT [--kind K] [--limit N]   the nodes whose ID or label holds TEXT, case insensitive, best match first"
+            "  graph path FROM TO [--relation R] [--directed]   shortest path"
+            "  graph order [--relation R]  dependency layers"
+            "  graph components [--relation R]   components and isolated nodes"
+            "  graph similar ID [--relation R] [--limit N]   nodes sharing targets"
+            "  graph export [-o FILE] [--relation R]   the whole graph as the portable node-link map (nodes/links: what a graph UI consumes), or write it under the project root"]
+    :example "kimun graph data --limit 5"
+    :notes ["a NODE is an id `graph data` or `graph find TEXT` shows; a relation is written as its context writes it (`context/relation`)"]}
+   {:group "search"
+    :about "ranked search over the terms of the graph"
+    :lines ["  search QUERY… [--k N] [--class C] [--ranker bm25|embedding|hybrid]   ranked search over the graph's terms: [{:id :title :score :tags :ranker}]; hybrid (BM25 + embeddings) by default when the optional adapter is active (bb embeddings-env), else bm25; --class keeps terms that are, descend from, or are instances of C"
+            "  search --eval FILE [--k N] [--class C]   evaluate the search against a YAML question set: {n hit-at-1 hit-at-k mrr tag-hit-at-k}"]
+    :example "kimun search readme"
+    :notes ["it ranks terms, not file contents: for the text of the files, `kimun grep PATTERN`"]}
+   {:group "grep"
+    :about "search the text of the project files"
+    :lines ["  grep PATTERN [--glob G]... [--literal] [--ignore-case] [--context N] [--limit N]   search project file contents (regex unless --literal; git-ignored and binary files skipped; read-only)"]
+    :example "kimun grep kimun --limit 5"}
+   {:group "models"
+    :about "the document models, (def-projection …), the project declares: which documents each reads and whether they round-trip"
+    :lines ["  models list [--counts] | show NAME | check [NAME]   the (def-projection …) models the project declares (--counts adds how many documents each links and reads), the rules of one, or whether the documents they link round-trip"
+            "  models add-field NAME TERM --key K --placement frontmatter|title|section [--title T]   make a projection read a field its shape already declares"
+            "  models remove-field NAME TERM   stop a projection from reading a field (its shape keeps the property), rolled back if no one would read a required one"]
+    :example "kimun models list"}
+   {:group "extract"
+    :about "the typed payload of a document, read with a model"
+    :lines ["  extract [MODEL] --input DOC.md [-o|--output FILE]   typed payload of a document (no store needed)"]
+    :no-example "it needs a document and a model of your project (`kimun models list`): `kimun extract MODEL --input DOC.md`"}
+   {:group "render"
+    :about "the Markdown of a payload, written with a model"
+    :lines ["  render [MODEL] --data PAYLOAD.json|yaml [-o|--output FILE]   Markdown of a payload"]
+    :no-example "it needs a payload and a model of your project (`kimun models list`): `kimun render MODEL --data PAYLOAD.json`"}
+   {:group "validate"
+    :about "whether one document or payload fits its model"
+    :lines ["  validate [MODEL] --input DOC.md | --data FILE [--mode render-validity|strict-roundtrip]"
+            "                              MODEL (or --model): X.edn | def-projection NAME in kimun/"]
+    :no-example "it needs a document and a model of your project (`kimun models list`): `kimun validate MODEL --input DOC.md`"
+    :notes ["this is about one document and its model. The rules of the project (SHACL shapes): `kimun eval '(validate-shapes)'`, `kimun check NAME --context C` or `kimun doctor`"]}
+   {:group "fields"
+    :about "read or write one field of a document a model reads"
+    :lines ["  fields get|show DOC PATH · fields set|create|update DOC PATH VALUE"
+            "                              read or write one field of a linked projection document"]
+    :no-example "it needs a document of your project that a model reads (`kimun models list --counts`): `kimun fields get DOC PATH`"}
+   {:group "edit"
+    :about "replace text in a project file, atomically and as an activity that can be reverted"
+    :lines ["  edit FILE --edits EDN|-f FILE --expected-hash H [--actor A] [--reason R] [--group G]"
+            "                              apply [{:old s :new s}] replacements to FILE atomically (hash-checked; an activity, revertable)"]
+    :no-example "it writes, and needs the hash of the file as you read it: (:content-hash (decompose-doc \"FILE\")) in eval"}
+   {:group "view"
+    :about "a view of the graph written as a specIR spec"
+    :lines ["  view export --view NAME|EDN --notation ID [--out FILE]   specIR spec YAML of a view (statechart, uml-class, component, activity); FILE stays under the project root"]
+    :no-example "it needs a view of your project (in eval: (views)) or an EDN view spec: `kimun view export --view NAME --notation component`"}
+   {:group "vocab"
+    :about "compile an RDF vocabulary into a vocab.<P> context, and check the ones a repo compiled"
+    :lines ["  vocab compile SOURCE --prefix P [--iri I] [--out F] | check [PREFIX]   compile a Turtle / RDF-XML vocabulary to a deterministic vocab.<P> context, or check sources and round trip"
+            "             --author NAME --url URL --rdf-format turtle|xml   who the compiled vocabulary is attributed to, its source URL and its input format"]
+    :no-example "it works on the vocabularies a repo compiles under resources/kimun/vocab/; elsewhere `vocab check` answers vocab/missing (exit 1)"
+    :notes ["the vocabularies kimun bundles (rdf, rdfs, owl, sh, skos, …) are not checked from a project: `kimun pkg list` lists them"
+            "not yet: a battery of tests of the languages kimun can express (RDF, SHACL, SPARQL, OWL). What exists, in eval: (export-rdf-check) · (validate-shapes) · (sparql QUERY) · (reason) · (semantic-health)"]}
+   {:group "types"
+    :about "the universal types of the project and the structure of its files"
+    :lines ["  types list | check [FILE…] | compact [PATH…] [--cluster] [--min-run N]  universal typing & AST compaction"]
+    :example "kimun types list"}
+   {:group "plugins"
+    :about "the plugins (groups of commands) active in the project: the ones kimun brings and the ones kimun/plugins/*.clj declares"
+    :lines ["  plugins [list | show NAME]    list or inspect active baseline and project-governed plugins (`kimun/plugins/*.clj`)"]
+    :example "kimun plugins list"}
+   {:group "pkg"
+    :about "the packages (vocabularies and plugins by ring): validate, list, scaffold"
+    :lines ["  pkg check [--ring N] | list [--ring N] | new --ring <1|2|3|4> <id> [--dir DIR] [--prefix P] [--iri I] [--quarantine --retire-when C] [--overwrite]   validate pkg.edn manifests, list in ring order, or scaffold per-ring package"
+            "  pkg init <name> [--kind clj|ui] [--dir DIR] [--no-lean]   generate a complete governed plugin repository (packages/, kimun.lock.edn, formal/lean, CI, hook, AGENTS.md)"
+            "             pkg init --kind clj|ui [--dir DIR] [--no-lean] [--lean] · pkg init --overwrite --quarantine --retire-when CRITERIA   refuse to overwrite, run the Lean proofs, mark generated, or set the retirement condition"]
+    :example "kimun pkg list"}
+   {:group "code"
+    :about "Code Mode: a read-only Clojure expression over `sdk/*`, in an isolated process with limits"
+    :lines ["  code catalog                list the read-only Clojure SDK (`sdk/*`) for Code Mode"
+            "  code eval CODE              evaluate a read-only Clojure expression in an isolated SCI subprocess (`sdk/*`, 5000 ms timeout, 64 KiB cap; pass `--` before expressions starting with `-`)"]
+    :example "kimun code catalog"
+    :notes ["`sdk/*` is another, smaller catalog than the forms of eval (`kimun help forms`)"]}
+   {:group "include"
+    :about "what this repo versions in git, from kimun.include.edn"
+    :lines ["  include check [--staged] · gitignore [--write] · hook --install|--uninstall"
+            "                              what this repo versions in git, from kimun.include.edn"]
+    :no-example "it needs a kimun.include.edn at the project root; without one `include check` answers include/missing (exit 1)"}
+   {:group "pod"
+    :about "the tree-sitter pod kimun reads code with: where it is looked up, and how to install it"
+    :lines ["  pod install [--version V]   install the tree-sitter pod of release V (default: this kimun's) into ~/.kimun/pods/<version>/<platform>/, verified against SHA256SUMS and MANIFEST.edn; a project that vendors kimun runs this (or sets KIMUN_POD); --version is rewritten to --pod-version inside this group"
+            "  pod path                    which pod the lookup resolves ($KIMUN_POD → user cache → checkout dev build → bundle lib/) and why"]
+    :example "kimun pod path"}
+   {:group "pdf"
+    :about "the text of a PDF, as blocks or as a derived Markdown document"
+    :lines ["  pdf blocks FILE             extract a PDF's text blocks (page, bbox, kind, text); writes nothing"
+            "  pdf ingest FILE [--dir DIR] write <name>.pdf.md (derived projection of FILE) next to FILE or under DIR, through the activity funnel; the PDF stays the authority"]
+    :no-example "it needs a PDF of yours: `kimun pdf blocks FILE.pdf`"}
+   {:group "serve"
+    :about "the HTTP API over the commands"
+    :lines ["  serve [start] [--port N] [--host H] [--token T] [--cors] [--max-body BYTES]   HTTP API over the commands (default 127.0.0.1:8787; a non-loopback --host or --cors needs a token; routes are confined to the project)"
+            "                              --token (or $KIMUN_SERVE_TOKEN) requires `Authorization: Bearer TOKEN`"]
+    :no-example "it runs until it is stopped: `kimun serve --port 8787`"}
+   {:group "mcp"
+    :about "the MCP server over stdio: the commands as tools"
+    :lines ["  mcp [--extension CMD]…      MCP server over stdio (JSON-RPC, one message per line): declare, stores, code, eval, plugins, types, models, graph and sexpr commands as tools; each --extension CMD is an MCP server over stdio whose tools are mounted too (docs/v2/06, section mcp)"]
+    :no-example "it runs until its input ends: `kimun mcp`"}
+   {:group "repl"
+    :about "an interactive session of eval on stdin/stdout"
+    :lines ["  repl [start] [--memory|--engine ENGINE]   stateful interactive Clojure S-expression REPL on stdin/stdout"]
+    :no-example "it runs until its input ends: `kimun repl`; the forms are those of `kimun help forms`"}
+   {:group "resident"
+    :about "the service kimun leaves running per project so the next command answers fast"
+    :lines ["  resident [status|stop|start]  inspect, stop, or start the per-project resident session server"
+            "             --root PATH --socket FILE --lock FILE --idle-ms MS   where the project root and the resident socket, lock and idle timeout are"]
+    :example "kimun resident status"}
+   {:group "anchors" :retired true
+    :about "retired: use `kimun declare anchors`"
+    :lines ["  anchors                     retired: answers cli/usage naming `declare anchors`"]}
+   {:group "anchor" :retired true
+    :about "retired: use `kimun declare add`"
+    :lines ["  anchor add                  retired: answers cli/usage naming `declare add`"]}
+   {:group "derive" :retired true
+    :about "retired: use `kimun declare generate`"
+    :lines ["  derive                      retired: answers cli/usage naming its replacement (generated)"]}])
+
+(def ^:private group-rows
+  "The names of the groups as the first screen lists them."
+  (let [named (remove #(= "start" (:group %)) topics)
+        live (map :group (remove :retired named))
+        row (fn [names] (str "  " (str/join " " names)))]
+    (concat (map row (partition-all 13 live))
+            [(str "  retired, each names its replacement: " (str/join " " (map :group (filter :retired named))))])))
+
 (def usage
-  "Usage text shown by `kimun`, `kimun help` and `--help`."
-  (str/join "\n"
-            ["kimun — content-addressed knowledge store (SLDB v2)"
-             ""
-             "usage: kimun <group> <command> [options]"
-             "       kimun '<s-expr>' | eval '<s-expr>' | repl"
-             "       kimun --version | --help"
-             "       options anywhere: --format json|edn|text [--debug] · -o/--output FILE (write the result instead of printing) · -f/--file FILE (read the input/query from a file)"
-             ""
-             "getting started (there is no init: a project is its kimun/*.clj files):"
-             "  start   in an existing project, with nothing written yet: `kimun grep PATTERN` and `kimun declare members 'docs/**/*.md'`;"
-             "          then write kimun/NAME.clj with a (reading …) and run `kimun declare read` (README, «A project that already exists»)"
-             ""
-             "publications (ES: publicación) — what the project said before: kimun writes one each time it reads the project after its sources changed"
-             "  publications                 list them, oldest first: number (1 is the first), when, the commit git was at, batch; they start when the database of the project was created"
-             "  publications show PUB [--context C] [--about NAME]   what the project said at publication PUB (its number, its batch or the start of its commit): each statement, its context and the files it was read from"
-             "             with no option only what was read from project files; --context C every statement of that context; --about NAME the ones naming a term, a relation or a file"
-             "  publications diff FROM TO [--context C] [--about NAME]   what changed between two publications: statements that appeared, disappeared, or gained or lost a source file, and the files whose change caused it"
-             "             in eval: (publications) · (publication 2 {:context \"qa\"}) · (publication-diff 1 2); every SDK form is listed by `kimun eval '(sdk-catalog)'`"
-             ""
-             "kernel & plugins:"
-             "  eval [EXPR | -f FILE | --stdin] [--memory|--engine ENGINE] [--read-only] [--no-reading] [--tolerant]   evaluate Clojure / Datalog / SDK S-expressions over kernel DB; a bare '(...)' is eval"
-             "  repl [--memory|--engine ENGINE]   stateful interactive Clojure S-expression REPL on stdin/stdout"
-             "  plugins [list | show NAME]    list or inspect active baseline and project-governed plugins (`kimun/plugins/*.clj`)"
-             "  types list | check [FILE…] | compact [PATH…] [--cluster] [--min-run N]  universal typing & AST compaction"
-             "  pkg check [--ring N] | list [--ring N] | new --ring <1|2|3|4> <id> [--dir DIR] [--prefix P] [--iri I] [--quarantine --retire-when C] [--overwrite]   validate pkg.edn manifests, list in ring order, or scaffold per-ring package"
-             "  pkg init <name> [--kind clj|ui] [--dir DIR] [--no-lean]   generate a complete governed plugin repository (packages/, kimun.lock.edn, formal/lean, CI, hook, AGENTS.md)"
-             "             pkg init --kind clj|ui [--dir DIR] [--no-lean] [--lean] · pkg init --overwrite --quarantine --retire-when CRITERIA   refuse to overwrite, run the Lean proofs, mark generated, or set the retirement condition"
-             "  doctor [--strict] [--full] [--only expected|repairable|error]   unified project diagnostics classifying findings into expected, repairable, or error, one per cause (--full: one per case)"
-             "  vocab compile SOURCE --prefix P [--iri I] [--out F] | check [PREFIX]   compile a Turtle / RDF-XML vocabulary to a deterministic vocab.<P> context, or check sources and round trip"
-             "             --author NAME --url URL --rdf-format turtle|xml   who the compiled vocabulary is attributed to, its source URL and its input format"
-             "  sparql QUERY | -f|--file FILE [--context C] [--limit N]   read-only SPARQL query (SELECT/ASK/CONSTRUCT/DESCRIBE) over TriG projection"
-             "             sparql 'SELECT ?a ?r ?b WHERE { ?a ?r ?b } LIMIT 5'   a name an answer shows goes between <>: { ?a <context/relation> <Term> }"
-             "  view export --view NAME|EDN --notation ID [--out FILE]   specIR spec YAML of a view (statechart, uml-class, component, activity); FILE stays under the project root"
-             "  graph data [--relation R] [--kind K] [--limit N]   the propositions as a node/link graph (the same `/api/graph` serves)"
-             "  graph cycles [--relation R] [--limit N]   the cycles of the relations"
-             "  graph node ID               one node with what leaves and reaches it"
-             "  graph edges-from NODE       the propositions whose subject is NODE"
-             "  graph edges-to NODE         the propositions whose object is NODE"
-             "  graph neighbors NODE [--relation R]   the nodes joined to NODE"
-             "  graph descendants NODE --relation R   the transitive closure of a relation from NODE"
-             "  graph parent NODE --relation R   the nodes that reach NODE in one step over R"
-             "  graph roots --relation R    the tops of R (nodes that reach another one and that nobody reaches)"
-             "  graph find TEXT [--kind K] [--limit N]   the nodes whose ID or label holds TEXT, case insensitive, best match first"
-             "  search QUERY… [--k N] [--class C] [--ranker bm25|embedding|hybrid]   ranked search over the graph's terms: [{:id :title :score :tags :ranker}]; hybrid (BM25 + embeddings) by default when the optional adapter is active (bb embeddings-env), else bm25; --class keeps terms that are, descend from, or are instances of C"
-             "  search --eval FILE [--k N] [--class C]   evaluate the search against a YAML question set: {n hit-at-1 hit-at-k mrr tag-hit-at-k}"
-             "  related A                   what A is joined to; symbols resolve to graph terms (exact name, else declared title/label; ambiguous exit 2, missing exit 1 with suggestions)"
-             "  rel A B                     how A and B are related"
-             "  common A B                  what A and B have in common"
-             "  check A [--context C]       facts about A with their operational value (SHACL, against the shapes of context C)"
-             "  next A [--advance [--event E]]   A's state in its SCXML machine and the events it accepts; --advance takes the transition (revertible with history revert)"
-             "  anchors                     retired: answers cli/usage naming `declare anchors`"
-             "  anchor add                  retired: answers cli/usage naming `declare add`"
-             "  derive                      retired: answers cli/usage naming its replacement (generated)"
-             "  graph path FROM TO [--relation R] [--directed]   shortest path"
-             "  graph order [--relation R]  dependency layers"
-             "  graph components [--relation R]   components and isolated nodes"
-             "  graph similar ID [--relation R] [--limit N]   nodes sharing targets"
-             "  graph export [-o FILE] [--relation R]   the whole graph as the portable node-link map (nodes/links: what a graph UI consumes), or write it under the project root"
-             "  models list [--counts] | show NAME | check [NAME]   the (def-projection …) models the project declares (--counts adds how many documents each links and reads), the rules of one, or whether the documents they link round-trip"
-             "  models add-field NAME TERM --key K --placement frontmatter|title|section [--title T]   make a projection read a field its shape already declares"
-             "  models remove-field NAME TERM   stop a projection from reading a field (its shape keeps the property), rolled back if no one would read a required one"
-             ""
-             "groups:"
-             "  stores health [--full]      verdict: ok | degraded (run: …) | needs-human (inspect: …); opens only what git says changed since the pointer"
-             "  stores sense [--once] [--full]   one read-only observation: structured signals; opens only what git says changed since the pointer (--full: every document)"
-             "  stores changed [--since COMMIT]   what git says changed since COMMIT (default: the pointer) and the state of the marks in those files; read-only"
-             "  stores seen [--set COMMIT]   the pointer \"looked up to this commit\" (seen.edn): read it, or move it (COMMIT; HEAD is one); writes only seen.edn"
-             "  stores heartbeat [--interval SECONDS] [--beats N] [--full]   repeat that observation; NDJSON stream on stdout, writes nothing"
-             "  include check [--staged] · gitignore [--write] · hook --install|--uninstall"
-             "                              what this repo versions in git, from kimun.include.edn"
-             "  extract [MODEL] --input DOC.md [-o|--output FILE]   typed payload of a document (no store needed)"
-             "  render [MODEL] --data PAYLOAD.json|yaml [-o|--output FILE]   Markdown of a payload"
-             "  validate [MODEL] --input DOC.md | --data FILE [--mode render-validity|strict-roundtrip]"
-             "                              MODEL (or --model): X.edn | def-projection NAME in kimun/"
-             "  fields get DOC PATH · fields set|create|update DOC PATH VALUE"
-             "                              read or write one field of a linked projection document"
-             "  history list [--group G] [--actor A] [--path P] [--since ISO] · history show ID"
-             "                              the provenance activities every write records (refs/kimun/activities)"
-             "  history revert ID | --group G [--actor A] [--reason R]"
-             "                              revert activities LIFO; a conflict writes nothing"
-             "  edit FILE --edits EDN|-f FILE --expected-hash H [--actor A] [--reason R] [--group G]"
-             "                              apply [{:old s :new s}] replacements to FILE atomically (hash-checked; an activity, revertable)"
-             "  declare read [FILE…] [--declared-only]   evaluate declaration files (Clojure; none: the *.clj under kimun/) as one project and show their propositions, and the ones their (reading …) readers read from the project files; --declared-only runs no reader"
-             "  declare add --to FILE 'FORM' [--context NAME [--require NS]...]   append one form to a declaration file if the set still evaluates and the form is new (--context creates the file, requiring each NS: vocab.X under the alias X); one of the two writes of the group"
-             "             [--by NAME] [--entry NAME]   the author the form is signed with (default $KIMUN_AUTHOR, else git user.name, else kimun-<entry>)"
-             "  declare remove --to FILE 'FORM'                  take that same top-level form out of the file if the project still evaluates without it; git keeps the history"
-             "  declare anchors [FILE…] [--since COMMIT]   resolve the (at …) anchors of declarations against the files; with a commit (or the pointer of a store here) git says what changed; read-only"
-             "  declare terms [FILE…]       every term of the declarations with how many propositions name it and its dotted ancestors (implicit ones marked); read-only"
-             "  declare about TERM [FILE…] [--exact] · about --path PATH [FILE…]   the propositions where TERM (or a more specific one) appears; or what is known of a project file (anchors on it, (files …) patterns that reach it, the term that is that path); read-only"
-             "             · about --proposition ID   one proposition by canonical ID and the ones that reference it"
-             "  declare members 'PATTERN'   the project files (from the project root) (git's, else the directory's) a (files PATTERN) node reaches, expanded now; read-only"
-             "  declare generate [--check]  run the recipes of (generated PATH RECIPE) and write each generated document (atomic; never under kimun/, .git/ or .kimun/; if a recipe fails, none); --check writes nothing and exits 3 if any differs"
-             "  declare preview [PATH…]     preview the text of (generated PATH RECIPE) in memory without writing; optional PATH filters to those declared recipes"
-             "  grep PATTERN [--glob G]... [--literal] [--ignore-case] [--context N] [--limit N]   search project file contents (regex unless --literal; git-ignored and binary files skipped; read-only)"
-             "  code catalog                list the read-only Clojure SDK (`sdk/*`) for Code Mode"
-             "  code eval CODE              evaluate a read-only Clojure expression in an isolated SCI subprocess (`sdk/*`, 5000 ms timeout, 64 KiB cap; pass `--` before expressions starting with `-`)"
-             "  serve [--port N] [--host H] [--token T] [--cors] [--max-body BYTES]   HTTP API over the commands (default 127.0.0.1:8787; a non-loopback --host or --cors needs a token; routes are confined to the project)"
-             "                              --token (or $KIMUN_SERVE_TOKEN) requires `Authorization: Bearer TOKEN`"
-             "  mcp [--extension CMD]…      MCP server over stdio (JSON-RPC, one message per line): declare, stores, code, eval, plugins, types, models, graph and sexpr commands as tools; each --extension CMD is an MCP server over stdio whose tools are mounted too (docs/v2/06, section mcp)"
-             "  pod install [--version V]   install the tree-sitter pod of release V (default: this kimun's) into ~/.kimun/pods/<version>/<platform>/, verified against SHA256SUMS and MANIFEST.edn; a project that vendors kimun runs this (or sets KIMUN_POD); --version is rewritten to --pod-version inside this group"
-             "  pod path                    which pod the lookup resolves ($KIMUN_POD → user cache → checkout dev build → bundle lib/) and why"
-             "  pdf blocks FILE             extract a PDF's text blocks (page, bbox, kind, text); writes nothing"
-             "  pdf ingest FILE [--dir DIR] write <name>.pdf.md (derived projection of FILE) next to FILE or under DIR, through the activity funnel; the PDF stays the authority"
-             "  resident [status|stop|start]  inspect, stop, or start the per-project resident session server"
-             "             --root PATH --socket FILE --lock FILE --idle-ms MS   where the project root and the resident socket, lock and idle timeout are"
-             ""
-             "options:"
-             "  --store PATH    store directory (.kimun or its project dir); else $KIMUN_STORE, else walk-up"
-             "  --format FMT    json (default) | edn | text | md | yaml | ast"
-             "  --actor NAME    actor recorded in transactions (default $KIMUN_AUTHOR, else git user.name)"
-             "  --debug         print the stacktrace of an unexpected error to stderr"
-             "  --wait          if another process is writing the store, wait for it (default: fail with store/busy)"
-             ""
-             "exit codes: 0 ok · 1 missing · 2 ambiguous · 3 rejected · 4 conflict · 5 store · 6 usage · 7 capability · 70 unexpected"]))
+  "The first screen: what `kimun`, `kimun help` and `kimun --help` show."
+  (str/join
+   "\n"
+   (concat
+    ["kimun — what a project says, where it says it and since when (content-addressed knowledge store, SLDB v2)"
+     ""
+     "usage: kimun <group> <command> [options]"
+     "       kimun eval '<form>'        evaluate a form; a bare '(...)' is eval too"
+     "       kimun help <group>         the commands of one group, its options and an example that runs"
+     "       kimun help forms [WORD]    the forms of eval, one per line; WORD keeps one category or the forms that mention it"
+     "       kimun help all             every command of every group on one page"
+     "       options anywhere: --format json|edn|text (json unless asked; text is the one to read) · -o FILE · --help · --version"
+     ""
+     "by what you want to do (what is between `` runs as written; CAPITALS are yours to replace):"
+     "  start in a project            `kimun help start`   there is no init: a project is its kimun/*.clj files"
+     "  what a file says              `kimun declare about --path README.md`   each statement read from the file, its context and the part of the file"
+     "                                `kimun declare anchors`   those parts with their lines · in eval: (anchors {:path \"README.md\"})"
+     "  what is said about a name     `kimun declare about NAME`   names: `kimun declare terms` · by relation and context: `kimun eval '(q {:r \"REL\" :context \"C\"})'`"
+     "  what it said before           `kimun publications`   a publication (ES: publicación) is what kimun saw each time the sources changed"
+     "                                `kimun publications show PUB --context C`   what it said then · `kimun publications diff FROM TO`   what changed and the files that caused it"
+     "  whether anything changed      `kimun stores changed --since HEAD`   the files that differ from that commit · `kimun history list`   what kimun itself wrote"
+     "  why a statement holds         `kimun declare about --proposition ID`   the statements that back it, each with its file and part (ID: the :id an answer shows)"
+     "                                `kimun eval '(certainty \"prop:ID\")'`   each support and whether it still resolves · since when: `kimun publications diff FROM TO --about NAME`"
+     "  check the rules               `kimun eval '(validate-shapes)'`   every rule (SHACL shape) against the facts of all contexts together"
+     "                                `kimun check NAME --context C`   one term under the rules of C · `kimun doctor`   the whole project"
+     "  export to a standard format   `kimun eval '(export-rdf {:format :trig :contexts [\"C\"]})'`   RDF (TriG or Turtle) · what the export loses: `kimun eval '(export-rdf-check)'`"
+     "  query in a standard language  `kimun sparql 'SELECT ?g ?a ?r ?b WHERE { GRAPH ?g { ?a ?r ?b } } LIMIT 5'`   SPARQL; GRAPH ?g or --context C keeps the contexts apart"
+     "  find                          `kimun search WORDS`   terms · `kimun grep PATTERN`   text of the files · `kimun graph find TEXT`   nodes"
+     "  write                         `kimun declare add --to kimun/FILE.clj 'FORM'` · `kimun declare remove --to kimun/FILE.clj 'FORM'` · undo: `kimun history revert ID`"
+     ""
+     "not yet — no command and no form does these, so do not look for one:"
+     "  try a statement without writing it, inside a context (declare add writes; eval --memory puts it in the context kimun.session)"
+     "  check a rule against the facts of one context only, or as the facts were at a past publication"
+     "  run a battery of tests of the languages (RDF, SHACL, SPARQL, OWL); kimun vocab check only sees vocabularies a repo compiles itself"
+     ""
+     "groups — `kimun help GROUP`:"]
+    group-rows
+    [""
+     exit-codes])))
 
-(def ^:private entries
-  "The commands of `usage`, each with its continuation lines: `{:group :signature :lines}`."
-  (delay
-    (->> (str/split-lines usage)
-         (take-while #(not= "options:" %))
-         (reduce (fn [out line]
-                   (cond
-                     (re-matches #"  [a-z].*" line)
-                     (let [[_ group signature] (re-find #"^  (\S+)(.*?)(?:\s{3,}|$)" line)]
-                       (conj out {:group group :signature signature :lines [line]}))
-                     (and (seq out) (str/starts-with? line "   "))
-                     (update-in out [(dec (count out)) :lines] conj line)
-                     :else out))
-                 []))))
+(defn- entries
+  "The commands in `lines`, each with its continuation lines: `{:signature :lines}`."
+  [lines]
+  (reduce (fn [out line]
+            (cond
+              (re-matches #"  [a-z].*" line)
+              (conj out {:signature (second (re-find #"^  \S+(.*?)(?:\s{3,}|$)" line)) :lines [line]})
+              (seq out)
+              (update-in out [(dec (count out)) :lines] conj line)
+              :else out))
+          []
+          lines))
 
-(defn- about
-  "The part of `usage` about `group`, narrowed to subcommand `sub` when one of its entries
-   names it; nil when `usage` has no such group."
-  [group sub]
-  (when-let [of-group (seq (filter #(= group (:group %)) @entries))]
-    (let [named (when sub
-                  (let [word (re-pattern (str "(?<![\\w-])" (java.util.regex.Pattern/quote sub) "(?![\\w-])"))]
-                    (seq (filter #(re-find word (:signature %)) of-group))))]
-      (str/join "\n" (cons "usage: kimun …" (mapcat :lines (or named of-group)))))))
+(defn- options-of
+  "The options `lines` name, each with what its spec says: `  --name REF   description`."
+  [lines]
+  (let [text (str/join "\n" lines)
+        named? (fn [k] (re-find (re-pattern (str "(?<![\\w-])--" (java.util.regex.Pattern/quote (name k)) "(?![\\w-])")) text))
+        rows (for [[k spec] (sort-by key specs/group-specs)
+                   :when (named? k)]
+               [(str "--" (name k) (when-let [r (:ref spec)] (str " " r))) (:desc spec)])
+        width (apply max 0 (map (comp count first) rows))]
+    (for [[flag desc] rows]
+      (str "  " flag (apply str (repeat (- (+ 3 width) (count flag)) " ")) desc))))
+
+(defn- of-group
+  "The help of the group of `topic`: what it is for, its commands, its options, an example
+   that runs (or why it has none) and its notes."
+  [{:keys [group about lines example no-example notes retired]}]
+  (let [options (options-of lines)]
+    (str/join
+     "\n"
+     (concat
+      [(str "kimun " group " — " about) ""]
+      (when-not retired ["commands:"])
+      lines
+      (when (seq options) (concat ["" "options (the ones of every command: `kimun help all`):"] options))
+      (when example ["" "an example that runs as written in a project (add --format text to read it):" (str "example: " example)])
+      (when no-example ["" (str "no example that runs anywhere: " no-example)])
+      (when (seq notes) (cons "" (map #(str "· " %) notes)))))))
+
+(defn- of-subcommand
+  "The lines of `topic` about subcommand `sub`, when one of its commands names it."
+  [{:keys [lines]} sub]
+  (let [word (re-pattern (str "(?<![\\w-])" (java.util.regex.Pattern/quote sub) "(?![\\w-])"))]
+    (when-let [named (seq (filter #(re-find word (:signature %)) (entries lines)))]
+      (str/join "\n" (cons "usage: kimun …" (mapcat :lines named))))))
+
+(def reference
+  "Every command of every group on one page: what `kimun help all` shows."
+  (str/join
+   "\n"
+   (concat
+    ["kimun — every command; `kimun help GROUP` adds the options, an example and what the group does not do yet"
+     ""
+     "usage: kimun <group> <command> [options]"
+     "       kimun '<s-expr>' | eval '<s-expr>' | repl"
+     "       kimun --version | --help"]
+    (mapcat (fn [{:keys [group about lines]}] (concat ["" (str group " — " about)] lines)) topics)
+    [""]
+    global-options
+    ["" exit-codes])))
+
+(def forms-topic
+  "The topic of `kimun help forms [WORD]`: the forms of eval. Only a process that holds the
+   SDK can list them, so the client forwards it."
+  "forms")
 
 (defn help
-  "What a command line asking for help is answered, given its positionals: the part of
-   `usage` about its group and subcommand (`help GROUP [SUB]` alike), else the whole of it."
+  "What a command line asking for help is answered, given its positionals: the help of its
+   group (`help GROUP` alike), narrowed to the lines of a subcommand when it names one; every
+   command for `help all`; else the first screen."
   [args]
-  (let [[group sub] (if (= "help" (first args)) (rest args) args)]
-    (or (about group sub) usage)))
+  (let [[group sub] (if (= "help" (first args)) (rest args) args)
+        topic (first (filter #(= group (:group %)) topics))]
+    (cond
+      (and (= "all" group) (= "help" (first args))) reference
+      topic (or (when sub (of-subcommand topic sub)) (of-group topic))
+      :else usage)))
 
 (defn- resource-text [name]
   (some-> (io/resource name) slurp str/trim))

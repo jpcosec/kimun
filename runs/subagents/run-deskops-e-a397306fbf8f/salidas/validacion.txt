@@ -1,0 +1,23 @@
+$ scripts/test_jvm.sh kimun.cli kimun.command kimun.surface kimun.sdk kimun.session kimun.errors kimun.service   (PARTS=3)
+TOTAL {:namespaces 25, :test 135, :pass 2156, :fail 0, :error 0}
+TOTAL {:namespaces 25, :test 131, :pass 1640, :fail 0, :error 0}
+TOTAL {:namespaces 25, :test 112, :pass 1145, :fail 0, :error 0}
+exit=0
+
+$ bb lint
+code ok: 388 files, 32 packages
+versions ok: every manifest matches versions.edn
+exit=0
+
+$ scripts/test_jvm.sh   (PARTS=3, suite completa)
+TOTAL {:namespaces 83, :test 423, :pass 4347, :fail 0, :error 0}
+TOTAL {:namespaces 82, :test 501, :pass 4964, :fail 0, :error 0}
+TOTAL {:namespaces 82, :test 403, :pass 4212, :fail 0, :error 0}
+exit=0
+
+$ bb test
+{:test 64, :pass 538, :fail 0, :error 0, :namespaces 9}
+exit=0
+
+$ clojure -M:poly check
+OK

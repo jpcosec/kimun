@@ -13,7 +13,7 @@ al: 2026-12-28
 > Autoridad según `docs/v2/README.md`. El sustrato es `docs/v2/02`; la
 > distribución, `08`; la inclusión en git, `13`. Los anillos y reglas de dependencia son `03`.
 
-> La superficie es la de `kimun --help`: `eval`, `repl`, `plugins list|show`, `types list|check|compact`,
+> La superficie es la de `kimun help all`: `eval`, `repl`, `plugins list|show`, `types list|check|compact`,
 > `pkg check|list|new`, `sparql`, `vocab check|compile`, `view export`, `publications [list]|show|diff`, `stores health|sense|changed|seen|heartbeat`,
 > `include check|gitignore|hook`, `extract`, `render`, `validate`, `fields get|set`, `declare
 > read|add|anchors|terms|about|members|generate|preview`, `serve`, `mcp` y `code catalog|eval`; los
@@ -57,6 +57,27 @@ Opciones globales (`kimun.command.args`):
 | `--debug` | imprime el stacktrace de un error inesperado en stderr |
 | `--wait` | si otro proceso escribe, espera en vez de fallar con `store/busy` |
 | `--help`, `--version` | uso y versión |
+
+**La ayuda** (`kimun.surface.interface`; el texto es dato de `components/surface/src/kimun/surface/core.cljc` y
+ahí se cambia, no aquí). Siempre sale como texto, se pida el formato que se pida.
+
+| se pide | contesta |
+|---|---|
+| `kimun`, `kimun help`, `kimun --help` | la primera pantalla: ordenada por lo que se quiere hacer (qué dice un archivo, qué se dice de un nombre, qué decía antes, si algo cambió, por qué se sostiene una afirmación, comprobar las reglas, exportar y consultar en un lenguaje estándar, buscar, escribir), una línea por tarea con el comando o la forma de `eval` que la resuelve; lo que va entre acentos graves corre tal cual, con las MAYÚSCULAS reemplazadas. Termina con «not yet» (lo que ningún comando hace todavía) y los nombres de los grupos |
+| `kimun help GRUPO`, `kimun GRUPO --help` | la ayuda de ese grupo: para qué es, sus comandos, sus opciones con lo que significan (las de `kimun.surface.specs` que sus líneas nombran), una línea `example: kimun …` que corre tal cual en un proyecto, o por qué no tiene una, y sus notas, entre ellas lo que el grupo no hace todavía |
+| `kimun help GRUPO SUB`, `kimun GRUPO SUB --help` | solo las líneas de ese subcomando |
+| `kimun help all` | todos los comandos de todos los grupos en una página, las opciones globales y los códigos de salida |
+| `kimun help forms [PALABRA]` | las formas de `eval` (`(sdk-catalog)`), una por línea bajo su categoría, con la primera frase de lo que hacen y `(w)` en las que escriben. Con PALABRA: las de esa categoría (`kernel` son las de `(help)`), o las que la nombran en su nombre, firma o descripción, cada una con su descripción entera y un ejemplo. Lo mismo como dato: `(sdk-catalog)` y `(sdk-catalog "PALABRA")` |
+| `kimun help start` | cómo empezar en un proyecto que ya existe |
+
+Un grupo que no existe con `--help` contesta la primera pantalla. Cada comando de la primera
+pantalla y el ejemplo de cada grupo los corre un test sobre el proyecto de
+`docs/v2/tests/agente-nuevo/` (`bases/cli/test/kimun/cli/help_test.cljc`); la ayuda entera está
+fijada en `test/fixtures/cli/s0/commands.edn`.
+
+Una línea que no se pudo leer (una opción desconocida, un valor que falta) contesta en el formato
+pedido, escrito `--format text` o `--format=text` (`kimun.surface.interface/format-of`); sin formato
+legible, en JSON.
 
 Un primer token que no sea grupo conocido devuelve `eval/not-available` (exit 6) nombrando los grupos; el evaluador sí existe hoy: el grupo `eval` y la forma suelta `'(...)'` evalúan S-expressions sobre el kernel (`eval '(+ 1 2)'` → `:ok true`, exit 0; comprobado el 2026-12-14).
 
@@ -176,7 +197,7 @@ comienzo) o por el comienzo del commit que vio, desde cuatro caracteres. Un nomb
 es `publication/unknown` (1) y el mensaje lista las que hay; un commit que vieron varias es
 `publication/ambiguous` (2). Las mismas respuestas dan en el SDK `(publications)`,
 `(publication PUB {:context C :about NAME})` y `(publication-diff FROM TO {…})`, que están en
-`(sdk-catalog)` (categoría `publications`) y en `(help)`.
+`(sdk-catalog)` (categoría `publications`, `kimun help forms publications`) y en `(help)`.
 
 Qué se compara: las proposiciones de las que alguna publicación entre las dos escribió algo salen
 de la historia de la base (`database/touched`), y cada una se compara como estaba en una y en otra
@@ -497,7 +518,9 @@ Lo que supone del protocolo (sin poder contrastarlo con la especificación): `to
 en `/run/user/<uid>/kimun-resident/<hash>/`, `--idle-ms` para apagarlo solo). Los demás comandos se le
 reenvían, también `serve`, `mcp`, `repl`, `eval --stdin` y `stores heartbeat`: su respuesta llega en
 partes, y `mcp` y `repl` retransmiten la entrada del cliente. El cliente contesta solo `help`,
-`--help`, `version`, `--version` y `resident`, sin levantar el servicio; no corre ningún otro comando. El servicio atiende una conexión por hilo con un solo turno de
+`--help`, `version`, `--version` y `resident`, sin levantar el servicio; no corre ningún otro comando.
+`help forms` es la excepción: las formas de `eval` son las del SDK, que solo tiene el servicio, así
+que se le reenvía. El servicio atiende una conexión por hilo con un solo turno de
 ejecución: un comando lo toma entero, un flujo por cada mensaje y `code eval` lo suelta mientras espera
 a su proceso, que le pregunta al servicio. No se apaga por inactividad con un flujo abierto; al
 detenerlo, los flujos terminan. `serve` escucha mientras su cliente siga conectado.

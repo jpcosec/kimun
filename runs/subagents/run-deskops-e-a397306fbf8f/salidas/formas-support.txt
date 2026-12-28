@@ -1,0 +1,19 @@
+usage: kimun eval '(FORM …)' — or kimun '(FORM …)'; add --format text to read the answer
+       kimun help forms WORD   one category, or the forms that mention WORD, each with its whole description and an example
+       (w) writes or changes the session; the others only read · as data: kimun eval '(sdk-catalog)' · (sdk-catalog "WORD")
+
+4 forms for `support`:
+
+support
+  (certainty) | (certainty ref)
+      How firmly each node stands on its anchors, calculated now and never stored (principle 7). The supports of a node are the at: anchors joined to it by a proposition in either direction, each :missing when it is not found now, else :changed or :resolved against the stored fingerprint: the commit of stores seen (.kimun/seen.edn), else HEAD (no comparison outside a git repository). A re-anchored support found now but different from that commit is :pending (mark it seen with stores seen, or commit). Without arguments {ref -> :firm|:moved|:loose} for every node with supports (:firm all resolved, :moved some resolved and some not, :loose none resolved); a node without supports is absent. With ref {:ref :state :supports [{:ref :status :pending?}]} plus :pending true when it is not firm only because of pending supports, or nil when it has no supports.
+      e.g. (certainty "Decision")
+  (consequences) | (consequences ref)
+      Where a change goes: from every node whose certainty is not :firm, the nodes with a path from it over the propositions that are not anchor relations (both directions, breadth first, no repeats): [{:from ref :state :reaches [refs]}]. With ref, only from that node (empty when it is firm or has no supports).
+      e.g. (consequences)
+  (reanchor! {:node ref :at "at:..." :reason s :to file :old "at:..." :by author}) (w)
+      Review a node: declare (as declare-add!) a new proposition joining it to the new anchor :at with the relation of its old anchor relation (the first standing proposition, by :id, joining the node to an anchor, or to the anchor :old when given; same side), written as ^{:by author :at <now> :reason s :replaces <old id>} form. The old declaration stays written; a proposition another one :replaces no longer supports anything, so certainty counts the new anchor instead. :to defaults to the file that declares the old proposition; :by to KIMUN_AUTHOR, git user.name or "kimun-sdk". Fails with support/no-reason (missing or blank :reason), support/bad-anchor, support/no-anchor (the node has no anchor relation), support/bad-node or support/unsupported-node. Returns the declare-add! answer plus :replaces (the id of the old proposition).
+      e.g. (reanchor! {:node "Decision" :at "at:docs/a.md#[[\"Doc\"] {:type :paragraph :n 1}]" :reason "the paragraph moved"})
+  (propagation-plan edited-path) | (propagation-plan edited-path before-rows)
+      Compute anchor degradations, Sostén downstream consequences, and non-destructive `:correction-proposal` entries after editing `edited-path`.
+      e.g. (propagation-plan "docs/spec.md")

@@ -16,8 +16,23 @@
   specs/group-specs)
 
 (def usage
-  "Usage text shown by `kimun`, `kimun help` and `--help`."
+  "The first screen of the help, by what one wants to do: what `kimun`, `kimun help` and
+   `--help` show."
   impl/usage)
+
+(def reference
+  "Every command of every group on one page: what `kimun help all` shows."
+  impl/reference)
+
+(def forms-topic
+  "The topic of `kimun help forms [WORD]`, the forms of eval: the one help a client cannot
+   answer by itself."
+  impl/forms-topic)
+
+(defn format-of
+  "The `--format` a raw `argv` asks for, for a command line that could not be parsed."
+  [argv]
+  (impl/format-of argv))
 
 (defn help
   "What a command line asking for help is answered, given its positionals."

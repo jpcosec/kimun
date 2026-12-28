@@ -183,8 +183,7 @@
         parsed (errors/wrap #(command/parse-args argv env-m command/group-specs))]
     (if (false? (:ok parsed))
       (render-run-result {:envelope parsed
-                          :fmt (let [v (second (drop-while #(not= "--format" %) argv))]
-                                 (if (contains? command/formats v) v "json"))
+                          :fmt (command/format-of argv)
                           :debug false}
                          call?)
       (let [{:keys [args]} parsed

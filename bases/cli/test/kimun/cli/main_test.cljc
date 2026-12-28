@@ -31,6 +31,7 @@
 
 (deftest the-client-answers-help-and-version-as-the-commands-do
   (doseq [argv [[] ["--help"] ["help"] ["declare" "--help"] ["help" "graph" "edges-to"] ["--help" "--format" "json"]
+                ["help" "all"] ["forms" "--help"]
                 ["--version"] ["version"] ["version" "--format" "edn"] ["--format" "text" "--version"]
                 ["graph" "data" "--limit" "2" "--version"]]]
     (is (= (select-keys (main/run argv env cwd) [:envelope :fmt])
@@ -40,16 +41,24 @@
 (deftest the-client-leaves-to-the-service-what-it-cannot-answer
   (doseq [argv [["declare" "read"] ["stores" "health"] ["(q)"] ["--bogus" "--help"]
                 ["--version" "--format" "xml"] ["stores" "changed" "--since"]
-                ["graph" "find" "--" "--help"] ["pod" "install" "--version" "1.0.0"]]]
+                ["graph" "find" "--" "--help"] ["pod" "install" "--version" "1.0.0"]
+                ;; the forms of eval are the ones of the SDK, which the client does not hold
+                ["help" "forms"] ["help" "forms" "rdf"]]]
     (is (nil? (cli/answered-here argv env cwd)) (pr-str argv))))
 
-(deftest usage-lists-every-group-and-option
-  ;; --help is the surface list (README): every dispatched group and every
-  ;; option a group spec accepts must appear there
-  (doseq [g (sort (main/group-names))]
-    (is (str/includes? command/usage (str g " ")) (str "group " g " missing from --help")))
-  (doseq [k (sort (keys command/group-specs))]
-    (is (str/includes? command/usage (str "--" (name k))) (str "option --" (name k) " missing from --help"))))
+(deftest the-help-names-every-group-and-option
+  ;; the first screen names every dispatched group, so `kimun help GROUP` can be asked; the
+  ;; help of a group and `kimun help all` say every option a group spec accepts
+  (let [named (set (mapcat #(str/split (str/trim %) #" +")
+                           (rest (drop-while #(not (str/starts-with? % "groups")) (str/split-lines command/usage)))))
+        all (get-in (run "help" "all") [:envelope :data :usage])
+        of-groups (str/join "\n" (map #(get-in (run "help" %) [:envelope :data :usage]) (main/group-names)))]
+    (doseq [g (sort (main/group-names))]
+      (is (contains? named g) (str "group " g " missing from --help"))
+      (is (str/includes? all (str "\n  " g " ")) (str "group " g " missing from help all")))
+    (doseq [k (sort (keys command/group-specs))]
+      (is (str/includes? all (str "--" (name k))) (str "option --" (name k) " missing from help all"))
+      (is (str/includes? of-groups (str "\n  --" (name k) " ")) (str "option --" (name k) " is explained by no group")))))
 
 (deftest unknown-first-token-is-the-evaluator-stub
   (let [{:keys [envelope]} (run "no-such-group" "task")]
@@ -74,7 +83,14 @@
     (testing "a failure renders its type and message"
       (let [{:keys [envelope fmt]} (run "no-such-group" "x" "--format" "text")
             s (out/emit envelope fmt)]
-        (is (str/starts-with? s "✗ eval/not-available:"))))))
+        (is (str/starts-with? s "✗ eval/not-available:"))))
+    (testing "an unknown group answers in the format asked for, wherever it is written"
+      (doseq [argv [["no-such-group" "--format" "text"] ["--format" "text" "no-such-group"]
+                    ["no-such-group" "--format=text"] ["no-such-group" "x" "y" "--format" "text"]]]
+        (let [{:keys [envelope fmt]} (apply run argv)]
+          (is (= "text" fmt) (pr-str argv))
+          (is (= 6 (env/exit-code envelope)) (pr-str argv))
+          (is (str/starts-with? (out/emit envelope fmt) "✗ eval/not-available:") (pr-str argv)))))))
 
 (deftest unknown-option-is-a-usage-error
   (let [{:keys [envelope fmt]} (run "stores" "health" "--bogus")]
@@ -83,8 +99,11 @@
     (is (contains? #{"org.babashka/cli" "cli/usage"} (get-in envelope [:error :type])))
     (is (str/includes? (get-in envelope [:error :message]) "--bogus"))
     (is (= "json" fmt))
-    (testing "the requested format survives a parse error"
-      (is (= "text" (:fmt (run "--bogus" "--format" "text")))))
+    (testing "the requested format survives a parse error, written either way"
+      (is (= "text" (:fmt (run "--bogus" "--format" "text"))))
+      (is (= "text" (:fmt (run "--bogus" "--format=text"))))
+      (is (= "edn" (:fmt (run "no-such-group" "--bogus" "--format=edn"))))
+      (is (= "json" (:fmt (run "--bogus" "--" "--format=text"))) "after -- it is a positional"))
     (testing "an invalid --format value is a usage error"
       (is (= 6 (:exit (:envelope (run "--version" "--format" "xml"))))))
     (testing "a value-taking option without its value is a usage error"
@@ -97,7 +116,7 @@
     (let [{:keys [envelope fmt]} (main/run argv env cwd)]
       (is (true? (:ok envelope)))
       (is (= "text" fmt))
-      (is (str/includes? (get-in envelope [:data :usage]) "stores health"))
+      (is (str/includes? (get-in envelope [:data :usage]) "stores changed"))
       (is (str/includes? (out/emit envelope fmt) "usage: kimun")))))
 
 (deftest json-format-renders-namespaced-types-as-strings
@@ -144,30 +163,36 @@
         (is (= "cli/usage" (get-in e [:error :type])) (str argv " " (pr-str e)))
         (is (= 6 (:exit e)) (str argv))))))
 
-(deftest every-subcommand-is-in-the-usage-text
-  ;; `kimun --help` is the only map of the CLI (docs/v2/06 §3). A subcommand the group knows and
-  ;; the usage does not mention is invisible (`fields update` and `pkg init` were,
-  ;; 2026-12-13). Asking each group for an unknown subcommand returns its `:known` list.
+(deftest every-subcommand-is-in-the-help-of-its-group
+  ;; The help is the only map of the CLI (docs/v2/06 §1). A subcommand the group knows and
+  ;; its help does not mention is invisible (`fields update` and `pkg init` were,
+  ;; 2026-12-13). Asking each group for an unknown subcommand returns its `:known` list. Since
+  ;; 2026-12-28 the first screen is by task: the subcommands are in `kimun help GROUP` and in
+  ;; `kimun help all`.
   (let [dir (ktu/temp-dir "kimun-usage-sync-")
-        usage (str (:data (:envelope (main/run ["--help"] {} (str dir)))))
+        help (fn [& argv] (str (:data (:envelope (main/run (vec argv) {} (str dir))))))
+        all (help "help" "all")
         groups (sort (main/group-names))]
     (is (seq groups))
     (doseq [g groups]
       (let [e (:envelope (main/run [g "__not-a-subcommand__" "--format" "json"] {} (str dir)))
-            known (get-in e [:error :data :known])]
+            known (get-in e [:error :data :known])
+            of-group (help g "--help")]
         (doseq [sub (or known [])]
-          (is (str/includes? usage (str sub))
-              (str "`" g " " sub "` is a subcommand and `kimun --help` does not name it")))))))
+          (is (str/includes? of-group (str sub))
+              (str "`" g " " sub "` is a subcommand and `kimun " g " --help` does not name it"))
+          (is (str/includes? all (str sub))
+              (str "`" g " " sub "` is a subcommand and `kimun help all` does not name it")))))))
 
-(deftest every-option-is-in-the-usage-text
-  ;; An option the parser accepts and `kimun --help` never names is an option nobody finds
+(deftest every-option-is-in-the-help
+  ;; An option the parser accepts and the help never names is an option nobody finds
   ;; (2026-12-13: 17 of the 64 were in that state). The spec is the source, so the test reads it.
   (let [dir (ktu/temp-dir "kimun-usage-options-")
-        usage (str (:data (:envelope (main/run ["--help"] {} (str dir)))))]
+        usage (str (:data (:envelope (main/run ["help" "all"] {} (str dir)))))]
     (is (seq command/group-specs))
     (doseq [k (sort (keys command/group-specs))]
       (is (str/includes? usage (str "--" (name k)))
-          (str "the option `--" (name k) "` parses and `kimun --help` does not name it")))))
+          (str "the option `--" (name k) "` parses and `kimun help all` does not name it")))))
 
 (deftest a-path-that-cannot-be-written-is-the-callers-mistake
   ;; `path/forbidden` and `path/not-a-file` exited 70 ("anything else") when they first appeared

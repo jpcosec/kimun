@@ -1,4 +1,5 @@
 ;; `(sdk-catalog)` of commit be174687: literal data of kimun.sdk.catalog and kimun.session.repl/help-entries.
+;; 2026-12-28: `sdk-catalog` takes a word and says so; `(help)` names `(sdk-catalog)` and `kimun help forms`.
 {:repl
  [{:form "(def-relation r doc)" :doc "Define a relation with a non-empty docstring."}
  {:form "(assert-prop r a b)" :doc "Assert a proposition (symbols become terms)."}
@@ -25,14 +26,14 @@
  {:form "(publication pub [opts])" :doc "What the project said at publication pub (its number, batch or commit): statements and the files each was read from."}
  {:form "(publication-diff from to [opts])" :doc "What changed between two publications: statements that appeared, disappeared, or gained or lost a source file."}
  {:form "(do f1 f2 ...)" :doc "Evaluate forms sequentially, threading DB state."}
- {:form "(help)" :doc "List available REPL forms."}]
+ {:form "(help)" :doc "List the forms of the kernel (these). Every form: (sdk-catalog), or `kimun help forms` to read them one per line."}]
  :sdk
  [{:name "sdk-catalog"
-  :signature "(sdk-catalog)"
+  :signature "(sdk-catalog) | (sdk-catalog word)"
   :category "meta"
   :read-only true
-  :doc "Return structured metadata for all Kernel REPL and SDK S-expression forms."
-  :example "(sdk-catalog)"}
+  :doc "Return structured metadata for all Kernel REPL and SDK S-expression forms: {:repl [{:form :doc}] :sdk [{:name :signature :category :read-only :doc :example}]}. With word, only the forms of that category (\"kernel\" names the :repl ones), else the ones whose name, signature or description mention it. To read them one per line: `kimun help forms [WORD]`."
+  :example "(sdk-catalog \"rdf\")"}
  {:name "list-files"
   :signature "(list-files) | (list-files pattern)"
   :category "files"
