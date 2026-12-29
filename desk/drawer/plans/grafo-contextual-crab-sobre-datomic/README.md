@@ -186,6 +186,18 @@ Con esto los cortes 2 a 5 de §8 de ese borrador dejan de esperar decisión. Del
 «guardar la fecha escrita» (por la respuesta 4); «vale hasta» sigue siendo una fecha escrita, porque
 es una propiedad del hecho y no su «cuándo».
 
+### Respuestas de JP sobre las reglas de los paquetes (2026-12-29)
+
+El corte 4 (juzgar cada regla en su contexto) dejó a las reglas de un paquete (`work.flow`,
+`wiki.core`, `sldb.onto`) sin contar los hechos de un proyecto, y a los guardas dejando pasar en
+silencio. JP contestó:
+
+1. **Instalar el paquete ya es la declaración.** El proyecto que lista un paquete dice con eso que
+   las reglas del paquete valen sobre sus hechos; no hace falta una línea por contexto. La base
+   puede declarar excepciones encima.
+2. **Un guarda cuya regla no contó ningún hecho de los que habla rechaza y dice por qué.** Nunca
+   deja pasar en silencio.
+
 ### E. Un motor, varios lenguajes
 
 | # | Nodo | Depende de | Estado |
