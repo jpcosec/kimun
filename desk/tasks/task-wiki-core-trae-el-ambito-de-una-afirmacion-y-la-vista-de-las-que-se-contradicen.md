@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-30T09:53:21Z'
+  at: '2026-12-30T09:55:02Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-wiki-core-trae-el-ambito-de-una-afirmacion-y-la-vista-de-las-que-se-contradicen
 status: draft
 summary: ''
@@ -43,7 +43,7 @@ Un proyecto que monta wiki/core dice el ámbito de una afirmación con una relac
 
 _State what is in scope and what is out of scope._
 
-kimun/packages/wiki/core, su test y docs/guia-wiki.md. Los valores de ámbito se pueden ampliar en cada proyecto. Lo negado no es un ámbito: una afirmación y su negación en el mismo ámbito son un choque. Lo propuesto y los ejemplos quedan fuera hasta tener casos reales de legos y de la wiki que ya se está declarando.
+kimun/packages/wiki/core, su test y docs/guia-wiki.md. Tres relaciones opcionales de una Claim: scope (de qué mundo habla: actual, prototype, target, proposed; cada proyecto puede agregar), denied (niega lo que dice su relación) y limitedTo (el texto de lo que la limita: algunos, un ejemplo, una condición). Una prohibición no es una Claim sino una Rule. No cambia W1 a W11.
 
 ## Implementation Path
 
