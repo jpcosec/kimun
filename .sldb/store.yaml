@@ -331,7 +331,6 @@ include:
   - desk/atoms/atom-una-fila-de-la-bateria-de-lenguajes-no-dice-passed-sin-haber-corrido-contra-su-oraculo.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-el-servicio-de-un-checkout-no-vuelve-a-compilar-el-codigo-en-cada-arranque.md
   - desk/tasks/task-check-juzga-cada-regla-en-su-contexto-y-entrega-cada-choque-como-dato-pendiente-mientras-la-base-no.md
   - desk/tasks/task-declarar-en-un-archivo-nuevo-no-recarga-el-proyecto-entero.md
   - desk/tasks/task-una-deduccion-por-cadena-de-propiedades-dice-su-regla-y-sus-premisas.md
