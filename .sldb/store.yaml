@@ -342,6 +342,8 @@ include:
   - desk/tasks/task-listar-y-buscar-en-una-carpeta-de-fuera-declarada-en-sources.md
   - desk/tasks/task-la-notacion-component-no-repite-un-hijo-en-contains.md
   - desk/tasks/task-recargar-cuesta-lo-mismo-con-pocas-que-con-miles-de-actividades-en-la-historia.md
+  - desk/tasks/task-un-archivo-de-declaraciones-que-termina-no-se-abandona-porque-la-maquina-este-ocupada.md
+  - desk/tasks/task-q-y-about-pueden-responder-solo-con-lo-que-sigue-en-pie-tras-replaces.md
 graph_backend: networkx
 policy: {}
 project_graph:
