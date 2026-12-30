@@ -331,11 +331,234 @@ def _union(ds):
     return g
 
 
+_RDF_TYPE = URIRef("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
+_RDFS_SUBCLASS = URIRef("http://www.w3.org/2000/01/rdf-schema#subClassOf")
+_RDFS_SUBPROP = URIRef("http://www.w3.org/2000/01/rdf-schema#subPropertyOf")
+_RDFS_DOMAIN = URIRef("http://www.w3.org/2000/01/rdf-schema#domain")
+_RDFS_RANGE = URIRef("http://www.w3.org/2000/01/rdf-schema#range")
+_RDFS_RESOURCE = URIRef("http://www.w3.org/2000/01/rdf-schema#Resource")
+_RDFS_CLASS = URIRef("http://www.w3.org/2000/01/rdf-schema#Class")
+_OWL_EQUIV_CLASS = URIRef("http://www.w3.org/2002/07/owl#equivalentClass")
+_OWL_EQUIV_PROP = URIRef("http://www.w3.org/2002/07/owl#equivalentProperty")
+_OWL_INVERSE_OF = URIRef("http://www.w3.org/2002/07/owl#inverseOf")
+_OWL_SAME_AS = URIRef("http://www.w3.org/2002/07/owl#sameAs")
+_OWL_FUNCTIONAL = URIRef("http://www.w3.org/2002/07/owl#FunctionalProperty")
+_OWL_SYMMETRIC = URIRef("http://www.w3.org/2002/07/owl#SymmetricProperty")
+_OWL_TRANSITIVE = URIRef("http://www.w3.org/2002/07/owl#TransitiveProperty")
+
+# Each rule is (name, conclusion, premises, distinct variable pairs): templates are
+# triples whose string terms are variables. A deduced triple is explained by the
+# first rule whose conclusion unifies with it and whose premises are all in the graph
+# from a strictly earlier cycle (input and one-time triples are cycle 0), so no
+# explanation is circular. Names are those of the OWL 2 RL / RDFS rule tables.
+_OWL_RL_RULES = [
+    ("cax-sco", ("?u", _RDF_TYPE, "?y"), [("?x", _RDFS_SUBCLASS, "?y"), ("?u", _RDF_TYPE, "?x")], []),
+    ("cax-eqc1", ("?u", _RDF_TYPE, "?y"), [("?x", _OWL_EQUIV_CLASS, "?y"), ("?u", _RDF_TYPE, "?x")], []),
+    ("cax-eqc2", ("?u", _RDF_TYPE, "?x"), [("?x", _OWL_EQUIV_CLASS, "?y"), ("?u", _RDF_TYPE, "?y")], []),
+    ("prp-dom", ("?x", _RDF_TYPE, "?c"), [("?p", _RDFS_DOMAIN, "?c"), ("?x", "?p", "?y")], []),
+    ("prp-rng", ("?y", _RDF_TYPE, "?c"), [("?p", _RDFS_RANGE, "?c"), ("?x", "?p", "?y")], []),
+    ("prp-fp", ("?y1", _OWL_SAME_AS, "?y2"),
+     [("?p", _RDF_TYPE, _OWL_FUNCTIONAL), ("?x", "?p", "?y1"), ("?x", "?p", "?y2")], [("?y1", "?y2")]),
+    ("prp-inv1", ("?y", "?q", "?x"), [("?p", _OWL_INVERSE_OF, "?q"), ("?x", "?p", "?y")], []),
+    ("prp-inv2", ("?x", "?p", "?y"), [("?p", _OWL_INVERSE_OF, "?q"), ("?y", "?q", "?x")], []),
+    ("prp-spo1", ("?x", "?q", "?y"), [("?p", _RDFS_SUBPROP, "?q"), ("?x", "?p", "?y")], []),
+    ("prp-eqp1", ("?x", "?q", "?y"), [("?p", _OWL_EQUIV_PROP, "?q"), ("?x", "?p", "?y")], []),
+    ("prp-eqp2", ("?x", "?p", "?y"), [("?p", _OWL_EQUIV_PROP, "?q"), ("?x", "?q", "?y")], []),
+    ("prp-symp", ("?y", "?p", "?x"), [("?p", _RDF_TYPE, _OWL_SYMMETRIC), ("?x", "?p", "?y")], []),
+    ("prp-trp", ("?x", "?p", "?z"),
+     [("?p", _RDF_TYPE, _OWL_TRANSITIVE), ("?x", "?p", "?y"), ("?y", "?p", "?z")], []),
+    ("scm-sco", ("?c1", _RDFS_SUBCLASS, "?c3"),
+     [("?c1", _RDFS_SUBCLASS, "?c2"), ("?c2", _RDFS_SUBCLASS, "?c3")], []),
+    ("scm-spo", ("?p1", _RDFS_SUBPROP, "?p3"),
+     [("?p1", _RDFS_SUBPROP, "?p2"), ("?p2", _RDFS_SUBPROP, "?p3")], []),
+    ("scm-eqc1", ("?c1", _RDFS_SUBCLASS, "?c2"), [("?c1", _OWL_EQUIV_CLASS, "?c2")], []),
+    ("scm-eqc2", ("?c2", _RDFS_SUBCLASS, "?c1"), [("?c1", _OWL_EQUIV_CLASS, "?c2")], []),
+    ("scm-eqp1", ("?p1", _RDFS_SUBPROP, "?p2"), [("?p1", _OWL_EQUIV_PROP, "?p2")], []),
+    ("scm-eqp2", ("?p2", _RDFS_SUBPROP, "?p1"), [("?p1", _OWL_EQUIV_PROP, "?p2")], []),
+    ("eq-sym", ("?y", _OWL_SAME_AS, "?x"), [("?x", _OWL_SAME_AS, "?y")], []),
+    ("eq-trans", ("?x", _OWL_SAME_AS, "?z"), [("?x", _OWL_SAME_AS, "?y"), ("?y", _OWL_SAME_AS, "?z")], []),
+    ("eq-rep-s", ("?y", "?p", "?o"), [("?x", _OWL_SAME_AS, "?y"), ("?x", "?p", "?o")], []),
+    ("eq-rep-p", ("?s", "?y", "?o"), [("?x", _OWL_SAME_AS, "?y"), ("?s", "?x", "?o")], []),
+    ("eq-rep-o", ("?s", "?p", "?y"), [("?x", _OWL_SAME_AS, "?y"), ("?s", "?p", "?x")], []),
+]
+
+_RDFS_RULES = [
+    ("rdfs2", ("?u", _RDF_TYPE, "?c"), [("?p", _RDFS_DOMAIN, "?c"), ("?u", "?p", "?v")], []),
+    ("rdfs3", ("?v", _RDF_TYPE, "?c"), [("?p", _RDFS_RANGE, "?c"), ("?u", "?p", "?v")], []),
+    ("rdfs5", ("?p1", _RDFS_SUBPROP, "?p3"),
+     [("?p1", _RDFS_SUBPROP, "?p2"), ("?p2", _RDFS_SUBPROP, "?p3")], []),
+    ("rdfs7", ("?u", "?p2", "?v"), [("?p1", _RDFS_SUBPROP, "?p2"), ("?u", "?p1", "?v")], []),
+    ("rdfs9", ("?v", _RDF_TYPE, "?c2"), [("?c1", _RDFS_SUBCLASS, "?c2"), ("?v", _RDF_TYPE, "?c1")], []),
+    ("rdfs11", ("?c1", _RDFS_SUBCLASS, "?c3"),
+     [("?c1", _RDFS_SUBCLASS, "?c2"), ("?c2", _RDFS_SUBCLASS, "?c3")], []),
+    ("rdfs8", ("?c", _RDFS_SUBCLASS, _RDFS_RESOURCE), [("?c", _RDF_TYPE, _RDFS_CLASS)], []),
+]
+
+_MISSING = object()
+
+
+def _is_var(t):
+    # exactly str: rdflib's URIRef/Literal subclass str and are constants here
+    return type(t) is str
+
+
+def _unify_term(tpl, term, binding):
+    if _is_var(tpl):
+        bound = binding.get(tpl, _MISSING)
+        if bound is _MISSING:
+            nb = dict(binding)
+            nb[tpl] = term
+            return nb
+        return binding if bound == term else None
+    return binding if tpl == term else None
+
+
+def _unify_triple(tpl, triple, binding):
+    for tt, term in zip(tpl, triple):
+        binding = _unify_term(tt, term, binding)
+        if binding is None:
+            return None
+    return binding
+
+
+def _pattern(tpl, binding):
+    """The `g.triples` pattern of template `tpl` under `binding` (unbound vars are None)."""
+    pat = tuple((binding.get(t, _MISSING) if _is_var(t) else t) for t in tpl)
+    return tuple(None if v is _MISSING else v for v in pat)
+
+
+class _TripleIndex:
+    """The triples of a graph, sorted, indexed by whichever positions a pattern binds.
+    Each index is made the first time a pattern asks for it, so looking up a premise
+    costs its answers and not a walk over the graph."""
+
+    def __init__(self, g):
+        self.triples = sorted(g, key=lambda tr: (str(tr[0]), str(tr[1]), str(tr[2])))
+        self.indexes = {}
+
+    def candidates(self, pattern):
+        """The triples that match `pattern` (None where unbound), in sorted order."""
+        bound = tuple(i for i, v in enumerate(pattern) if v is not None)
+        if not bound:
+            return self.triples
+        if bound not in self.indexes:
+            index = {}
+            for tr in self.triples:
+                index.setdefault(tuple(tr[i] for i in bound), []).append(tr)
+            self.indexes[bound] = index
+        return self.indexes[bound].get(tuple(pattern[i] for i in bound), [])
+
+
+def _match_premises(index, cycles, max_cycle, premises, binding, distinct, remaining=None, chosen=None):
+    """First premise assignment (as a list of triples, in `premises` order) whose
+    triples are all in `index` from a cycle earlier than `max_cycle`, or None. At each
+    step the remaining premise with the fewest candidate triples is matched first,
+    so a wide premise is never scanned while a selective one is still pending."""
+    if remaining is None:
+        remaining = list(range(len(premises)))
+    if chosen is None:
+        chosen = [None] * len(premises)
+    if not remaining:
+        for a, b in distinct:
+            va, vb = binding.get(a), binding.get(b)
+            if va is not None and vb is not None and va == vb:
+                return None
+        return [chosen[i] for i in range(len(premises))]
+    scanned = []
+    for k in remaining:
+        cands = index.candidates(_pattern(premises[k], binding))
+        scanned.append((len(cands), k, cands))
+    _n, i, cands = min(scanned, key=lambda sc: (sc[0], sc[1]))
+    tpl = premises[i]
+    rest = [k for k in remaining if k != i]
+    for tr in cands:
+        if cycles.get(tr, 0) >= max_cycle:
+            continue
+        nb = _unify_triple(tpl, tr, binding)
+        if nb is None:
+            continue
+        found = _match_premises(index, cycles, max_cycle, premises, nb, distinct, rest,
+                                chosen[:i] + [tr] + chosen[i + 1:])
+        if found is not None:
+            return found
+    return None
+
+
+def _rule_buckets(rules):
+    """Rules bucketed by the constant predicate/object of their conclusion
+    (None where the conclusion has a variable there), so explaining a triple only
+    tries the rules whose conclusion can unify with it. Each bucket keeps the
+    original rule order."""
+    buckets = {}
+    for i, (_name, conclusion, _premises, _distinct) in enumerate(rules):
+        key = (conclusion[1] if not _is_var(conclusion[1]) else None,
+               conclusion[2] if not _is_var(conclusion[2]) else None)
+        buckets.setdefault(key, []).append((i, rules[i]))
+    return buckets
+
+
+def _explain(index, cycles, target, buckets):
+    """The first rule of `buckets` that deduces `target` from premises in earlier cycles:
+    ``{"rule": name, "premises": [triple, ...]}``, or None."""
+    target_cycle = cycles.get(target, 0)
+    _s, p, o = target
+    candidates = (buckets.get((p, o), []) + buckets.get((p, None), [])
+                  + buckets.get((None, o), []) + buckets.get((None, None), []))
+    for _i, (name, conclusion, premises, distinct) in sorted(candidates, key=lambda c: c[0]):
+        binding = _unify_triple(conclusion, target, {})
+        if binding is None:
+            continue
+        found = _match_premises(index, cycles, target_cycle, premises, binding, distinct)
+        if found is not None:
+            return {"rule": name, "premises": found}
+    return None
+
+
+def _expand_traced(semantics_cls, g):
+    """Runs owlrl's deductive closure of `g` through a subclass of `semantics_cls`
+    that records, for every triple the closure added, the cycle it was added in
+    (input and one-time triples count as cycle 0). Returns that instance."""
+    import owlrl
+
+    holder = {}
+
+    class Traced(semantics_cls):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
+            self._cycle = 0
+            self.added_cycles = {}
+            holder["sem"] = self
+
+        def rules(self, t, cycle_num):
+            self._cycle = cycle_num
+            super().rules(t, cycle_num)
+
+        def one_time_rules(self):
+            self._cycle = 0
+            super().one_time_rules()
+
+        def store_triple(self, t):
+            if not isinstance(t[1], Literal) and t not in self.destination and t not in self.graph:
+                self.added_cycles[t] = self._cycle
+            super().store_triple(t)
+
+    owlrl.DeductiveClosure(Traced, axiomatic_triples=False, datatype_axioms=False).expand(g)
+    return holder["sem"]
+
+
+def _expl_term(triple):
+    s, p, o = triple
+    return {"s": _term_dict(_norm_term(s)), "p": _term_dict(_norm_term(p)), "o": _term_dict(_norm_term(o))}
+
+
 def reason_op(args):
     """Runs owlrl's deductive closure (``profile`` "owlrl" or "rdfs", without
     axiomatic triples) over the union of the graphs of ``text`` and returns the
-    sorted N-Triples lines of what it added: no triple with a blank node owlrl
-    created, and no triple about an RDF/RDFS/OWL/XSD term absent from the input."""
+    sorted N-Triples lines of what it added (no triple with a blank node owlrl
+    created, and no triple about an RDF/RDFS/OWL/XSD term absent from the
+    input), plus ``explanations``: for each added triple the OWL 2 RL / RDFS rule
+    name and the premise triples it was deduced from, when a covered rule
+    explains it (an uncovered rule still yields the triple, without explanation)."""
     import owlrl
 
     text = _arg(args, "text")
@@ -348,8 +571,11 @@ def reason_op(args):
     input_bnodes = {t for tr in before for t in tr if isinstance(t, BNode)}
     input_subjects = {s for s, _p, _o in before}
     semantics = owlrl.OWLRL_Semantics if profile == "owlrl" else owlrl.RDFS_Semantics
-    owlrl.DeductiveClosure(semantics, axiomatic_triples=False, datatype_axioms=False).expand(g)
+    sem = _expand_traced(semantics, g)
+    cycles = sem.added_cycles
+    buckets = _rule_buckets(_OWL_RL_RULES if profile == "owlrl" else _RDFS_RULES)
     out_g = Graph()
+    closure_triple = {}  # what is answered (its literal normalized) -> what the closure added
     for s, p, o in g:
         if (s, p, o) in before:
             continue
@@ -365,11 +591,23 @@ def reason_op(args):
                                  "http://www.w3.org/2000/01/rdf-schema#subPropertyOf",
                                  "http://www.w3.org/2002/07/owl#equivalentProperty"):
             continue
-        out_g.add((s, p, _norm_term(o)))
+        answered = (s, p, _norm_term(o))
+        out_g.add(answered)
+        closure_triple.setdefault(answered, (s, p, o))
     raw = out_g.serialize(format="nt")
     text_nt = raw if isinstance(raw, str) else raw.decode("utf-8")
     lines = sorted(l for l in text_nt.splitlines() if l.strip())
-    return {"engine": f"owlrl {metadata.version('owlrl')}", "inferred": "".join(l + "\n" for l in lines)}
+    index = _TripleIndex(g)
+    explanations = []
+    for t in sorted(out_g, key=lambda tr: (tr[0].n3(), tr[1].n3(), tr[2].n3())):
+        expl = _explain(index, cycles, closure_triple[t], buckets)
+        if expl is not None:
+            explanations.append({**_expl_term(t),
+                                 "rule": expl["rule"],
+                                 "premises": [_expl_term(p) for p in expl["premises"]]})
+    return {"engine": f"owlrl {metadata.version('owlrl')}",
+            "inferred": "".join(l + "\n" for l in lines),
+            "explanations": explanations}
 
 
 def _n3(term):
