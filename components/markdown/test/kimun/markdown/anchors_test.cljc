@@ -167,6 +167,37 @@
   (is (= [[0 3] [4 5] [6 7] [8 9] [10 11] [12 13] [14 15] [16 18] [19 22] [23 24] [25 26] [27 28]]
          (mapv :lines (:blocks (anchors-of doc))))))
 
+(deftest a-block-locator-that-does-not-resolve-names-the-block-there
+  ;; a [[wikilink]] is outside the SLDB-MD inline profile (§5), so the paragraph is
+  ;; :opaque: anchoring it as {:type :paragraph :n 1} does not resolve, and the answer
+  ;; says which block (type and number) is at that place instead
+  (let [text "# Riego\n\nLa bomba enciende sola. Ver [[docs/b.md]].\n\n## Detalle\n\nMás.\n"
+        an (anchors/anchors host/host text {:spans (spans text) :leaves true :nodes true})
+        find (:find anchors/language)
+        loc {:section [{:title "Riego" :n 0}] :type :paragraph :n 0}
+        found (find an loc)]
+    (is (= :opaque (get-in an [:blocks 1 :locator :type])) "the linked paragraph is opaque")
+    (is (= [] found) "the paragraph locator does not resolve")
+    (let [{:keys [why candidates]} (meta found)]
+      (is (string? why) "the answer says why")
+      (is (str/includes? why "opaque") "and names the type of block there")
+      (is (str/includes? why "{:type :opaque :n 1} at line 3") "as a declaration writes it, counted from 1")
+      (is (= [{:locator {:section [{:title "Riego" :n 0}] :type :opaque :n 0} :reason :block-type}]
+             (mapv #(select-keys % [:locator :reason]) candidates))
+          "the candidates are the blocks of another type of that section, not its heading")
+      (is (every? :hash candidates) "each candidate carries its hash"))
+    (testing "a locator that resolves is untouched: same answer, no metadata"
+      (let [found (find an {:section [{:title "Riego" :n 0}] :type :opaque :n 0})]
+        (is (= 1 (count found)))
+        (is (nil? (meta found)))))
+    (testing "the number counts per type: the second paragraph asked for still finds the opaque one"
+      (is (= [:opaque] (mapv #(get-in % [:locator :type])
+                             (:candidates (meta (find an (assoc loc :n 1))))))))
+    (testing "a section with no block of another type gives no candidates"
+      (let [found (find an {:section [{:title "Riego" :n 0} {:title "Detalle" :n 0}] :type :paragraph :n 7})]
+        (is (= [] found))
+        (is (nil? (:candidates (meta found))))))))
+
 (deftest without-the-pod-markdown-is-not-read-here-either
   ;; A5/decision 11: there is one reader (the pod). The AST layer already had
   ;; no fallback; the block layer gave that up with decision 11, so both doors

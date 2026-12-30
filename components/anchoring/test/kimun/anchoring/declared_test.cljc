@@ -75,6 +75,22 @@
           (is (= :file (:kind clj)))
           (is (nil? (:lines clj))))))))
 
+(deftest an-unresolved-block-locator-names-the-block-there-as-a-candidate
+  ;; the first paragraph carries a [[wikilink]], outside the SLDB-MD inline profile, so
+  ;; it reads as :opaque: anchoring {:type :paragraph :n 1} stays :unresolved, and the row
+  ;; says why and offers the block at that section and number (docs/v2/04 §5, §7)
+  (let [text "# Note\n\nUno [[x]].\n\n## Sub\n\nDos.\n"
+        r (one (para 1) (m text) nil nil)
+        r2 (one "(at \"n.md\" [\"Note\" \"Sub\"] {:type :paragraph :n 1})" (m text) nil nil)]
+    (is (= :unresolved (:status r)))
+    (is (string? (:why r)) "the row says why it does not resolve")
+    (is (clojure.string/includes? (:why r) "opaque"))
+    (is (= [{:locator {:section [{:title "Note" :n 0}] :type :opaque :n 0} :reason :block-type}]
+           (mapv #(select-keys % [:locator :reason]) (:candidates r)))
+        "the candidates say which type and number of block is there")
+    (is (= :resolved (:status r2)) "a locator that resolves is untouched")
+    (is (= [] (:candidates r2)))))
+
 (deftest whole-file-of-any-type-and-inner-locators-on-code
   (let [txt "plain text\n"
         now {"a.txt" txt}

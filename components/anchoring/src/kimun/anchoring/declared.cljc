@@ -174,12 +174,13 @@
 (defn- first-found
   "`{:hash :lines}` (plus `:text` when present, e.g. Markdown `:span`) of the
    one part `found` holds, or `{:why s}` (the reason the language attached to an
-   empty answer) when it holds none."
+   empty answer) plus `:candidates` when it attached any, when it holds none."
   [found]
   (if-let [r (first found)]
     (cond-> {:hash (:hash r) :lines (:lines r)}
       (string? (:text r)) (assoc :text (:text r)))
-    {:why (:why (meta found))}))
+    (cond-> {:why (:why (meta found))}
+      (:candidates (meta found)) (assoc :candidates (:candidates (meta found))))))
 
 (defn- found-candidate
   "A part offered as a candidate, with its range and hash so duplicates can be told
@@ -218,7 +219,9 @@
       {:status (if compare? :missing :file-missing) :candidates [] :opened true}
 
       (empty? found-now)
-      (cond-> {:status (if compare? :missing :unresolved) :candidates [] :opened true}
+      (cond-> {:status (if compare? :missing :unresolved)
+               :candidates (vec (or (:candidates (meta found-now)) []))
+               :opened true}
         compare? (assoc :before before-hash)
         (and (not compare?) (:why (meta found-now))) (assoc :why (:why (meta found-now))))
 
@@ -252,7 +255,7 @@
               (cond-> {:status :resolved :hash (:hash r) :candidates [] :opened true}
                 (:lines r) (assoc :lines (:lines r))
                 (string? (:text r)) (assoc :text (:text r)))
-              (cond-> {:status :unresolved :candidates [] :opened true}
+              (cond-> {:status :unresolved :candidates (vec (or (:candidates r) [])) :opened true}
                 (:why r) (assoc :why (:why r)))))))
       (let [before-text (then path)
             now-text (now path)
@@ -366,7 +369,8 @@
    registry is `kimun.languages.languages/default`). Without comparison the status is
    `:resolved`, `:unresolved` (with `:why` when the language says why) or `:file-missing`
    (`:candidates` is then empty but for an ambiguous locator, whose matches are all
-   listed). With it, `:anchored :mutated :ambiguous :missing` (the
+   listed, and for a locator the language answers with its own candidates, e.g. a
+   Markdown block locator in a section whose blocks are of another type). With it, `:anchored :mutated :ambiguous :missing` (the
    `kimun.anchoring.marks/mark-states` table when the language has `:states`, else
    read from `:find`; candidates listed and none chosen) or `:unknown` with `:reason`
    `:file-not-at-since` / `:unresolved-at-since` / `:ambiguous-at-since` (the locator

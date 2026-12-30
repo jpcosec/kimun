@@ -388,17 +388,49 @@
 
 (defn- markdown-path? [path] (boolean (re-find #"(?i)\.(md|markdown)$" path)))
 
+(defn- others-in-section
+  "The blocks directly in the section of the block locator `loc` that are of another
+   `:type`, its heading aside: what may be the block meant when `loc` names none. `:n`
+   counts per type, so the number asked for says nothing of the others."
+  [anchors loc]
+  (filterv (fn [{l :locator}]
+             (and (= (:section loc) (:section l))
+                  (not (#{:heading (:type loc)} (:type l)))))
+           (:blocks anchors)))
+
+(defn- as-written
+  "The block part of the locator `loc` as a declaration writes it (`:n` from 1)."
+  [loc]
+  (str "{:type " (:type loc) " :n " (inc (:n loc)) "}"))
+
+(defn- block-locator?
+  "True when `locator` is a block locator `{:section … :type … :n …}`."
+  [locator]
+  (and (map? locator) (contains? locator :section) (contains? locator :type) (contains? locator :n)))
+
 (defn- find-parts
   "The anchor `locator` names in `anchors` as a one-element vector (a span carries
-   the `:lines` of its enclosing block), or an empty vector carrying `{:why s}` as
-   metadata when a span does not resolve."
+   the `:lines` of its enclosing block), or an empty vector whose metadata says what is
+   known: `:why` for a span, and for a block `:why` plus `:candidates`, the blocks of
+   another type in that section (`{:locator :reason :block-type :hash :lines}`). None is
+   chosen."
   [anchors locator]
   (if-let [r (resolve-anchor anchors locator)]
     [(cond-> r
        (and (nil? (:lines r)) (span-locator? locator))
        (assoc :lines (:lines (resolve-anchor anchors (:block locator)))))]
-    (with-meta [] {:why (when (span-locator? locator)
-                          (:why (span-anchor anchors locator)))})))
+    (with-meta []
+      (if (span-locator? locator)
+        {:why (:why (span-anchor anchors locator))}
+        (let [others (when (block-locator? locator) (others-in-section anchors locator))]
+          (when (seq others)
+            {:why (str "that section has no block " (as-written locator) "; it has "
+                       (str/join ", " (for [{:keys [locator lines]} others]
+                                        (str (as-written locator)
+                                             (when lines (str " at line " (inc (first lines)))))))
+                       (when (and (= :paragraph (:type locator)) (some #(= :opaque (get-in % [:locator :type])) others))
+                         " (a paragraph with a [[link]] is read as :opaque)"))
+             :candidates (mapv #(assoc (select-keys % [:locator :hash :lines]) :reason :block-type) others)}))))))
 
 (defn- candidate-view
   "Projects a mark candidate `c` to `{:locator :reason}` plus `:lines` when
