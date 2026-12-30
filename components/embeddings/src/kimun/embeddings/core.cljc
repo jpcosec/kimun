@@ -3,14 +3,16 @@
    jev) pero tienen que ofrecerse y usarse apenas esten activos»): the long-lived Python
    process `adapters/embeddings/kimun_embeddings.py` (fastembed, a multilingual model), one
    JSON request per line, like the semantic adapter of `kimun.semantic-engine.process`.
-   It scores a query against texts and keeps the vectors itself: a request whose texts have
-   no vector yet answers how many, and the adapter computes them between requests.
+   It scores a query against texts and keeps the vectors itself, and it also answers the
+   vectors of texts on their own (for a caller that compares texts with each other): a
+   request whose texts have no vector yet answers how many, and the adapter computes them
+   between requests.
 
    It is **active** when its interpreter exists — `$KIMUN_EMBEDDINGS_PYTHON`, else
    `<repo>/adapters/embeddings/.venv/bin/python` (`bb embeddings-env` creates it) — and
-   `KIMUN_EMBEDDINGS` is not `0`. `scorer` answers a function when active, nil otherwise:
-   a caller that gets nil stays lexical. A failing adapter makes the function return nil
-   (the caller falls back), never throw.
+   `KIMUN_EMBEDDINGS` is not `0`. `scorer` and `embedder` answer a function when active,
+   nil otherwise: a caller that gets nil stays lexical. A failing adapter makes the
+   function return nil (the caller falls back), never throw.
    The process starts on first use, is reused by the whole bb process and stops with it."
   (:require [kimun.host.interface :as host]
             [babashka.fs :as fs]
@@ -120,3 +122,21 @@
                        (get r "scores") {:scores (get r "scores")}
                        (get r "pending") {:pending (get r "pending")})))]
          (if wait? (await-answer ask timeout-ms poll-ms) (ask)))))))
+
+(defn embedder
+  "`(fn [texts] [[float …] …])` when the adapter is active, else nil. The function waits up
+   to `:timeout-ms` for the texts whose vectors are still being computed (`await-answer`,
+   like `scorer` with `:wait?`) and answers the vectors in the order asked; it answers nil
+   when the adapter fails, when the deadline passes, or when there are no texts. It never
+   answers `{:pending n}`."
+  ([] (embedder {}))
+  ([{:keys [timeout-ms] :or {timeout-ms default-timeout-ms}}]
+   (when (active?)
+     (fn [texts]
+       (when (seq texts)
+         (let [ask (fn []
+                     (when-let [r (request {"texts" (vec texts)})]
+                       (cond
+                         (get r "vectors") {:vectors (get r "vectors")}
+                         (get r "pending") {:pending (get r "pending")})))]
+           (some-> (await-answer ask timeout-ms poll-ms) :vectors)))))))

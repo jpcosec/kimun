@@ -3,6 +3,7 @@
 The first tests run the adapter against a stand-in `fastembed` (deterministic vectors, a
 controllable delay), so they need no model; the last one uses the real model when it is there.
 """
+import hashlib
 import json
 import math
 import os
@@ -59,6 +60,19 @@ class Adapter:
     def ask(self, query, texts):
         self.n += 1
         return self.send(json.dumps({"id": self.n, "query": query, "texts": texts}))
+
+    def vec(self, texts):
+        self.n += 1
+        return self.send(json.dumps({"id": self.n, "texts": texts}))
+
+    def vectors(self, texts, timeout=60):
+        end = time.time() + timeout
+        while time.time() < end:
+            a = self.vec(texts)
+            if "pending" not in a:
+                return a["vectors"]
+            time.sleep(0.05)
+        raise AssertionError("still pending")
 
     def scores(self, query, texts, timeout=60):
         end = time.time() + timeout
@@ -144,6 +158,59 @@ def test_a_broken_model_answers_an_error_and_the_adapter_stays(tmp_path):
         time.sleep(0.5)
         assert "no model" in a.ask("q", TEXTS)["error"]
         assert a.ask("q", TEXTS)["pending"] == len(TEXTS)
+    finally:
+        a.kill()
+
+
+def fake_vector(text):
+    raw = [b - 127.5 for b in hashlib.sha256(text.encode()).digest()[:8]]
+    n = math.sqrt(sum(x * x for x in raw))
+    return [x / n for x in raw]
+
+
+def test_vectors_answer_one_per_text_in_the_order_asked(tmp_path):
+    texts = TEXTS + [TEXTS[0]]
+    a = Adapter(environment(tmp_path))
+    try:
+        vs = a.vectors(texts)
+    finally:
+        a.kill()
+    assert len(vs) == len(texts)
+    for got, text in zip(vs, texts):
+        assert got == pytest.approx(fake_vector(text), abs=1e-6)
+    assert vs[0] == vs[-1]  # repeated texts get the same vector
+
+
+def test_vectors_pending_first_and_then_the_vectors(tmp_path):
+    a = Adapter(environment(tmp_path, FAKE_DELAY="0.5"))
+    try:
+        assert a.vec(TEXTS)["pending"] == len(TEXTS)
+        vs = a.vectors(TEXTS, timeout=30)
+        assert len(vs) == len(TEXTS)
+        for got, text in zip(vs, TEXTS):
+            assert got == pytest.approx(fake_vector(text), abs=1e-6)
+    finally:
+        a.kill()
+
+
+def test_vectors_a_broken_batch_answers_an_error_and_the_adapter_stays(tmp_path):
+    a = Adapter(environment(tmp_path, FAKE_BROKEN="1"))
+    try:
+        assert a.vec(TEXTS)["pending"] == len(TEXTS)
+        time.sleep(0.5)
+        assert "no model" in a.vec(TEXTS)["error"]
+        assert a.vec(TEXTS)["pending"] == len(TEXTS)
+    finally:
+        a.kill()
+
+
+def test_a_query_request_answers_scores_as_before_next_to_vectors(tmp_path):
+    a = Adapter(environment(tmp_path))
+    try:
+        assert len(a.vectors(["hola"])) == 1
+        scores = a.scores("q", ["hola"])
+        assert len(scores) == 1
+        assert -1.001 < scores[0] <= 1.001
     finally:
         a.kill()
 
