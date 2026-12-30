@@ -572,7 +572,9 @@ Lo que supone del protocolo (sin poder contrastarlo con la especificación): `to
 ### resident
 
 `resident [status|stop|start]` inspecciona, detiene o arranca el servicio del proyecto (socket y lock
-en `/run/user/<uid>/kimun-resident/<hash>/`, `--idle-ms` para apagarlo solo). Los demás comandos se le
+en `/run/user/<uid>/kimun-resident/<hash>/`, `--idle-ms` para apagarlo solo). `start` es el servicio en primer plano: no vuelve hasta que se
+apaga, y cortarlo lo apaga; no hace falta para usar kimun, porque el primer comando lo levanta de
+fondo. Los demás comandos se le
 reenvían, también `serve`, `mcp`, `repl`, `eval --stdin` y `stores heartbeat`: su respuesta llega en
 partes, y `mcp` y `repl` retransmiten la entrada del cliente. El cliente contesta solo `help`,
 `--help`, `version`, `--version` y `resident`, sin levantar el servicio; no corre ningún otro comando.
