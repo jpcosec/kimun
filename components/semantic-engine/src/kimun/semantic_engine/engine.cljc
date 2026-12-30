@@ -30,7 +30,11 @@
      returns `{:engine :form :vars :rows :boolean :triples}`.")
   (reason [engine data profile]
     "Runs owlrl (`profile` `:owlrl` or `:rdfs`, no axiomatic triples) over
-     `data` `{:text s :format fmt}`: `{:engine \"owlrl <v>\" :inferred \"<sorted N-Triples>\"}`.")
+     `data` `{:text s :format fmt}`: `{:engine \"owlrl <v>\" :inferred \"<sorted
+     N-Triples>\" :explanations [{:s T :p T :o T :rule \"cax-sco\"
+     :premises [{:s T :p T :o T} ...]}]}` — each explanation says the OWL 2 RL /
+     RDFS rule that deduced an inferred triple and its premise triples; a triple
+     deduced by an uncovered rule appears in `:inferred` without an explanation.")
   (validate [engine data shapes]
     "Validates `data` against `shapes` (each `{:text s :format fmt}`) with pySHACL:
      `{:engine :conforms :results [{:focus :path :value :severity :source_shape

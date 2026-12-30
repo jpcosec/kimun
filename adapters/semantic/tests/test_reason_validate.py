@@ -34,6 +34,132 @@ def test_reason_rejects_bad_profile():
     assert e.value.kind == "bad-request"
 
 
+CASES = """\
+@prefix ex: <http://example.org/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+<urn:kimun:context:demo> {
+  ex:Ayudante rdfs:subClassOf ex:Agent .
+  ex:Agent rdfs:subClassOf ex:Ente .
+  ex:x a ex:Ayudante .
+  ex:uses rdfs:domain ex:Agent .
+  ex:x ex:uses ex:y .
+  ex:parte-de owl:inverseOf ex:contiene .
+  ex:a ex:parte-de ex:b .
+  ex:A owl:equivalentClass ex:B .
+}
+"""
+
+EX = "http://example.org/"
+RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+RDFS_SUBCLASS = "http://www.w3.org/2000/01/rdf-schema#subClassOf"
+RDFS_DOMAIN = "http://www.w3.org/2000/01/rdf-schema#domain"
+OWL_INVERSE_OF = "http://www.w3.org/2002/07/owl#inverseOf"
+
+
+def _find_expl(r, s, p, o):
+    """The explanation of the inferred triple of full IRIs `s p o`, or None."""
+    want = ({"iri": s}, {"iri": p}, {"iri": o})
+    for e in r["explanations"]:
+        if (e["s"], e["p"], e["o"]) == want:
+            return e
+    return None
+
+
+def _premises(e):
+    return {(p["s"]["iri"], p["p"]["iri"], p["o"]["iri"]) for p in e["premises"]}
+
+
+def test_reason_explains_subclass_domain_inverse():
+    r = ops.reason_op({"text": CASES, "format": "trig", "profile": "owlrl"})
+    sub = _find_expl(r, EX + "x", RDF_TYPE, EX + "Agent")
+    assert sub["rule"] == "cax-sco"
+    assert _premises(sub) == {(EX + "Ayudante", RDFS_SUBCLASS, EX + "Agent"),
+                              (EX + "x", RDF_TYPE, EX + "Ayudante")}
+    inv = _find_expl(r, EX + "b", EX + "contiene", EX + "a")
+    assert inv["rule"] == "prp-inv1"
+    assert _premises(inv) == {(EX + "parte-de", OWL_INVERSE_OF, EX + "contiene"),
+                               (EX + "a", EX + "parte-de", EX + "b")}
+
+
+def test_reason_explains_domain():
+    text = (CASES.replace("  ex:Ayudante rdfs:subClassOf ex:Agent .\n", "")
+                  .replace("  ex:Agent rdfs:subClassOf ex:Ente .\n", "")
+                  .replace("  ex:x a ex:Ayudante .\n", ""))
+    for profile, rule in (("owlrl", "prp-dom"), ("rdfs", "rdfs2")):
+        r = ops.reason_op({"text": text, "format": "trig", "profile": profile})
+        dom = _find_expl(r, EX + "x", RDF_TYPE, EX + "Agent")
+        assert dom is not None and dom["rule"] == rule, profile
+        assert _premises(dom) == {(EX + "uses", RDFS_DOMAIN, EX + "Agent"),
+                                  (EX + "x", EX + "uses", EX + "y")}
+
+
+def test_reason_explains_subclass_chain_without_circles():
+    for profile in ("owlrl", "rdfs"):
+        r = ops.reason_op({"text": CASES, "format": "trig", "profile": profile})
+        first = _find_expl(r, EX + "x", RDF_TYPE, EX + "Agent")
+        second = _find_expl(r, EX + "x", RDF_TYPE, EX + "Ente")
+        # (x type Agent) has two derivations (subclass and domain); the first rule in
+        # table order wins. The chain step is always the subclass rule.
+        assert first["rule"] in (("cax-sco", "prp-dom") if profile == "owlrl" else ("rdfs9", "rdfs2"))
+        assert second["rule"] == ("cax-sco" if profile == "owlrl" else "rdfs9")
+        # the chain step uses the deduced (x type Agent); both end in input triples
+        assert (EX + "x", RDF_TYPE, EX + "Agent") in _premises(second)
+        assert (EX + "Agent", RDFS_SUBCLASS, EX + "Ente") in _premises(second)
+        if first["rule"] in ("cax-sco", "rdfs9"):
+            assert _premises(first) == {(EX + "Ayudante", RDFS_SUBCLASS, EX + "Agent"),
+                                        (EX + "x", RDF_TYPE, EX + "Ayudante")}
+        else:
+            assert _premises(first) == {(EX + "uses", RDFS_DOMAIN, EX + "Agent"),
+                                        (EX + "x", EX + "uses", EX + "y")}
+
+
+def test_reason_rdfs_profile_names_rdfs_rules_and_skips_inverse():
+    r = ops.reason_op({"text": CASES, "format": "trig", "profile": "rdfs"})
+    assert _find_expl(r, EX + "x", RDF_TYPE, EX + "Ente")["rule"] == "rdfs9"
+    # the rdfs profile does not deduce owl:inverseOf consequences at all
+    assert _find_expl(r, EX + "b", EX + "contiene", EX + "a") is None
+    assert f"<{EX}b> <{EX}contiene> <{EX}a> ." not in r["inferred"].splitlines()
+
+
+def test_reason_uncovered_rule_deduces_without_explanation():
+    r = ops.reason_op({"text": CASES, "format": "trig", "profile": "owlrl"})
+    # scm-dom1 is not covered: (uses domain Ente) follows from (uses domain Agent)
+    # and (Agent subClassOf Ente), but carries no explanation
+    line = f"<{EX}uses> <{RDFS_DOMAIN}> <{EX}Ente> ."
+    assert line in r["inferred"].splitlines()
+    assert _find_expl(r, EX + "uses", RDFS_DOMAIN, EX + "Ente") is None
+    # every explanation is of a triple that is in the inferred set
+    inferred = set(r["inferred"].splitlines())
+    for e in r["explanations"]:
+        s, p, o = e["s"]["iri"], e["p"]["iri"], e["o"]["iri"]
+        assert f"<{s}> <{p}> <{o}> ." in inferred
+
+
+def test_reason_explains_a_deduction_whose_literal_is_answered_normalized():
+    text = """@prefix ex: <http://example.org/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+ex:p rdfs:subPropertyOf ex:q .
+ex:x ex:p "01"^^xsd:integer .
+"""
+    r = ops.reason_op({"text": text, "format": "turtle", "profile": "owlrl"})
+    [e] = [e for e in r["explanations"] if e["p"] == {"iri": EX + "q"} and e["s"] == {"iri": EX + "x"}]
+    assert e["rule"] == "prp-spo1"
+    assert len(e["premises"]) == 2
+
+
+def test_reason_deduced_set_unchanged_by_explanations():
+    for profile in ("owlrl", "rdfs"):
+        r = ops.reason_op({"text": CASES, "format": "trig", "profile": profile})
+        lines = r["inferred"].splitlines()
+        assert lines == sorted(lines)
+        assert len(lines) == len(set(lines))
+        assert not any("_:" in l for l in lines)
+        assert not any(l.startswith("<http://www.w3.org/") for l in lines)
+
+
 SHAPES = """\
 @prefix ex: <http://example.org/> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .

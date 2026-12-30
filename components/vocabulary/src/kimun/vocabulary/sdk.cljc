@@ -19,7 +19,7 @@
     :signature "(reason) | (reason {:profile :rdfs|:owlrl})"
     :category "semantic"
     :read-only false
-    :doc "Export the live session without prior owlrl assertions to TriG, run owlrl (profile :owlrl default or :rdfs) through the semantic adapter, retract prior owlrl assertions, and assert the inferred propositions as :calculated :by \"owlrl <version>\" in context kimun.reasoned (skipping any proposition marked with correct!)."
+    :doc "Export the live session without prior owlrl assertions to TriG, run owlrl (profile :owlrl default or :rdfs) through the semantic adapter, retract prior owlrl assertions, and assert the inferred propositions as :calculated :by \"owlrl <version>\" in context kimun.reasoned (skipping any proposition marked with correct!). Each inferred proposition the adapter explains also carries :rule (the OWL 2 RL / RDFS rule name, e.g. \"cax-sco\") and :premises (the ids of the propositions its premises say, asserted or deduced in the same run; premises no proposition says are listed as printed terms in :premises-unmapped). Deductions the adapter cannot explain are asserted without those keys."
     :example "(reason)"}])
 
 (defn- fns

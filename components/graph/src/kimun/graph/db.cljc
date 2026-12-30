@@ -207,9 +207,13 @@
   "Keys an `:assert` op may carry onto its proposition, outside its `:id`: `:why`
    (the reason of a `:proposed` one), `:fingerprint` (the hash of the anchored
    part an `:observed` one was read from), `:reason` and `:replaces` (the id
-   of the proposition it revises, principle 7), and `:source`/`:sources` (the
-   originating source file(s) of an `:observed` proposition for incremental updates)."
-  [:why :fingerprint :reason :replaces :source :sources])
+   of the proposition it revises, principle 7), `:source`/`:sources` (the
+   originating source file(s) of an `:observed` proposition for incremental
+   updates), and `:rule`, `:premises` (the ids of the propositions a `:calculated`
+   one was deduced from, in premise order) and `:premises-unmapped` (the premise
+   triples of that deduction that no proposition says, as printed terms) of an
+   `owlrl` deduction."
+  [:why :fingerprint :reason :replaces :source :sources :rule :premises :premises-unmapped])
 
 (def ^:private builtin-relations
   "Kernel built-in relations implicitly available without `:def-relation`."
