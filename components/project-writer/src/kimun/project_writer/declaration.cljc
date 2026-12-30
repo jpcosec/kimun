@@ -11,6 +11,7 @@
             [kimun.declaration.interface :as declare]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.hierarchy :as hierarchy]
+            [kimun.name-resolution.interface.gate :as gate]
             [kimun.pkg.interface.resolver :as pkg-resolver]
             [kimun.host.interface :as host]
             [kimun.project-writer.guarded :as guarded]
@@ -18,7 +19,8 @@
             [kimun.session.interface.session :as session]
             [kimun.git.interface :as git]
             [kimun.project-files.interface.project-files :as sdk-files]
-            [kimun.support.interface.support :as support]))
+            [kimun.support.interface.support :as support]
+            [kimun.typed-document.interface :as typed-document]))
 
 (defn default-decl-context
   "Infers a declaration `(ns ...)` name from relative path under `kimun/`."
@@ -135,10 +137,59 @@
   [result]
   (filterv (comp #{:assert :bind-type} :op) (declare/ops result)))
 
+(defn- says-links?
+  "True when any of the new propositions `ps` can change which documents a projection of `db`
+   ingests: it says the class of documents (`isa` with a `(files …)` or `(at …)` subject, the
+   shapes of `typed-document/linked-files`) or states subClassOf. Only a full reload ingests them.
+   Any other relation may have an anchored subject: it links nothing."
+  [db ps]
+  (let [named? (fn [r n] (or (= n r) (str/ends-with? r (str "/" n))))]
+    (boolean (and (seq (db/projections db))
+                  (some (fn [{:keys [a r]}]
+                          (or (named? (str r) "subClassOf")
+                              (and (named? (str r) "isa")
+                                   (map? a)
+                                   (or (contains? a :files) (contains? a :anchor)))))
+                        ps)))))
+
+(defn- new-file-leaf-inc?
+  "Whether a brand-new declaration file `rel` (its result `after`, the `updated-graph` and the
+   write's new assertion `prop-ops`) can go into the session of `db` as a plain append: its
+   context is not a vocabulary, it requires no vocabulary the session lacks, no projection of
+   `db` links it, and the write carries no :replaces. No reader can read it: `kimun/` files are
+   never read (kimun.source-reading.core/candidate-paths), whatever a pattern says."
+  [db updated-graph rel after prop-ops]
+  (and (not (gate/vocab-context? (symbol (:context after))))
+       (not-any? (fn [req]
+                   (and (gate/vocab-context? req)
+                        (not (contains? (db/contexts db) (str req)))))
+                 (get-in updated-graph [:req-adj (symbol (:context after))]))
+       (not-any? (fn [proj] (seq (typed-document/linked-files db [rel] proj)))
+                 (db/projections db))
+       (not-any? :replaces prop-ops)))
+
+(defn- dotted-types-of-ops
+  "The type names the new ops `ops` make dotted: the B side of their `isa`/`rdf/type`
+   assertions and the `:type` of their `:bind-type` ops."
+  [ops]
+  (into #{}
+        (keep (fn [op]
+                (cond
+                  (= :bind-type (:op op)) (:type op)
+                  (and (= :assert (:op op))
+                       (contains? #{"isa" "rdf/type" "vocab.rdf/type"} (str (:r op))))
+                  (let [b (:b op)]
+                    (when (and (map? b) (contains? b :term) (not (:iri b)))
+                      (:term b))))))
+        ops))
+
 (defn add-declaration!
   "Validates and atomically appends Clojure form string/data to `to-file` under
-   `<root>/kimun/*.clj`, reloading `session` afterward. A missing `to-file` is
-   created with an `(ns ...)` named after its path (or `:context`). With
+   `<root>/kimun/*.clj`, reloading `session` afterward unless the append is a
+   leaf increment (an existing or a brand-new plain file nothing else of the
+   project reacts to), in which case the session gains what the file says
+   directly. A missing `to-file` is created with an `(ns ...)` named after
+   its path (or `:context`). With
    `:expected-hash` and `to-file` changed on disk since (docs/v2/principios.md,
    \"Editar\"), adding is still only appending: the file is read again and the
    form appended to what it holds now, keeping the other changes, and the
@@ -201,17 +252,24 @@
                                (:propositions after)))
         new-rels (vec (sort (remove prev-rels (keys (:relations after)))))
         added? (boolean (or (seq new-props) (seq new-rels)))
+        ;; appending only adds at the end: what the file says beyond what it said
+        prop-ops (subvec (assertion-ops after) (count (assertion-ops before)))
         leaf-inc? (boolean
                    (and added?
                         session
-                        exists?
                         (= #{rel} (:affected-files graph-res))
                         (let [db (:db (session/snapshot session))]
                           (and (empty? (hooks/select db :before-write))
                                ;; the dotted hierarchy is the one calculation that is brought up to date
                                ;; right here (below); any other calculated fact asks for the full reload
                                (every? #(= hierarchy/calculated-by (:by %))
-                                       (filter #(= :calculated (:how %)) (:propositions db)))))
+                                       (filter #(= :calculated (:how %)) (:propositions db)))
+                               ;; what is said may not link documents or move classes: a projection
+                               ;; would ingest them, and only a full reload does that
+                               (not (says-links? db new-props))
+                               ;; a brand-new file only goes into the session as an append when it is
+                               ;; plain and nothing else of the project reacts to it
+                               (or exists? (new-file-leaf-inc? db updated-graph rel after prop-ops))))
                         (empty? (:readings after))
                         (empty? (:projections after))
                         (empty? (:hooks after))
@@ -238,14 +296,18 @@
                                  :at {:file rel :line 1}
                                  :how (:how spec)
                                  :by (:by spec)}))
-                            new-rels)
-              ;; appending only adds at the end: what the file says beyond what it said
-              prop-ops (subvec (assertion-ops after) (count (assertion-ops before)))]
+                            new-rels)]
           (let [saved (guarded/guarded-save! session nil root rel {:content appended :declarations-checked true}
                                      {:op (or op :declare-add!) :actor by :reason reason :group group})]
             (session/transact! session (into rel-ops prop-ops))
-            (when-let [h-ops (seq (hierarchy/calculated-ops (:db (session/snapshot session))))]
-              (session/transact! session (vec h-ops)))
+            ;; the dotted hierarchy is brought up to date only for the types the appended
+            ;; forms make dotted: a full reload calculates it over the declared sources,
+            ;; and the types a projection ingests later are not materialized by one either
+            (let [new-types (dotted-types-of-ops prop-ops)
+                  h-ops (filter #(contains? new-types (str (:term (:a %))))
+                                (hierarchy/calculated-ops (:db (session/snapshot session))))]
+              (when (seq h-ops)
+                (session/transact! session (vec h-ops))))
             saved))
         (guarded/guarded-save! session reload-fn root rel {:content appended :declarations-checked true}
                        {:op (or op :declare-add!) :actor by :reason reason :group group})))

@@ -9,7 +9,9 @@
             [kimun.service.in-process :as main]
             [kimun.service.sdk :as service-sdk]
             [kimun.document-editor.interface.document-editor :as authoring]
+            [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
+            [kimun.project-writer.interface.project-writer :as writer]
             [kimun.http.core :as http]
             [kimun.mcp.mcp :as mcp]
             [kimun.session-command.interface :as plugin]
@@ -461,6 +463,226 @@
         (is (true? (:ok env)) (pr-str (:error env)))
         (is (true? (:same v)) (pr-str (dissoc v :same)))
         (is (= 4 (:added v)) (pr-str v)))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest declaring-in-a-new-file-leaves-the-session-as-a-reload-would
+  ;; creating declaration files (two in one assert-all!, one of them using a relation of another
+  ;; context) does not reload the project: the session it leaves is the one a reload! gives
+  (let [dir (setup-sample-project)
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--" expr] {} (str dir))))]
+    (try
+      (process/shell {:out :string :err :string :dir (str dir)} "git init -q")
+      (process/shell {:out :string :err :string :dir (str dir)} "git add -A")
+      (process/shell {:out :string :err :string :dir (str dir)} "git -c user.email=a@b.c -c user.name=T commit -qm init")
+      (is (true? (:ok (run-eval "(declare-add! \"kimun/model.clj\" \"(relation explica \\\"A explica B.\\\")\")"))))
+      (let [env (run-eval (str "(do (assert-all! [{:r 'demo.model/explica :a 'hoja.uno :b 'demo.core :to \"kimun/hojas.clj\"}"
+                               "                  {:r 'demo.model/explica :a 'hoja.dos :b 'hoja.uno :to \"kimun/otras.clj\"}] {:by \"alice\"})"
+                               "    (let [key (juxt :r :a :b :context :how :by)"
+                               "          rel-key (fn [[k v]] [k (:doc v) (:kind v) (:context v)])"
+                               "          live {:props (set (map key (q {}))) :rels (set (map rel-key (relations)))}"
+                               "          _ (reload!)"
+                               "          fresh {:props (set (map key (q {}))) :rels (set (map rel-key (relations)))}]"
+                               "      {:same (= live fresh)"
+                               "       :only-live (vec (sort (map pr-str (remove (:props fresh) (:props live)))))"
+                               "       :only-fresh (vec (sort (map pr-str (remove (:props live) (:props fresh)))))"
+                               "       :nprops (count (:props fresh)) :nrels (count (:rels fresh))}))"))
+            v (get-in env [:data :value])]
+        (is (true? (:ok env)) (pr-str (:error env)))
+        (is (true? (:same v)) (pr-str v))
+        (is (str/includes? (slurp (str (fs/path dir "kimun" "hojas.clj"))) "(:require [demo.model])")
+            "the new file requires the context of the relation it uses")
+        (testing "closing and reopening the project gives the same"
+          (project-session/with-project-session (str dir) {:memory true :read-only true}
+            (fn [{:keys [session]}]
+              (let [db (:db (session/snapshot session))
+                    key (juxt :r :a :b :context :how :by)
+                    props (set (map key (:propositions db)))
+                    rels (set (map (fn [[k v]] [k (:doc v) (:kind v) (:context v)]) (:relations db)))]
+                (is (= (:nprops v) (count props)))
+                (is (= (:nrels v) (count rels)))
+                (is (contains? props ["demo.model/explica" {:term "hoja.uno"} {:term "demo.core"} "kimun.hojas" :declared "alice"]))
+                (is (contains? props ["demo.model/explica" {:term "hoja.dos"} {:term "hoja.uno"} "kimun.otras" :declared "alice"])))))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest creating-a-simple-new-file-does-not-reload-and-non-simple-cases-do
+  ;; counted reloads (not times): a simple new file is appended to the session without one; a
+  ;; :replaces triggers the full reload and leaves it right. A reader whose pattern reaches only
+  ;; kimun/ does not: files under kimun/ are never read (source-reading candidate-paths), so
+  ;; the new file cannot be read by any reader.
+  (let [dir (fs/create-temp-dir {:prefix "kimun-nuevo-archivo-"})]
+    (try
+      (fs/create-dirs (fs/path dir "kimun"))
+      (spit (str (fs/path dir "kimun" "base.clj")) "(ns demo.base)\n(relation explica \"A explica B.\")\n")
+      (process/shell {:out :string :err :string :dir (str dir)} "git init -q")
+      (process/shell {:out :string :err :string :dir (str dir)} "git add -A")
+      (process/shell {:out :string :err :string :dir (str dir)} "git -c user.email=a@b.c -c user.name=T commit -qm init")
+      (project-session/with-project-session (str dir) {:memory true}
+        (fn [{:keys [session]}]
+          (let [root (str dir)
+                reloads (atom 0)
+                reload-fn (fn [& _]
+                            (swap! reloads inc)
+                            (project-session/reload-from-disk! root session (project-session/project-sources root) {}))
+                add! (fn [to form opts] (writer/add-declaration! root session reload-fn to form (or opts {})))
+                snapshot (fn [] (:db (session/snapshot session)))
+                prop-key (juxt :r :a :b :context :how :by)
+                props (fn [] (set (map prop-key (:propositions (snapshot)))))
+                rels (fn [] (set (map (fn [[k v]] [k (:doc v) (:kind v) (:context v)]) (:relations (snapshot)))))]
+            (is (true? (:added (add! "kimun/base.clj" "(explica x y)" {}))))
+            (is (zero? @reloads) "appending to an existing file does not reload")
+            (let [res (add! "kimun/nuevo.clj" "(demo.base/explica a b)" {:by "alice" :require-context "demo.base"})]
+              (is (true? (:added res)) (pr-str res))
+              (is (zero? @reloads) "creating a simple new file does not reload")
+              (is (contains? (props) ["demo.base/explica" {:term "a"} {:term "b"} "kimun.nuevo" :declared "alice"])))
+            (testing "a reader whose pattern only reaches kimun/ never reads the new file, so no reload"
+              (spit (str (fs/path dir "kimun" "lector.clj"))
+                    "(ns demo.lector)\n(relation visto \"A vio B.\")\n(defn leer-k [doc] (visto (symbol (:path doc)) (symbol \"doc\")))\n(reading (files \"kimun/**\") leer-k)\n")
+              ;; the lector.clj written behind the session's back enters with an explicit reload
+              (let [n @reloads]
+                (reload-fn)
+                (is (= (inc n) @reloads) "the file written behind the session's back needs the reload")
+                (let [res (add! "kimun/leido.clj" "(demo.base/explica c d)" {:by "alice" :require-context "demo.base"})]
+                  (is (true? (:added res)) (pr-str res))
+                  (is (= (inc n) @reloads) "kimun/** is never read, so the new file does not reload")
+                  (is (contains? (props) ["demo.base/explica" {:term "c"} {:term "d"} "kimun.leido" :declared "alice"])))))
+            (testing ":replaces in a new file reloads and stands"
+              (let [p (some #(when (= {:term "a"} (:a %)) %) (:propositions (snapshot)))
+                    _ (is (some? p))
+                    res (add! "kimun/otro.clj" (str "^{:replaces \"" (:id p) "\"} (demo.base/explica a z)")
+                              {:by "alice" :require-context "demo.base"})]
+                (is (true? (:added res)) (pr-str res))
+                (is (= 2 @reloads) ":replaces asks for the full reload")
+                (is (contains? (props) ["demo.base/explica" {:term "a"} {:term "z"} "kimun.otro" :declared "alice"]))))
+            (testing "closing and reopening the project gives the same session"
+              (let [live {:props (props) :rels (rels) :contexts (db/contexts (snapshot))}]
+                (project-session/with-project-session root {:memory true :read-only true}
+                  (fn [{:keys [session]}]
+                    (let [db (:db (session/snapshot session))]
+                      (is (= (:props live) (set (map prop-key (:propositions db)))))
+                      (is (= (:rels live) (set (map (fn [[k v]] [k (:doc v) (:kind v) (:context v)]) (:relations db)))))
+                      (is (= (:contexts live) (db/contexts db)))))))))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(defn- projection-project
+  "A throwaway project with a `def-projection` (test/fixtures/projection)."
+  []
+  (let [dir (fs/create-temp-dir {:prefix "kimun-proy-nuevo-"})]
+    (fs/copy-tree "test/fixtures/projection" dir {:replace-existing true})
+    dir))
+
+(defn- with-counting-session
+  "Runs `(f root reloads add! facts reload!)` over an in-memory session of the project at `dir`:
+   `reloads` counts the full reloads, `add!` is `add-declaration!` over a counting reload-fn,
+   `facts` is the session as `{:props :rels :contexts}`, `reload!` performs one full reload."
+  [dir f]
+  (process/shell {:out :string :err :string :dir (str dir)} "git init -q")
+  (process/shell {:out :string :err :string :dir (str dir)} "git add -A")
+  (process/shell {:out :string :err :string :dir (str dir)} "git -c user.email=a@b.c -c user.name=T commit -qm init")
+  (project-session/with-project-session (str dir) {:memory true}
+    (fn [{:keys [session]}]
+      (let [root (str dir)
+            reloads (atom 0)
+            reload! (fn [] (project-session/reload-from-disk! root session (project-session/project-sources root) {}))
+            reload-fn (fn [& _] (swap! reloads inc) (reload!))
+            add! (fn [to form opts] (writer/add-declaration! root session reload-fn to form (or opts {})))
+            facts (fn []
+                    (let [db (:db (session/snapshot session))]
+                      {:props (set (map (juxt :r :a :b :context :how :by) (:propositions db)))
+                       :rels (set (map (fn [[k v]] [k (:doc v) (:kind v) (:context v)]) (:relations db)))
+                       :contexts (db/contexts db)}))]
+        (f root session reloads add! facts reload!)))))
+
+(deftest a-simple-new-file-in-a-project-with-projections-does-not-reload
+  ;; declaring projections does not force a reload: a simple new file goes in as an append, and
+  ;; the session right after creating it (before any reload) is the one a full reload gives
+  (let [dir (projection-project)]
+    (try
+      (with-counting-session dir
+        (fn [_root _session reloads add! facts reload!]
+          (let [res (add! "kimun/extra.clj" "(note.model/id alpha \"x1\")" {:by "alice" :require-context "note.model"})]
+            (is (true? (:added res)) (pr-str res))
+            (is (zero? @reloads) "crear un archivo simple no recarga aunque el proyecto declare proyecciones")
+            (let [right-after (facts)]
+              (is (contains? (:props right-after) ["note.model/id" {:term "alpha"} "x1" "kimun.extra" :declared "alice"]))
+              (reload!)
+              (is (= right-after (facts))
+                  "la sesión justo después de crear el archivo (props, relaciones y contextos) es la de una recarga")))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest an-anchored-subject-that-gives-no-class-does-not-reload
+  ;; what a wiki writes all the time: a statement about a document. Only `isa` makes a projection
+  ;; ingest it, so neither a new file nor an existing one reloads
+  (let [dir (projection-project)]
+    (try
+      (with-counting-session dir
+        (fn [_root _session reloads add! facts reload!]
+          (doseq [form ["(note.model/tags (at \"notes/note-alpha.md\") \"uno\")"
+                        "(note.model/tags (at \"notes/note-beta.md\") \"dos\")"]]
+            (let [res (add! "kimun/dichos.clj" form {:by "alice" :require-context "note.model"})]
+              (is (true? (:added res)) (pr-str res))
+              (is (zero? @reloads) form)))
+          (let [live (facts)]
+            (reload!)
+            (is (= live (facts)) "la sesión es la de una recarga"))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest a-new-file-linked-by-a-projection-reloads
+  ;; caso (a): the new file falls within the files a projection links to its class
+  (let [dir (projection-project)]
+    (try
+      (spit (str (fs/path dir "kimun" "otro.clj")) "(ns note.otro)\n")
+      (with-counting-session dir
+        (fn [_root _session reloads add! facts reload!]
+          (is (true? (:added (add! "kimun/otro.clj" "(note.model/isa (files \"kimun/extra.clj\") note.model/Note)"
+                                   {:require-context "note.model"}))))
+          (let [n @reloads
+                res (add! "kimun/extra.clj" "(note.model/id beta \"x2\")" {:by "alice" :require-context "note.model"})]
+            (is (true? (:added res)) (pr-str res))
+            (is (= (inc n) @reloads) "un archivo nuevo dentro de una proyección recarga")
+            (let [live (facts)]
+              (reload!)
+              (is (= live (facts)) "y la sesión queda como la de una recarga")))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest linking-writes-reload-and-ingest-the-documents
+  ;; caso (b): a new proposition whose subject is :files (or whose relation is subClassOf) can link
+  ;; documents or move classes, so the write reloads — also when appended to an existing file
+  (let [dir (projection-project)]
+    (try
+      (spit (str (fs/path dir "notes" "extra.md"))
+            "---\nid: extra\nstatus: active\n---\n\n# Extra\n\n## Body\n\nContenido.\n")
+      (spit (str (fs/path dir "notes" "extra2.md"))
+            "---\nid: extra2\nstatus: draft\n---\n\n# Extra2\n\n## Body\n\nContenido dos.\n")
+      (spit (str (fs/path dir "kimun" "otro.clj")) "(ns note.otro)\n")
+      (with-counting-session dir
+        (fn [_root session reloads add! _facts _reload!]
+          (let [obs (fn [doc]
+                      (filterv #(and (= :observed (:how %))
+                                     (str/includes? (pr-str %) doc))
+                               (:propositions (:db (session/snapshot session)))))]
+            (let [n @reloads
+                  res (add! "kimun/enlaces.clj" "(note.model/isa (files \"notes/extra.md\") note.model/Note)"
+                            {:by "alice" :require-context "note.model"})]
+              (is (true? (:added res)) (pr-str res))
+              (is (= (inc n) @reloads) "un sujeto :files en un archivo nuevo recarga")
+              (is (pos? (count (obs "extra.md"))) "y el documento queda ingerido"))
+            (let [n @reloads
+                  res (add! "kimun/otro.clj" "(note.model/isa (files \"notes/extra2.md\") note.model/Note)"
+                            {:by "alice" :require-context "note.model"})]
+              (is (true? (:added res)) (pr-str res))
+              (is (= (inc n) @reloads) "un sujeto :files agregado a un archivo existente también recarga")
+              (is (pos? (count (obs "extra2.md"))) "y el documento queda ingerido"))
+            (let [n @reloads
+                  res (add! "kimun/jer.clj" "(vocab.rdfs/subClassOf note.model/Note note.model/Super)"
+                            {:by "alice" :require-context ["vocab.rdfs" "note.model"]})]
+              (is (true? (:added res)) (pr-str res))
+              (is (= (inc n) @reloads) "una relación subClassOf en un archivo nuevo recarga")))))
       (finally
         (fs/delete-tree dir)))))
 
