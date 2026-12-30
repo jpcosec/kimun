@@ -162,6 +162,19 @@
           "only the live document's link is reported")
       (is (not-any? #(re-find #"archive|runs/" (str (:doc %))) link-errs)))))
 
+(deftest an-anchor-to-a-paragraph-with-a-link-says-which-block-is-there
+  ;; the paragraph carries a [[link]] (outside the SLDB-MD profile), so it reads as
+  ;; :opaque: anchoring it as :paragraph is :unresolved, and the finding says the
+  ;; block at that place is the :opaque one
+  (let [dir (make-healthy-project)]
+    (spit (str (fs/path dir "kimun" "rules.clj"))
+          "(ns s.rules)\n(relation supports \"Supports\" {:kind :object})\n(supports claim (at \"docs/a.md\" [\"Intro\"] {:type :paragraph :n 1}))\n")
+    (let [rep (doctor/check dir {:sdk test-sdk})
+          rows (filter #(= :anchors (:category %)) (get-in rep [:by-severity :error]))]
+      (is (= ["anchors/unresolved"] (mapv :code rows)))
+      (is (str/includes? (:detail (first rows)) "opaque")
+          "the detail names the type of block at that section and number"))))
+
 (deftest links-of-documents-the-project-excludes-are-not-broken-and-are-counted
   ;; a wiki keeps copies of external sources in Markdown; `:exclude` of
   ;; kimun.include.edn declares them, and their [[links]] are not the project's to judge
