@@ -72,9 +72,10 @@
     (when (and (seq reading)
                (every? #(some-> (:readers-cache %) deref) reading))
       (let [props (into [] (mapcat (fn [[_ e]] (:propositions (:db (session/snapshot (:session e)))))) current)
-            pats (concat (for [e reading, r (:readers @(:readers-cache e))
-                               :when (:pattern r)]
-                           (:pattern r))
+            pats (concat (for [e reading
+                               :let [{:keys [patterns readers]} @(:readers-cache e)]
+                               pattern (or patterns (keep :pattern readers))]
+                           pattern)
                          (keep #(get-in % [:a :files]) props)
                          (keep #(get-in % [:b :files]) props))
             paths (into #{} (comp (mapcat (juxt #(get-in % [:a :anchor :path]) #(get-in % [:b :anchor :path])))

@@ -96,6 +96,7 @@
     ;; Datomic Local does not load in Babashka: it is resolved on first use
     "kimun.database.core"
     "kimun.mcp.mcp"
+    "kimun.service.boot"
     "kimun.service.core"})
 
 (defn- count-non-empty-loc

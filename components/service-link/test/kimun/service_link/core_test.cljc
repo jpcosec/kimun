@@ -1,7 +1,8 @@
 (ns kimun.service-link.core-test
   "The framing of a response (its output travels raw after a JSON header, whatever its
    size or characters) and the identity of a build."
-  (:require [cheshire.core :as json]
+  (:require [babashka.fs :as fs]
+            [cheshire.core :as json]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.service-link.interface :as link]
@@ -48,6 +49,28 @@
   (let [cmd (link/service-command ["--root" "/p"] (into {} (System/getenv)))]
     (is (str/ends-with? (first cmd) "java"))
     (is (= ["-m" "kimun.service.core" "--root" "/p"] (vec (take-last 4 cmd))))))
+
+(deftest a-checkout-compiles-once-per-build-into-the-cache-of-the-user
+  (let [cache (str (fs/create-temp-dir {:prefix "kimun-classes-"}))
+        env (assoc (into {} (System/getenv)) "XDG_CACHE_HOME" cache)
+        property (fn [cmd k] (some #(second (re-matches (re-pattern (str "-D" k "=(.*)")) %)) cmd))
+        first-entry (fn [cmd] (first (str/split (nth cmd (inc (.indexOf ^java.util.List cmd "-cp"))) #":")))]
+    (try
+      (let [launch (link/service-command [] env)
+            published (property launch "kimun.classes")
+            own (property launch "clojure.compile.path")]
+        (is (str/starts-with? published (str cache "/kimun/classes/")))
+        (is (= own (first-entry launch)) "compiles into the first entry of its classpath")
+        (is (fs/directory? own) "there when the JVM starts")
+        (fs/create-dirs published)
+        (let [again (link/service-command [] env)]
+          (is (= published (first-entry again)))
+          (is (nil? (property again "clojure.compile.path")))))
+      (testing "a cache that cannot be written: from sources"
+        (spit (str (fs/path cache "file")) "")
+        (let [cmd (link/service-command [] (assoc env "XDG_CACHE_HOME" (str (fs/path cache "file"))))]
+          (is (nil? (property cmd "kimun.classes")))))
+      (finally (fs/delete-tree cache)))))
 
 (defn- failure-type [env]
   (try (core/java-executable env) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))

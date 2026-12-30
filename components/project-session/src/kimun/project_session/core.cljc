@@ -285,17 +285,19 @@
   (select-keys wm [:merkle-root :decl-fp]))
 
 (defn- save-problems!
-  "Keeps next to the database what `session` knows of documents with problems, and the
-   state of the database it goes with: a later session opened from it reads no document
-   that did not change."
+  "Keeps next to the database what `session` knows of documents with problems and of the
+   files its readers read, and the state of the database it goes with: a later session
+   opened from it reads no document that did not change and runs no declaration to know them."
   [root session]
   (when (= :database (session/backend-kind session))
-    (let [{:keys [watermark reading-rows projection-report problems-file]} (session/remembered session)
+    (let [{:keys [watermark reading-rows reader-patterns projection-report problems-file]}
+          (session/remembered session)
           file (or problems-file (problems-file-of root))
           tmp (str file ".tmp-" (System/nanoTime))]
       (try (fs/create-dirs (fs/parent file))
            (spit tmp (pr-str {:state (state-of watermark)
                               :reading (vec reading-rows)
+                              :reader-patterns reader-patterns
                               :findings (vec (:findings projection-report))}))
            (fs/move tmp file {:atomic-move true :replace-existing true})
            ;; a file left behind goes with a state the database may no longer have
@@ -304,7 +306,7 @@
              (fs/delete-if-exists file))))))
 
 (defn- saved-problems
-  "`{:reading rows :findings findings}` as `save-problems!` left them for the database
+  "`{:reading rows :reader-patterns patterns :findings findings}` as `save-problems!` left them for the database
    that keeps the watermark `wm`, nil when unknown: the process may have died between
    writing one and the other."
   [root wm]
@@ -430,10 +432,16 @@
                              (boolean (some #(seq (props/members (:pattern %) [path])) rs)))))]
       reads)))
 
+(defn- reader-patterns
+  "The file patterns of the readers of `rdata` (`reading-assert-ops`)."
+  [rdata]
+  (vec (keep :pattern (:readers rdata))))
+
 (defn remember-readers!
   "Keeps in `readers-cache` the compiled readers of `rdata` (`reading-assert-ops`),
    none when it has none: a nil cache means they are not known, never that the
-   project declares no reader."
+   project declares no reader. A session opened with nothing changed keeps only
+   `{:patterns [..]}`, the files they read."
   [readers-cache rdata]
   (when readers-cache
     (reset! readers-cache {:readers (vec (:readers rdata)) :exclude (:exclude rdata)})))
@@ -454,7 +462,9 @@
          rdata (when-not no-reading
                  (reading-assert-ops root sources nil tol? cache-opts))]
      (when-not no-reading
-       (remember-readers! readers-cache rdata))
+       (remember-readers! readers-cache rdata)
+       (session/remember! session {:reader-patterns (reader-patterns rdata)}
+                          (:last-sync (session/remembered session))))
      (session/reload! session (cond-> {:sources sources
                                        :post-source-ops (:ops rdata)
                                        :post-db-fn (when-not no-reading
@@ -491,7 +501,7 @@
         retract-set (set retract-set)
         cached-rs (when readers-cache @readers-cache)
         rdata (when (seq changed-vec)
-                (if (and cached-rs (<= (count changed-vec) 8))
+                (if (and (:readers cached-rs) (<= (count changed-vec) 8))
                   (incremental-reading-ops root (:readers cached-rs) (:exclude cached-rs) changed-vec)
                   (let [srcs (or sources (project-sources root))
                         res (reading-assert-ops root srcs changed-vec tol? (or cache-opts {}))]
@@ -661,8 +671,8 @@
   "Opens a session over the open store `store`, comparing the current
    git-blob watermark against the stored watermark to short-circuit on `:noop`,
    update only changed/deleted files on `:incremental-files`, or perform a full
-   `:rebuild`. The three leave the declared readers in `readers-cache`; getting them
-   reads no document."
+   `:rebuild`. The three leave in `readers-cache` what the declared readers read; on
+   `:noop` only their file patterns, as they were kept, so that no declaration is run."
   [root sources store opts session-box base-opts readers-cache]
     (try
       (let [;; taken before anything is read, so a file that changes meanwhile looks
@@ -681,9 +691,13 @@
             hdb (when (not= :rebuild mode) (graph-store/latest-db store))]
         (cond
           (and (= :noop mode) hdb)
-          (let [_ (remember-readers! readers-cache
-                                     (reading-assert-ops root sources [] tol?
-                                                         (select-keys opts [:eval-cache :reading-mem-cache])))
+          (let [patterns (:reader-patterns known)
+                ;; the readers themselves are got when a file changes (`apply-incremental-files!`)
+                patterns (or patterns
+                             (reader-patterns
+                              (reading-assert-ops root sources [] tol?
+                                                  (select-keys opts [:eval-cache :reading-mem-cache]))))
+                _ (when readers-cache (reset! readers-cache {:patterns patterns}))
                 s (session/open (assoc base-opts
                                        :store store
                                        :sources sources
@@ -691,6 +705,7 @@
                                        :skip-sync? true
                                        :state-extra (cond-> {:engine-mode :noop
                                                              :reading-rows (:reading known)
+                                                             :reader-patterns patterns
                                                              :problems-file (problems-file-of root)
                                                              :stat-sig sig
                                                              ;; the one stored, which says the same files
@@ -707,8 +722,8 @@
           (let [retract-set (into (:deleted-files diff) (:changed-files diff))
                 changed-vec (vec (sort (:changed-files diff)))
                 cache-opts (assoc (select-keys opts [:eval-cache :reading-mem-cache]) :no-disk-write? true)
-                _ (remember-readers! readers-cache
-                                     (reading-assert-ops root sources [] tol? cache-opts))
+                rdata (reading-assert-ops root sources [] tol? cache-opts)
+                _ (remember-readers! readers-cache rdata)
                 s (session/open (assoc base-opts
                                        :store store
                                        :sources sources
@@ -716,6 +731,7 @@
                                        :skip-sync? true
                                        :state-extra (cond-> {:engine-mode :incremental-files
                                                              :reading-rows (:reading known)
+                                                             :reader-patterns (reader-patterns rdata)
                                                              :problems-file (problems-file-of root)
                                                              :stat-sig sig
                                                              :changed-files changed-vec
@@ -755,6 +771,7 @@
                                        :watermark #(watermark/as-read host/host new-wm @*read*)
                                        :state-extra {:engine-mode :rebuild
                                                      :reading-rows (vec (:reading-errors rdata))
+                                                     :reader-patterns (reader-patterns rdata)
                                                      :problems-file (problems-file-of root)
                                                      :stat-sig sig}))]
             (reset! session-box s)
