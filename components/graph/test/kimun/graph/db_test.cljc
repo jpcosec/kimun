@@ -213,6 +213,103 @@
       (is (= 0 (count (db/q d2 {:b "UI.view" :exact true}))))
       (is (= [p4] (db/q d2 {:r "wug" :a {:proposition (:id p1)} :b 'owner}))))))
 
+(deftest q-joins-a-vector-of-patterns-on-variables
+  (let [d (db/transact (db/empty-db) h
+                      [{:op :def-relation :relation "legos.onto/uses" :doc "A uses B."}
+                       {:op :def-relation :relation "legos.onto/isPartOf" :doc "A is part of B."}
+                       {:op :def-relation :relation "legos.onto/total-ms" :doc "Total ms."}
+                       {:op :def-relation :relation "legos.onto/measured-runs" :doc "Runs."}
+                       {:op :def-relation :relation "fs-grep" :doc "Grep."}
+                       {:op :def-relation :relation "fs-write" :doc "Write."}
+                       {:op :def-relation :relation "etiqueta" :doc "Label."}
+                       {:op :def-relation :relation "self" :doc "Self."}
+                       {:op :assert :r "vocab.rdfs/subClassOf" :a 'legos.onto/Helper :b 'legos.onto/Agent}
+                       {:op :assert :r "vocab.rdf/type" :a 'agent1 :b 'legos.onto/Agent}
+                       {:op :assert :r "vocab.rdf/type" :a 'agent2 :b 'legos.onto/Agent}
+                       {:op :assert :r "vocab.rdf/type" :a 'h1 :b 'legos.onto/Helper}
+                       {:op :assert :r "legos.onto/uses" :a 'agent1 :b 'piezaA}
+                       {:op :assert :r "legos.onto/uses" :a 'agent1 :b 'piezaB :context "c1"}
+                       {:op :assert :r "legos.onto/uses" :a 'agent1 :b 'piezaB :context "c2"}
+                       {:op :assert :r "legos.onto/uses" :a 'agent2 :b 'piezaB}
+                       {:op :assert :r "legos.onto/uses" :a 'h1 :b 'piezaC}
+                       {:op :assert :r "legos.onto/isPartOf" :a 'f1 :b 'mod1}
+                       {:op :assert :r "vocab.rdf/type" :a 'f1 :b 'legos.onto/Definition}
+                       {:op :assert :r "legos.onto/total-ms" :a 'parte1 :b 12}
+                       {:op :assert :r "legos.onto/measured-runs" :a 'parte1 :b 3}
+                       {:op :assert :r "fs-write" :a 'piece1 :b 'p1}
+                       {:op :assert :r "fs-grep" :a 'p1 :b 'b1}
+                       {:op :assert :r "etiqueta" :a 'piezaA :b 'foo}
+                       {:op :assert :r "etiqueta" :a 'piezaB :b "foo"}
+                       {:op :assert :r "self" :a 'x :b 'x}
+                       {:op :assert :r "self" :a 'x :b 'y}])
+        row-of (fn [rows ks] (set (map (fn [row] (mapv #(get-in row [:row %]) ks)) rows)))]
+    (testing "two patterns joined on a variable (agents and what they use)"
+      (let [rows (db/q d [{:r "vocab.rdf/type" :a '?agente :b 'legos.onto/Agent}
+                          {:r "legos.onto/uses" :a '?agente :b '?pieza}])]
+        ;; h1 is a Helper, and Helper subClassOf Agent: the hierarchy still applies
+        (is (= 4 (count rows)))
+        (is (= #{[{:term "agent1"} {:term "piezaA"}] [{:term "agent1"} {:term "piezaB"}]
+                 [{:term "agent2"} {:term "piezaB"}] [{:term "h1"} {:term "piezaC"}]}
+               (row-of rows ['?agente '?pieza])))
+        (is (every? #(and (map? %) (contains? % :id) (contains? % :r)) (mapcat :propositions rows)))
+        ;; a row supported in several ways keeps every supporting proposition, once each
+        (let [row (some #(when (= [{:term "agent1"} {:term "piezaB"}]
+                                 [(get-in % [:row '?agente]) (get-in % [:row '?pieza])])
+                          %)
+                        rows)]
+          (is (= 3 (count (:propositions row))))
+          (is (= ["vocab.rdf/type" "legos.onto/uses" "legos.onto/uses"] (mapv :r (:propositions row))))
+          (is (= [nil "c1" "c2"] (mapv :context (:propositions row)))))))
+    (testing "a variable bound by a literal pattern (agente atado)"
+      (let [rows (db/q d [{:r "vocab.rdf/type" :a "agent1" :b 'legos.onto/Agent}
+                          {:r "legos.onto/uses" :a "agent1" :b '?pieza}])]
+        (is (= #{[{:term "piezaA"}] [{:term "piezaB"}]} (row-of rows ['?pieza])))))
+    (testing "isPartOf joined with type, modulo bound"
+      (is (= 1 (count (db/q d [{:r "legos.onto/isPartOf" :a '?funcion :b "mod1"}
+                               {:r "vocab.rdf/type" :a '?funcion :b 'legos.onto/Definition}])))))
+    (testing "two datatype relations joined on the subject"
+      (let [rows (db/q d [{:r "legos.onto/total-ms" :a '?parte :b '?ms}
+                          {:r "legos.onto/measured-runs" :a '?parte :b '?corridas}])]
+        (is (= 1 (count rows)))
+        (is (= {'?parte {:term "parte1"} '?ms 12 '?corridas 3} (:row (first rows))))))
+    (testing "variable in the relation, and two hops with the relation free"
+      (let [rows (db/q d [{:a "piece1" :r '?r :b '?b}])]
+        (is (= #{["fs-write" {:term "p1"}]} (row-of rows ['?r '?b]))))
+      (let [rows (db/q d [{:r "fs-write" :a "piece1" :b '?p}
+                          {:a '?p :r '?r :b '?b}])]
+        (is (= 1 (count rows)))
+        (is (= {'?p {:term "p1"} '?r "fs-grep" '?b {:term "b1"}}
+               (:row (first rows))))))
+    (testing "the same variable twice in one pattern demands the same value"
+      (let [rows (db/q d [{:r "self" :a '?x :b '?x}])]
+        (is (= 1 (count rows)))
+        (is (= {'?x {:term "x"}} (:row (first rows))))
+        (is (= 1 (count (:propositions (first rows)))))))
+    (testing "a term and the same text as a literal are different values when joining"
+      (let [rows (db/q d [{:r "etiqueta" :a '?x :b '?v}
+                          {:r "etiqueta" :a '?y :b '?v}])]
+        (is (= 2 (count rows)))
+        (is (= #{{:term "foo"} "foo"} (set (map #(get-in % [:row '?v]) rows))))
+        (is (every? #(= (get-in % [:row '?x]) (get-in % [:row '?y])) rows))))
+    (testing ":exact in a join pattern disables the hierarchy"
+      (is (= 3 (count (db/q d [{:r "vocab.rdf/type" :a '?a :b 'legos.onto/Agent}]))))
+      (is (= 2 (count (db/q d [{:r "vocab.rdf/type" :a '?a :b 'legos.onto/Agent :exact true}])))))
+    (testing "no results"
+      (is (= [] (db/q d [{:r "legos.onto/uses" :a 'nadie :b '?p}]))))
+    (testing "a single map pattern still answers propositions, not rows"
+      (let [answer (db/q d {:r "legos.onto/uses"})]
+        (is (= 5 (count answer)))
+        (is (every? #(contains? % :id) answer))))
+    (testing "clear errors: empty vector, non-map element, Datalog vector, unknown key"
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"non-empty vector" (db/q d [])))
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"each element of a vector pattern"
+                            (db/q d [{:r "self"} :foo])))
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"answered by d-q"
+                            (db/q d [:find '?x :where ['?p :prop/r "self"]])))
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"q has no key" (db/q d [{:r "self" :zz 1}])))
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"a pattern of q is a map" (db/q d "self")))
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"a variable needs a vector" (db/q d {:r "self" :a '?x}))))))
+
 (deftest def-context-records-the-iri-and-notes-keep-replaces
   (let [d (db/transact (db/empty-db) h [{:op :def-context :context 'vocab.prov :iri "http://www.w3.org/ns/prov#"
                                          :at {:file "kimun/prov.clj" :line 1}}])]

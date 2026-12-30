@@ -1067,30 +1067,172 @@
   "What a pattern of `q` may ask by."
   [:r :a :b :context :exact :vocab :requires])
 
-(defn- check-pattern! [pattern]
-  (when-not (or (nil? pattern) (map? pattern))
-    (err/raise :session/invalid-arg
-               (str "a pattern of q is a map or a Datalog [:find …], got " (pr-str pattern))
-               {:pattern pattern}))
+(defn variable?
+  "True when pattern value `v` is a join variable: a symbol whose name starts
+   with `?` (e.g. `'?agent`). In a vector of patterns of `q`, the same variable
+   in two places — within one pattern or across patterns — must bind to the
+   same value."
+  [v]
+  (and (symbol? v) (str/starts-with? (str v) "?")))
+
+(defn- check-pattern-keys!
+  "Raises `:session/invalid-arg` when `pattern` has a key outside `pattern-keys`."
+  [pattern]
   (when-let [unknown (seq (remove (set pattern-keys) (keys pattern)))]
     (err/raise :session/invalid-arg
                (str "q has no key " (str/join ", " unknown) "; its keys are " (str/join ", " pattern-keys))
                {:unknown (vec unknown)})))
 
+(defn- check-pattern! [pattern]
+  (cond
+    (nil? pattern) nil
+    (map? pattern)
+    (do (check-pattern-keys! pattern)
+        ;; one map answers propositions and binds nothing: it would answer none
+        (when-let [v (first (filter variable? (vals (select-keys pattern [:r :a :b :context]))))]
+          (err/raise :session/invalid-arg
+                     (str "a variable needs a vector of patterns: write (q [" (pr-str pattern) "])")
+                     {:pattern pattern :variable v})))
+    (vector? pattern)
+    (cond
+      (some #{:find} pattern)
+      (err/raise :session/invalid-arg
+                 (str "a Datalog query [:find … :where …] is answered by d-q, not by q; got " (pr-str pattern))
+                 {:pattern pattern})
+
+      (empty? pattern)
+      (err/raise :session/invalid-arg
+                 "a vector pattern of q is a non-empty vector of pattern maps, got []"
+                 {:pattern pattern})
+
+      :else
+      (doseq [el pattern]
+        (when-not (map? el)
+          (err/raise :session/invalid-arg
+                     (str "each element of a vector pattern of q is a pattern map, got " (pr-str el))
+                     {:pattern pattern :element el}))
+        (check-pattern-keys! el)))
+    :else
+    (err/raise :session/invalid-arg
+               (str "a pattern of q is a map, a non-empty vector of pattern maps, or a Datalog [:find …], got "
+                    (pr-str pattern))
+               {:pattern pattern})))
+
+(defn- pattern-vars
+  "The join variables of `pattern`, as a set of symbols."
+  [pattern]
+  (set (filter variable? (vals (select-keys pattern [:r :a :b :context])))))
+
+(defn- bind-var
+  "Adds `var` → `val` to `bindings`; nil when `var` is already bound to a
+   different value: the same variable must mean the same value."
+  [bindings var val]
+  (if-let [[_ cur] (find bindings var)]
+    (when (= cur val) bindings)
+    (assoc bindings var val)))
+
+(defn- normalize-pattern
+  "`pattern` with its `:r` and `:context` pre-resolved to strings (once per
+   pattern, not once per proposition): `{:r-pat :ctx-pat :a :b :exact}`."
+  [pattern]
+  (let [{:keys [r a b context exact]} pattern]
+    {:r-pat (when-not (or (wildcard? r) (variable? r)) (name-str r "relation"))
+     :ctx-pat (when-not (or (wildcard? context) (variable? context)) (name-str context "context"))
+     :a a :b b :exact exact
+     :r-var (when (variable? r) r)
+     :ctx-var (when (variable? context) context)}))
+
+(defn- match-pattern
+  "Matches proposition `p` against the `normalize-pattern`ed `pat` under `hidx`:
+   a variable binds to the value as the proposition carries it (the relation or
+   context string, or the node itself), a wildcard matches anything, and any other
+   value compares as `match-node?` does (hierarchy unless `:exact`). Returns the
+   bindings `{?var value}` when `p` matches, else nil."
+  [hidx pat p]
+  (let [{:keys [r-pat ctx-pat a b exact r-var ctx-var]} pat]
+    (when (and (or (nil? r-pat) (= (:r p) r-pat))
+               (or (nil? ctx-pat) (= (:context p) ctx-pat)))
+      (reduce (fn [bindings [node pat-val]]
+                (let [next (cond
+                             (variable? pat-val) (bind-var bindings pat-val node)
+                             (wildcard? pat-val) bindings
+                             :else (when (match-node? hidx pat-val exact node) bindings))]
+                  (if (some? next) next (reduced nil))))
+              {}
+              ;; the relation and the context were compared above: here they only bind
+              [[(:r p) r-var] [(:context p) ctx-var] [(:a p) a] [(:b p) b]]))))
+
+(defn- q-join
+  "Answers the vector of `patterns` of `q` as a join over `db`: each pattern is
+   filtered once over its propositions and the matches are joined on the variables
+   they share, so no solution is ever compared against every proposition. Returns
+   one `{:row {?var value …} :propositions [p …]}` per distinct binding of the
+   variables, with every proposition that supports it, without repeats, in a
+   stable order."
+  [db patterns]
+  (let [hidx (hierarchy/db-index db)
+        props (:propositions db)
+        pats (mapv normalize-pattern patterns)
+        matches (mapv (fn [pat]
+                        (into []
+                              (keep (fn [p]
+                                      (when-let [binding (match-pattern hidx pat p)]
+                                        {:binding binding :prop p})))
+                              props))
+                      pats)
+        var-sets (mapv pattern-vars patterns)
+        joined (reduce (fn [rows i]
+                         (let [prev-vars (reduce into #{} (subvec var-sets 0 i))
+                               shared (into (sorted-set) (filter prev-vars) (nth var-sets i))
+                               by-key (group-by (fn [{:keys [binding]}]
+                                                  (select-keys binding shared))
+                                                (nth matches i))]
+                           (into []
+                                 (mapcat (fn [row]
+                                           (map (fn [{:keys [binding prop]}]
+                                                  {:row (merge (:row row) binding)
+                                                   :propositions (conj (:propositions row) prop)})
+                                                (get by-key (select-keys (:row row) shared) []))))
+                                 rows)))
+                       (mapv (fn [{:keys [binding prop]}]
+                               {:row binding :propositions [prop]})
+                             (first matches))
+                       (range 1 (count patterns)))
+        merged (reduce (fn [acc row]
+                         (if-let [j (get (:index acc) (:row row))]
+                           (update-in acc [:rows j :propositions] into (:propositions row))
+                           (-> acc
+                               (update :rows conj row)
+                               (assoc-in [:index (:row row)] (count (:rows acc))))))
+                       {:rows [] :index {}}
+                       joined)]
+    (mapv (fn [row] (update row :propositions (fn [ps] (vec (distinct ps)))))
+          (:rows merged))))
+
 (defn q
   "Queries `db` by a pattern map `{:r :a :b :context :exact}` (with `nil` or `:_`
-   wildcards and `rdfs:subClassOf` hierarchy matching unless `:exact true`). Extra
-   `inputs` are ignored; Datalog queries go through
+   wildcards and `rdfs:subClassOf` hierarchy matching unless `:exact true`) and
+   answers the matching propositions. A non-empty vector of pattern maps (without
+   `:find`) is a join: a symbol starting with `?` in `:r`, `:a`, `:b` or `:context`
+   is a variable, the same variable in two places must bind to the same value, and
+   the answer is one `{:row {?var value …} :propositions [p …]}` per distinct
+   binding, with every proposition that supports it, without repeats. The value of
+   a variable is what the proposition carries — the relation or context string, or
+   the node itself (`{:term s}` for a term, the literal map, a plain string) — so
+   it can be asked with again, and a term is not the same value as a literal with
+   the same text; so a variable of `:r` or `:context` never joins one of `:a` or `:b`. Extra `inputs` are ignored; Datalog queries go through
    `kimun.graph-query.interface`."
   [db pattern & _inputs]
   (check-pattern! pattern)
-  (let [{:keys [r a b context exact]} (or pattern {})
-        r-pat (when-not (wildcard? r) (name-str r "relation"))
-        ctx-pat (when-not (wildcard? context) (name-str context "context"))
-        hidx (hierarchy/db-index db)]
-    (vec (for [p (:propositions db)
-               :when (and (or (nil? r-pat) (= (:r p) r-pat))
-                          (or (nil? ctx-pat) (= (:context p) ctx-pat))
-                          (match-node? hidx a exact (:a p))
-                          (match-node? hidx b exact (:b p)))]
-           p))))
+  (if (vector? pattern)
+    (q-join db pattern)
+    (let [{:keys [r a b context exact]} (or pattern {})
+          r-pat (when-not (wildcard? r) (name-str r "relation"))
+          ctx-pat (when-not (wildcard? context) (name-str context "context"))
+          hidx (hierarchy/db-index db)]
+      (vec (for [p (:propositions db)
+                 :when (and (or (nil? r-pat) (= (:r p) r-pat))
+                            (or (nil? ctx-pat) (= (:context p) ctx-pat))
+                            (match-node? hidx a exact (:a p))
+                            (match-node? hidx b exact (:b p)))]
+             p)))))

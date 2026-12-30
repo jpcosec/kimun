@@ -289,7 +289,10 @@ proyección `MODEL` lee en el proyecto manda la proyección, como en `fields` y 
 falta un campo que su forma exige y que no está; una sección vacía es `""`, un valor.
 
 **Preguntar** (`eval`, `sparql`). Lo mal escrito falla diciendo qué estaba mal: una clave que `q` no
-tiene (las válidas: `:r :a :b :context :exact :vocab :requires`), un atributo Datalog que no existe
+tiene (las válidas: `:r :a :b :context :exact :vocab :requires`); un vector no vacío de esos mapas une
+por variables (un símbolo que empieza con `?` en `:r`, `:a`, `:b` o `:context`) y contesta una fila
+`{:row {?var valor} :propositions [p …]}` por cada ligadura distinta, con las proposiciones que la
+sostienen; un atributo Datalog que no existe
 (`datalog/unknown-attribute`) y una relación que nadie declara ni usa (`graph/unknown-relation`), los
 dos últimos con parecidos. Una relación declarada sin usos existe y responde vacío, y las consultas
 que corren los handlers y hooks de `kimun/` no comprueban relaciones. En SPARQL, un nombre tal como lo
