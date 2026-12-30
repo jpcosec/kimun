@@ -33,9 +33,12 @@
       (is (str/includes? (get-in (run-cli dir "declare" "read") [:error :message]) "kimun.lock.edn")))
     (spit (str (fs/path dir "kimun.lock.edn"))
           (pr-str [{:id 'wiki/core :path (str (fs/absolutize "kimun/packages/wiki/core"))}]))
-    (testing "the only clash is between the two claims about the same scope"
+    (testing "the only clash is the affirmed against the denied of the same scope"
       (is (= [["term:riego.encendido" "term:tablero.encendido"]]
-             (mapv (fn [[x _ y _]] [x y]) (rows "choques")))))
+             (mapv (fn [[x _ y _]] [x y]) (rows "wiki-clashes")))))
+    (testing "the only scope mix is the actual against the prototype"
+      (is (= [["term:riego.encendido" "term:wiki.core/actual" "term:tablero.maqueta" "term:wiki.core/prototype"]]
+             (mapv (fn [[x scx _ y scy _]] [x scx y scy]) (rows "wiki-scope-mixes")))))
     (is (= [] (vec (rows "wiki-missing"))))
     (testing "check finds nothing wrong (the rules need the Python of the engine: they may stay unchecked here)"
       (let [answer (run-cli dir "check")

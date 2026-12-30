@@ -2,10 +2,12 @@
   "A wiki as knowledge: each thing is said in one place and the rest cites it. A Context is the game of
    language; a Concept lives in one Context and has one home (an anchor); a Page (Decision, Rule,
    Question, Guide) uses concepts; a Claim is a relation between two arguments, stated somewhere; Evidence
-   supports or refutes it. The shapes report what is ill formed (they do not block a write) and the views
-   answer what is owed. Reuses `skos` (labels, definition, inScheme), `rdf/subject`, `rdf/predicate` and
-   `rdf/object` for the parts of a Claim, `rdfs/domain` and `rdfs/range` for the signature of a relation,
-   `dcterms` and `prov`."
+   supports or refutes it. A Claim may also say the world it talks about (wiki.core/scope), deny its
+   relation (wiki.core/denied) and say what it is limited to (wiki.core/limitedTo); a prohibition (\"must
+   not\") is not a Claim: it is a Rule. The shapes report what is ill formed (they do not block a write)
+   and the views answer what is owed. Reuses `skos` (labels, definition, inScheme), `rdf/subject`,
+   `rdf/predicate` and `rdf/object` for the parts of a Claim, `rdfs/domain` and `rdfs/range` for the
+   signature of a relation, `dcterms` and `prov`."
   {:iri "urn:kimun:pkg:wiki:core:" :vocab vocab.prov :how :declared :by "kimun"}
   (:require [vocab.rdf :as rdf]
             [vocab.rdfs :as rdfs]
@@ -25,6 +27,9 @@
 (relation decider "Question A is decided by B." {:kind :object})
 (relation closedBy "Question A was closed by Decision B." {:kind :object})
 (relation notApplicable "The field (relation) B does not apply to page A." {:kind :object})
+(relation scope "Claim A talks about the world of Scope B, a concept of wiki.core/Scope (actual, prototype, target, proposed; the scheme is open: a project adds its own). At most one per Claim (W12)." {:kind :object})
+(relation denied "Claim A denies that its relation holds (true). At most one per Claim (W12). A prohibition (\"must not\") is not a Claim: it is a wiki.core/Rule." {:kind :property})
+(relation limitedTo "Claim A holds only for B (\"some controllers\", \"if not confirmed on time\"). At most one per Claim (W12)." {:kind :property})
 
 (rdf/type wiki.core/Context rdfs/Class)
 (rdfs/subClassOf wiki.core/Context skos/ConceptScheme)
@@ -66,6 +71,17 @@
 (skos/inScheme wiki.core/review wiki.core/Enforcement)
 (rdf/type wiki.core/nothing skos/Concept)
 (skos/inScheme wiki.core/nothing wiki.core/Enforcement)
+
+;; the scope of a Claim is an open scheme: a project adds its own concepts to wiki.core/Scope
+(rdf/type wiki.core/Scope skos/ConceptScheme)
+(rdf/type wiki.core/actual skos/Concept)
+(skos/inScheme wiki.core/actual wiki.core/Scope)
+(rdf/type wiki.core/prototype skos/Concept)
+(skos/inScheme wiki.core/prototype wiki.core/Scope)
+(rdf/type wiki.core/target skos/Concept)
+(skos/inScheme wiki.core/target wiki.core/Scope)
+(rdf/type wiki.core/proposed skos/Concept)
+(skos/inScheme wiki.core/proposed wiki.core/Scope)
 
 (sh/NodeShape wiki.core/ConceptShape
   {sh/targetClass wiki.core/Concept
@@ -122,6 +138,16 @@
                  sh/message "W4: a Claim has exactly one context"}
                 {sh/path wiki.core/statedIn sh/minCount 1
                  sh/message "W4: a Claim says where it is stated (wiki.core/statedIn)"}]})
+
+;; the optional parts of a Claim, at most one each
+(sh/NodeShape wiki.core/ClaimSingleShape
+  {sh/targetClass wiki.core/Claim
+   sh/property [{sh/path wiki.core/scope sh/maxCount 1
+                 sh/message "W12: a Claim has at most one scope (wiki.core/scope)"}
+                {sh/path wiki.core/denied sh/maxCount 1
+                 sh/message "W12: a Claim is denied at most once (wiki.core/denied)"}
+                {sh/path wiki.core/limitedTo sh/maxCount 1
+                 sh/message "W12: a Claim has at most one limitedTo (wiki.core/limitedTo)"}]})
 
 ;; domain and range of the relation, when it says them, and the context of the concepts used
 (sh/NodeShape wiki.core/SignatureShape
@@ -247,6 +273,85 @@
            [?af :prop/r "wiki.core/about"] [?af :prop/b-id ?claim] [?af :prop/a-id ?f]
                   [?vf :prop/a-id ?f] [?vf :prop/r "vocab.prov/value"] [?vf :prop/b-id "lit:\"refutes\""]
                   (not-join [?f] [?i :prop/a-id ?f] [?i :prop/r "vocab.prov/wasInvalidatedBy"])]})
+
+;; What `wiki-clashes` and `wiki-scope-mixes` share: the two views differ only in the scope. Each
+;; optional part of a Claim is read into a value of its own ("unstated" when missing) and the values are
+;; compared. The order of the clauses is what makes it fast: always first the one that names what is
+;; already bound (the Claim, the subject), also inside an `or-join`, which is answered once per pair.
+(defn- optional-part
+  "The clause that binds `value` to what `claim` says with `relation`, or to \"unstated\"."
+  [claim relation value]
+  (list 'or-join [claim value]
+        (list 'and ['?o :prop/a-id claim] ['?o :prop/r relation] ['?o :prop/b-id value])
+        (list 'and
+              ['?t :prop/a-id claim] ['?t :prop/r "vocab.rdf/type"] ['?t :prop/b-id "term:wiki.core/Claim"]
+              (list 'not ['?n :prop/a-id claim] ['?n :prop/r relation])
+              [(list 'str "unstated") value])))
+
+(defn- denied-part
+  "The clause that binds `value` to \"denied\" when `claim` says it with the value true, or to \"affirmed\"."
+  [claim value]
+  (let [denied (fn [p] [[p :prop/a-id claim] [p :prop/r "wiki.core/denied"] [p :prop/b-id "lit:true"]])]
+    (list 'or-join [claim value]
+          (concat ['and] (denied '?o) [[(list 'str "denied") value]])
+          (list 'and
+                ['?t :prop/a-id claim] ['?t :prop/r "vocab.rdf/type"] ['?t :prop/b-id "term:wiki.core/Claim"]
+                (cons 'not (denied '?n))
+                [(list 'str "affirmed") value]))))
+
+(def ^:private clashing-pair-clauses
+  "The `:where` clauses of any clashing pair of Claims, whatever its scope: `?x` and `?y` are Claims
+   over the same subject and relation, in the same context, with the same limitedTo (or both
+   without one), and they clash — either the relation is owl/FunctionalProperty, the objects differ
+   and neither Claim is denied, or the object is the same and exactly one is denied. A `denied`
+   counts only when its value is true. The join starts at the shared subject and relation, and
+   `?scx` and `?scy` are left bound to the scopes."
+  (vec (concat
+        '[[?sx :prop/r "vocab.rdf/subject"] [?sx :prop/a-id ?x] [?sx :prop/b-id ?s]
+          [?sy :prop/b-id ?s] [?sy :prop/r "vocab.rdf/subject"] [?sy :prop/a-id ?y]
+          [(< ?x ?y)]
+          [?px :prop/a-id ?x] [?px :prop/r "vocab.rdf/predicate"] [?px :prop/b-id ?rel]
+          [?py :prop/a-id ?y] [?py :prop/r "vocab.rdf/predicate"] [?py :prop/b-id ?rel]
+          [?tx :prop/a-id ?x] [?tx :prop/r "vocab.rdf/type"] [?tx :prop/b-id "term:wiki.core/Claim"]
+          [?ty :prop/a-id ?y] [?ty :prop/r "vocab.rdf/type"] [?ty :prop/b-id "term:wiki.core/Claim"]
+          [?cx :prop/a-id ?x] [?cx :prop/r "wiki.core/context"] [?cx :prop/b-id ?c]
+          [?cy :prop/a-id ?y] [?cy :prop/r "wiki.core/context"] [?cy :prop/b-id ?c]
+          [?ox :prop/a-id ?x] [?ox :prop/r "vocab.rdf/object"] [?ox :prop/b-id ?vx]
+          [?oy :prop/a-id ?y] [?oy :prop/r "vocab.rdf/object"] [?oy :prop/b-id ?vy]]
+        [(optional-part '?x "wiki.core/limitedTo" '?l)
+         (optional-part '?y "wiki.core/limitedTo" '?l)
+         (denied-part '?x '?dx)
+         (denied-part '?y '?dy)]
+        '[(or-join [?rel ?f]
+            (and [?fr :prop/a-id ?rel] [?fr :prop/r "vocab.rdf/type"] [?fr :prop/b-id "term:vocab.owl/FunctionalProperty"]
+                 [(str "functional") ?f])
+            (and [?p :prop/b-id ?rel] [?p :prop/r "vocab.rdf/predicate"]
+                 (not [?nf :prop/a-id ?rel] [?nf :prop/r "vocab.rdf/type"] [?nf :prop/b-id "term:vocab.owl/FunctionalProperty"])
+                 [(str "many") ?f]))
+          [(= ?vx ?vy) ?same]
+          [(str ?same " " ?f " " ?dx " " ?dy) ?case]
+          ;; the ways to clash
+          (or-join [?case]
+            [(str "false functional affirmed affirmed") ?case]
+            [(str "true functional affirmed denied") ?case]
+            [(str "true functional denied affirmed") ?case]
+            [(str "true many affirmed denied") ?case]
+            [(str "true many denied affirmed") ?case])]
+        [(optional-part '?x "wiki.core/scope" '?scx)
+         (optional-part '?y "wiki.core/scope" '?scy)])))
+
+(def ^:private stated-in-clauses
+  "The `:where` clauses that bind `?wx` and `?wy` to where `?x` and `?y` are stated."
+  '[[?dxw :prop/a-id ?x] [?dxw :prop/r "wiki.core/statedIn"] [?dxw :prop/b-id ?wx]
+    [?dyw :prop/a-id ?y] [?dyw :prop/r "wiki.core/statedIn"] [?dyw :prop/b-id ?wy]])
+
+(def-view wiki-clashes "Rows [claim where claim where]: each pair of Claims that clash, once per pair — same subject, relation and context, same scope (or both without one) and same limitedTo (or both without one) — when either the relation is owl/FunctionalProperty, the objects differ and neither Claim is denied, or the object is the same and exactly one is denied (a `denied` counts only when its value is true). A Claim stated in several anchors gives one row per combination."
+  {:query {:find ['?x '?wx '?y '?wy]
+           :where (vec (concat clashing-pair-clauses '[[(= ?scx ?scy)]] stated-in-clauses))}})
+
+(def-view wiki-scope-mixes "Rows [claim scope where claim scope where]: each pair of Claims that would clash (same subject, relation, context and limitedTo, and one of the two ways to clash) but talk about different scopes, once per pair — a scope said in one Claim and not in the other counts as different, the missing one reads \"unstated\". No pair appears in wiki-clashes too. A Claim stated in several anchors gives one row per combination."
+  {:query {:find ['?x '?scx '?wx '?y '?scy '?wy]
+           :where (vec (concat clashing-pair-clauses '[[(not= ?scx ?scy)]] stated-in-clauses))}})
 
 (def-view wiki-anchors "Rows [thing anchor]: every anchor the wiki stands on, out of date or not. The out of date ones, as [thing anchor status] by kimun's own anchor calculation:
 (vec (for [x (distinct (map first (:rows (view-data \"wiki-anchors\"))))
