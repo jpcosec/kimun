@@ -339,6 +339,7 @@ include:
   - desk/tasks/task-grep-dice-donde-busco-y-que-dejo-fuera.md
   - desk/tasks/task-wiki-core-trae-el-ambito-de-una-afirmacion-y-la-vista-de-las-que-se-contradicen.md
   - desk/tasks/task-refresh-contesta-en-menos-de-50-ms-cuando-nada-cambio.md
+  - desk/tasks/task-una-deduccion-por-cadena-de-propiedades-dice-su-regla-y-sus-premisas.md
 graph_backend: networkx
 policy: {}
 project_graph:
