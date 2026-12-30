@@ -7,6 +7,11 @@
   [& args]
   (apply impl/scorer args))
 
+(defn embedder
+  "Delegates to `kimun.embeddings.core/embedder`; see the component interface."
+  [& args]
+  (apply impl/embedder args))
+
 (defn python-path
   "Delegates to `kimun.embeddings.core/python-path`; see the component interface."
   [& args]

@@ -9,4 +9,5 @@
 
  :external
  {"kimun.scxml.interface/check-machine" {:consumer "legos" :reason "comprueba la estructura de su máquina de turnos"}
-  "kimun.semantic-engine.interface.semantic-engine/close" {:consumer "legos" :reason "detiene el motor que abrió al terminar un turno"}}}
+  "kimun.semantic-engine.interface.semantic-engine/close" {:consumer "legos" :reason "detiene el motor que abrió al terminar un turno"}
+  "kimun.embeddings.interface/embedder" {:consumer "legos" :reason "compara textos entre sí (une nombres iguales, agrupa) y necesita los vectores"}}}

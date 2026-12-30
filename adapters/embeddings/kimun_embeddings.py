@@ -5,8 +5,10 @@ Owner decision 2026-12-16: embeddings are optional (like Jev) but, once active, 
 offered and used. kimun starts this process when `adapters/embeddings/.venv` exists (created
 by `bb embeddings-env`) unless KIMUN_EMBEDDINGS=0.
 
-Request:  {"id": n, "query": "...", "texts": ["...", ...]}
+Request:  {"id": n, "query": "...", "texts": ["...", ...]}   score the query against the texts
+          {"id": n, "texts": ["...", ...]}                    the vectors of the texts
 Answer:   {"id": n, "model": "<name>", "scores": [...]}   (cosine of the query and each text)
+          {"id": n, "model": "<name>", "vectors": [[...], ...]}   (L2-normalized, in the order asked)
           {"id": n, "model": "<name>", "pending": m}      (m texts have no vector yet)
           {"id": n, "error": "<message>"}
 
@@ -45,6 +47,10 @@ def _key(text: str) -> str:
 
 def _pack(vec) -> bytes:
     return struct.pack(f"{len(vec)}f", *vec)
+
+
+def _unpack(blob: bytes) -> list[float]:
+    return list(struct.unpack(f"{len(blob) // 4}f", blob))
 
 
 def _normalize(vec) -> list[float]:
@@ -95,18 +101,35 @@ class Embedder:
         for k, _ in batch:
             del self.pending[k]
 
-    def score(self, query: str, texts: list[str]) -> dict:
-        """{"scores": [...]} when every text has its vector, else {"pending": n}."""
-        keys = [_key(t) for t in texts]
-        qkey = _key(query)
-        found = self._cached(keys + [qkey])
+    def _lookup(self, keys: list[str], texts: list[str]) -> tuple[dict[str, bytes], dict[str, str]]:
+        """The cached vectors of `keys`, and the missing ones queued for the next batches.
+        Raises RuntimeError when the last background batch failed."""
+        found = self._cached(keys)
         missing = {k: t for k, t in zip(keys, texts) if k not in found}
         if missing:
             if self.failure:
                 why, self.failure = self.failure, None
                 raise RuntimeError(why)
             self.pending.update(missing)
+        return found, missing
+
+    def vectors(self, texts: list[str]) -> dict:
+        """{"vectors": [[...], ...]} in the order asked when every text has its vector,
+        else {"pending": n}."""
+        keys = [_key(t) for t in texts]
+        found, missing = self._lookup(keys, texts)
+        if missing:
             return {"pending": len(missing)}
+        return {"vectors": [_unpack(found[k]) for k in keys]}
+
+    def score(self, query: str, texts: list[str]) -> dict:
+        """{"scores": [...]} when every text has its vector, else {"pending": n}."""
+        keys = [_key(t) for t in texts]
+        found, missing = self._lookup(keys, texts)
+        if missing:
+            return {"pending": len(missing)}
+        qkey = _key(query)
+        found.update(self._cached([qkey]))
         if qkey not in found:
             found.update(self._compute([(qkey, query)]))
         import numpy as np
@@ -122,7 +145,9 @@ def _answer(emb: Embedder, line: str) -> dict:
     try:
         req = json.loads(line)
         texts = [str(t) for t in req.get("texts", [])]
-        return {"id": req.get("id"), "model": MODEL, **emb.score(str(req["query"]), texts)}
+        if req.get("query") is not None:
+            return {"id": req.get("id"), "model": MODEL, **emb.score(str(req["query"]), texts)}
+        return {"id": req.get("id"), "model": MODEL, **emb.vectors(texts)}
     except Exception as exc:  # one bad request never kills the adapter
         return {"id": req.get("id") if isinstance(req, dict) else None, "error": str(exc)}
 
