@@ -56,6 +56,15 @@ tal como están. Si un archivo cambia, cambian sus proposiciones. Nada del proye
   para ese conjunto de archivos. Evaluar las declaraciones no abre ningún archivo.
 - **El lector recibe `doc`**, una vista del archivo: `:path`, `:front` (el frontmatter como mapa, o
   nil), `:sections` (título, nivel y texto de cada sección), `:text`. Es lo único que ve.
+- **`(clojure-forms texto)`** es vocabulario, como `at` y `files`: responde
+  `{:forms [{:form f :lines [inicio fin)} …]}`, las formas de nivel superior del texto como datos,
+  con su metadata (`^:private`, `^{:doc …}`) y sus líneas desde 0 y semiabiertas (la misma
+  convención que `:lines` de `:code`), o `{:error msg :line n}` si el texto no se lee, sin tumbar
+  a los demás archivos. Nada se evalúa ni se expande: `#=` vuelve como el dato
+  `(edamame.core/read-eval …)`, una etiqueta de lector desconocida como
+  `(edamame.core/tagged-literal tag …)` y `#?(:clj … :cljs …)` toma la rama `:clj`. No es parte
+  del `doc`: solo la usa quien la llama. Un proyecto que define él mismo el nombre `clojure-forms` lo
+  ensombrece desde esa forma, como cualquier otra var de su namespace.
 - **Dentro, se declara como siempre**: las relaciones del contexto, términos, `(at …)`. Un término
   sale de un dato con `symbol`, que ya funciona (un símbolo ligado vale por su valor).
 - **Cada proposición leída sabe de dónde viene**: lleva `:source {:path …}` además del `:at` de la

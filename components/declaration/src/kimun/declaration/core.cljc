@@ -23,7 +23,17 @@
    - `(relation name \"doc\")` defines a relation; afterwards `(name A B)`
      records a proposition. Exactly two arguments; the docstring is mandatory.
    - `(at path & locator)` is `{:anchor {:path path :locator [..]}}` and
-     `(files pattern)` is `{:files pattern}`: neither opens a file. A `path` or `pattern`
+     `(files pattern)` is `{:files pattern}`: neither opens a file.
+   - `(clojure-forms text)` is `{:forms [{:form f :lines [start end)} …]}`: the top-level forms of a
+     Clojure source as data, each with its metadata (`^:private`, `^{:doc …}`) and its
+     0-based half-open line range, the same convention as the `:lines` of `:code`; a text
+     that does not read answers `{:error msg :line n}` instead of throwing, so one broken file
+     does not affect the others. Nothing of the text is evaluated or expanded (`#=` comes
+     back as the data `(edamame.core/read-eval …)`, an unknown reader tag as
+     `(edamame.core/tagged-literal tag …)`, `#?(:clj …)` picks the `:clj` branch). It exists
+     for the readers of `(reading …)`; it is not part of the `doc` of a file. A project that
+     defines the name `clojure-forms` itself shadows the vocabulary from that form on, as with any
+     other var of its namespace. A `path` or `pattern`
      of the form `@name/rest…` names a file of a read-only `:sources` folder declared in
      `kimun.include.edn` (`docs/v2/13`) when `name` is declared; otherwise it is an
      ordinary path of the project (and a declared name that collides with a real `@name`
@@ -103,6 +113,7 @@
    hook (docs/v2/principios.md, Acción), returned under `:hooks` without its `:run`; a
    blank docstring or an invalid spec raises `:declare/bad-hook`."
   (:require [clojure.string :as str]
+            [edamame.core :as edamame]
             [sci.core :as sci]
             [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.languages.interface.languages :as languages]
@@ -444,6 +455,42 @@
   (when-not (and (string? pattern) (not (str/blank? pattern)))
     (err/raise :declare/bad-arg "`files` needs a pattern as a non-empty string" {:got (pr-str pattern)}))
   (with-meta {:files pattern} {::node true}))
+
+(def ^:private forms-opts
+  "The edamame options of `forms-fn`: everything read as data, nothing evaluated."
+  {:all true
+   :read-cond :allow
+   :features #{:clj}
+   :auto-resolve name
+   :readers (fn [tag] (fn [v] (list 'edamame.core/tagged-literal tag v)))})
+
+(defn- form-lines
+  "The 0-based half-open `[start end)` line range of the form `f` read by edamame (its meta
+   `:row`/`:end-row`/`:end-col` are 1-based, the end just after the last character), the same
+   convention as the `:lines` of `kimun.clojure.anchors`."
+  [f]
+  (let [{:keys [row end-row end-col]} (meta f)
+        er (dec (or end-row row 1))
+        ec (dec (or end-col 1))]
+    [(dec (or row 1)) (if (zero? ec) er (inc er))]))
+
+(defn- forms-fn
+  "`(clojure-forms text)` → `{:forms [{:form f :lines [start end)} …]}`: the top-level forms of the
+   Clojure source `text` as data (edamame, the reader sci and bb already use), each with its
+   metadata kept and its 0-based half-open line range, the same convention as the `:lines` of
+   `:code`. Nothing is evaluated or expanded: `#=` comes back as the data
+   `(edamame.core/read-eval …)`, an unknown reader tag as `(edamame.core/tagged-literal tag …)`,
+   and `#?(:clj … :cljs …)` takes the `:clj` branch. A text that does not read answers
+   `{:error msg :line n}` (0-based) instead of throwing. Pure: reads no file, writes nothing."
+  [text]
+  (when-not (string? text)
+    (err/raise :declare/bad-arg "`clojure-forms` needs the text of the file as a string" {:got (pr-str text)}))
+  (try
+    {:forms (mapv (fn [f] {:form f :lines (form-lines f)})
+                  (edamame/parse-string-all text forms-opts))}
+    (catch #?(:clj Throwable :cljs :default) e
+      (let [d (ex-data e)]
+        {:error (ex-message e) :line (dec (or (:row d) 1))}))))
 
 (defn- generated-path
   "The normalized path (no leading `./`) of a `generated` at `file`:`line`, or `declare/bad-generated`
@@ -1009,6 +1056,7 @@
                                          {'relation  (relation-macro st)
                                           'at        at-fn
                                           'files     files-fn
+                                          'clojure-forms forms-fn
                                           'generated (generated-macro st)
                                           'reading   (reading-macro st)})
                           'kimun.declare.impl {'emit                   (fn [r line args st' by note] (emit! st' r line (first args) (second args) by note))

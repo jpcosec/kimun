@@ -15,7 +15,7 @@
 
 (def vocabulary-symbols
   "DSL symbols bound in every declaration/session context and never exported as helpers."
-  #{'relation 'def-relation 'assert-prop 'at 'files 'generated 'reading
+  #{'relation 'def-relation 'assert-prop 'at 'files 'clojure-forms 'generated 'reading
     'store-namespace 'store-link 'shape-violations 'validate-shapes 'operational-value
     'def-type 'type-of 'def-plugin 'def-command 'def-view 'def-projection 'def-hook 'views 'projections
     'projection-rules 'projection-report 'write-projection! 'pkg-check 'pkg-new!
