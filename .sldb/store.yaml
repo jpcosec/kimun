@@ -335,6 +335,7 @@ include:
   - desk/tasks/task-check-juzga-cada-regla-en-su-contexto-y-entrega-cada-choque-como-dato-pendiente-mientras-la-base-no.md
   - desk/tasks/task-declarar-en-un-archivo-nuevo-no-recarga-el-proyecto-entero.md
   - desk/tasks/task-cada-deduccion-dice-de-que-regla-y-de-que-proposiciones-sale.md
+  - desk/tasks/task-q-contesta-en-pocos-milisegundos-cuando-un-lado-del-patron-esta-atado.md
 graph_backend: networkx
 policy: {}
 project_graph:
