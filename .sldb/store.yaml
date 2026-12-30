@@ -344,6 +344,9 @@ include:
   - desk/tasks/task-recargar-cuesta-lo-mismo-con-pocas-que-con-miles-de-actividades-en-la-historia.md
   - desk/tasks/task-un-archivo-de-declaraciones-que-termina-no-se-abandona-porque-la-maquina-este-ocupada.md
   - desk/tasks/task-q-y-about-pueden-responder-solo-con-lo-que-sigue-en-pie-tras-replaces.md
+- model: InboxNoteDoc
+  paths:
+  - desk/inbox/20261230-151621-suggestion-pedido-de-legos-2026-12-30-sin-apuro-el-manifiesto-de-un-paquete-ace.md
 graph_backend: networkx
 policy: {}
 project_graph:
