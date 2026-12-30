@@ -80,16 +80,15 @@
        (fs/starts-with? (fs/normalize path) (fs/path root project-dir))))
 
 (defn- timeout-opts
-  "`{:timeout-ms n}` for the evaluator from `$KIMUN_DECLARE_TIMEOUT_MS` in the environment of
-   `ctx` (the limit for each file; unset: the evaluator's default). Not a positive integer is
-   a usage error."
+  "`{:timeout-ms n}` for the evaluator and the readers from `$KIMUN_DECLARE_TIMEOUT_MS` in the
+   environment of `ctx` (the limit for each file; unset: the evaluator's default). Read and
+   parsed by `declare/env-timeout-ms`, the one place the variable is read. Not a positive
+   integer is a usage error."
   [{:keys [env]}]
-  (if-let [v (get env "KIMUN_DECLARE_TIMEOUT_MS")]
-    (let [n (try (Long/parseLong (str/trim (str v))) (catch NumberFormatException _ nil))]
-      (if (and n (pos? n))
-        {:timeout-ms n}
-        (usage! (str "KIMUN_DECLARE_TIMEOUT_MS must be a positive number of milliseconds, got " (pr-str v)) {:value v})))
-    {}))
+  (let [r (declare/env-timeout-ms env)]
+    (if-let [v (:invalid r)]
+      (usage! (str "KIMUN_DECLARE_TIMEOUT_MS must be a positive number of milliseconds, got " (pr-str v)) {:value v})
+      r)))
 
 (defn- header
   "`{:context :requires}` of a declaration text, or nil when it does not read (the evaluator

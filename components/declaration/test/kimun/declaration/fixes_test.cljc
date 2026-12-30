@@ -45,6 +45,43 @@
   (testing "a quick file under a limit is unaffected"
     (is (nil? (failure [a-file] {:timeout-ms 5000})))))
 
+(deftest the-timeout-says-which-limit-was-reached
+  (let [f (failure [{:file "k/loop.clj" :text "(ns loop.x)\n(loop [] (recur))"}] {:timeout-ms 200})]
+    (is (= [:declare/timeout "k/loop.clj" 200 :cpu] ((juxt :type :file :timeout-ms :limit) f)))
+    (is (re-find #"CPU" (:message f)))))
+
+(deftest a-file-slow-in-wall-clock-but-cheap-in-cpu-is-not-abandoned
+  ;; the limit measures CPU, not the speed of the machine: waiting without spending CPU
+  ;; is not cut by the plazo (only by the fixed wall-clock cap, far above this wait)
+  (let [t0 (System/currentTimeMillis)
+        r (declare/run-limited "k/slow.clj" 200 (fn [] (Thread/sleep 700) :done))]
+    (is (= :done r))
+    (is (>= (- (System/currentTimeMillis) t0) 700) "it really waited in wall clock")))
+
+(deftest what-other-threads-spend-does-not-cut-a-file-early
+  ;; Babashka only knows the CPU of the whole process
+  (let [go (atom true)
+        busy (mapv (fn [_] (future (while @go (reduce + (range 1000))))) (range 3))]
+    (try
+      (is (= :done (declare/run-limited "k/quiet.clj" 2000 (fn [] (Thread/sleep 1200) :done))))
+      (finally
+        (reset! go false)
+        (run! deref busy)))))
+
+(deftest the-env-var-is-the-limit-when-no-timeout-is-given
+  ;; opening a project (no :timeout-ms) honors $KIMUN_DECLARE_TIMEOUT_MS, read in the one place
+  (let [loop-file {:file "k/loop.clj" :text "(ns loop.x)\n(loop [] (recur))"}
+        f (host/call-with {"KIMUN_DECLARE_TIMEOUT_MS" "250"} nil
+            (fn [] (failure [loop-file] {})))]
+    (is (= [:declare/timeout "k/loop.clj" 250] ((juxt :type :file :timeout-ms) f))))
+  (testing "and a healthy file evaluates under it"
+    (let [r (host/call-with {"KIMUN_DECLARE_TIMEOUT_MS" "20000"} nil
+              (fn [] (failure [a-file] {})))]
+      (is (nil? r))))
+  (testing "unset, the default applies"
+    (let [r (host/call-with {} nil (fn [] (declare/effective-timeout-ms)))]
+      (is (= declare/default-timeout-ms r)))))
+
 (deftest read-checks-the-shape-of-every-at
   (doseq [[text line] [["(ns p)\n(relation r \"d\")\n(r x (at \"docs/a.md\" [\"S\"] {:type :paragraph :n 0}))" 3]
                        ["(ns p)\n(relation r \"d\")\n\n(r (at \"/etc/passwd\") x)" 4]

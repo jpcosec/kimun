@@ -42,9 +42,15 @@
   [& args]
   (apply impl/collect args))
 
-(def default-timeout-ms
-  "How long one file may take to evaluate, unless the `:timeout-ms` option says otherwise."
-  impl/default-timeout-ms)
+(defn env-timeout-ms
+  "Delegates to `kimun.declaration.core/env-timeout-ms`; the one place `$KIMUN_DECLARE_TIMEOUT_MS` is read and parsed."
+  [& args]
+  (apply impl/env-timeout-ms args))
+
+(defn effective-timeout-ms
+  "Delegates to `kimun.declaration.core/effective-timeout-ms`; the limit for each file when the caller passes none."
+  [& args]
+  (apply impl/effective-timeout-ms args))
 
 (defn reading-by
   "The `:by` of what the reader `r` (an entry of `readers`) emits: `\"reading <file>:<line>\"`, the position of its `(reading …)` declaration (principle 4: the author of an action is whoever declared the rule)."
@@ -52,6 +58,6 @@
   (apply impl/reading-by args))
 
 (defn run-limited
-  "Calls `f` on a daemon thread and waits at most `timeout-ms` for it; returns its value, rethrows what it threw, or raises `declare/timeout` for `file`."
+  "Calls `f` on a daemon thread and waits for it, cutting the wait when the CPU the evaluation spent reaches `timeout-ms` (or the fixed wall-clock cap for what only waits); returns its value, rethrows what it threw, or raises `declare/timeout` for `file` with `:limit :cpu` or `:wall`."
   [& args]
   (apply impl/run-limited args))
