@@ -102,8 +102,10 @@
    `ns-clauses`, `unresolved`, `arity`, `bad-relation`, `bad-node`, `bad-arg`, `bad-generated`, `bad-reading`,
    `bad-locator`
    (the shape of every `(at …)` is checked after the file evaluates, with
-   `kimun.anchoring.declared/translate`), `timeout` (a file that evaluates longer than
-   the `:timeout-ms` option, default `default-timeout-ms`), `eval`; of a set: `duplicate-context`,
+   `kimun.anchoring.declared/translate`), `timeout` (the file spent more CPU than
+   the `:timeout-ms` option allows — default `$KIMUN_DECLARE_TIMEOUT_MS` or
+   `default-timeout-ms` — or waited past the fixed wall-clock cap; which of the two is `:limit`
+   in the error data), `eval`; of a set: `duplicate-context`,
    `unknown-context`, `require-cycle`, `unknown-relation`, `relation-conflict`,
    `generated-conflict` (one path, two different recipes). `(def-view name \"doc\" spec)`
    declares a view (docs/v2/drafts/diseno-vistas-y-grafo.md §3.3), returned under `:views`;
@@ -1277,15 +1279,70 @@
     (str/join "\n" (concat rel-lines sh-line))))
 
 (def default-timeout-ms
-  "How long one file may take to evaluate, unless the `:timeout-ms` option says otherwise."
+  "How much CPU one file may spend evaluating, unless the `:timeout-ms` option or
+   `$KIMUN_DECLARE_TIMEOUT_MS` says otherwise (see `effective-timeout-ms`)."
   10000)
 
+(def ^:private wait-slice-ms
+  "How often `run-limited` wakes while waiting, to measure the CPU spent: small, so a file that
+   finishes quickly does not wait a whole slice more because of the slicing."
+  25)
+
+(def wall-clock-cap-ms
+  "Fixed wall-clock cap of `run-limited` for what waits without spending CPU (a sleep, a lock):
+   generous against the default 10 s CPU limit and independent of how fast the machine is, so a
+   file that only waits is still cut eventually. 10 minutes."
+  600000)
+
+(defn- cpu-ms-of
+  "CPU milliseconds of thread `t`, or nil when this platform cannot say. JVM: `ThreadMXBean` of
+   the thread. Babashka (no `ManagementFactory`): the CPU of the whole process
+   (`ProcessHandle/current`), which bounds the thread's from above."
+  [^Thread t]
+  #?(:bb (some-> (java.lang.ProcessHandle/current) .info .totalCpuDuration (.orElse nil) .toMillis)
+     :clj (let [bean (java.lang.management.ManagementFactory/getThreadMXBean)]
+            (when (.isThreadCpuTimeSupported bean)
+              (let [nanos (.getThreadCpuTime bean (.getId t))]
+                (when-not (neg? nanos) (quot nanos 1000000)))))
+     :default nil))
+
+(defn- env-timeout-ms*
+  "Parses the raw value `raw` of `$KIMUN_DECLARE_TIMEOUT_MS`: `{:timeout-ms n}` when it is a
+   positive number of milliseconds, `{}` when unset, `{:invalid raw}` otherwise."
+  [raw]
+  (if (nil? raw)
+    {}
+    (let [n (try (Long/parseLong (str/trim (str raw))) (catch #?(:clj Exception :default) _ nil))]
+      (if (and n (pos? n)) {:timeout-ms n} {:invalid raw}))))
+
+(defn env-timeout-ms
+  "The per-file evaluation limit the caller declared in `$KIMUN_DECLARE_TIMEOUT_MS`: the ONE
+   place the variable is read and parsed, so it means the same on every path that evaluates
+   declarations or readers (opening a session, reloading, source-reading, recipes). With no
+   argument, the caller's environment (`host/getenv`); with an environment map `env` (the
+   `:env` of a command context), that map. Returns `{:timeout-ms n}`, `{}` when unset, or
+   `{:invalid raw}` when set to anything but a positive number of milliseconds."
+  ([] (env-timeout-ms* (host-default/getenv "KIMUN_DECLARE_TIMEOUT_MS")))
+  ([env] (env-timeout-ms* (get env "KIMUN_DECLARE_TIMEOUT_MS"))))
+
+(defn effective-timeout-ms
+  "The limit for each file when the caller passes no `:timeout-ms`: `$KIMUN_DECLARE_TIMEOUT_MS`
+   when it is a positive number of milliseconds, else `default-timeout-ms`."
+  []
+  (or (:timeout-ms (env-timeout-ms)) default-timeout-ms))
+
 (defn run-limited
-  "Calls `f` on a daemon thread and waits at most `timeout-ms` for it; returns its value,
-   rethrows what it threw, or raises `declare/timeout` for `file`. The JVM (and Babashka's
-   native image) cannot stop a thread that does not cooperate: after a timeout the thread is
-   interrupted and ABANDONED, so a loop like `(loop [] (recur))` keeps a core busy until the
-   process ends. It is a daemon (it never keeps the process alive) of minimum priority."
+  "Calls `f` on a daemon thread and waits for it in slices of `wait-slice-ms`, cutting the wait
+   when the CPU the evaluation has spent since it started reaches `timeout-ms` — CPU of the
+   thread on the JVM (`ThreadMXBean`), of the whole process in Babashka (an upper bound of the
+   thread's, so never before `timeout-ms` of wall clock), wall clock when the platform cannot say — or when the wall clock reaches
+   `wall-clock-cap-ms` (just `timeout-ms` when CPU cannot be measured), the fixed cap for what
+   waits without spending CPU. Returns the value of `f`, rethrows what it threw, or raises
+   `declare/timeout` for `file` with `:limit :cpu` or `:wall` saying which of the two limits was
+   reached. The JVM (and Babashka's native image) cannot stop a thread that does not cooperate:
+   after a timeout the thread is interrupted and ABANDONED, so a loop like `(loop [] (recur))`
+   keeps a core busy until the process ends. It is a daemon (it never keeps the process alive)
+   of minimum priority."
   [file timeout-ms f]
   (let [result (promise)
         bound (bound-fn* f)
@@ -1293,13 +1350,35 @@
             (.setDaemon true)
             (.setPriority Thread/MIN_PRIORITY)
             (.start))
-        r (deref result timeout-ms ::timeout)]
+        cpu0 (cpu-ms-of t)
+        cpu? (some? cpu0)
+        t0 (System/currentTimeMillis)
+        deadline (+ t0 (if cpu? wall-clock-cap-ms timeout-ms))
+        r (loop []
+            (let [v (deref result wait-slice-ms ::pending)]
+              (if-not (identical? v ::pending)
+                v
+                (cond
+                  ;; in Babashka the CPU is of every thread of the process: others running at
+                  ;; once spend it too, so it alone never cuts before the wall clock would
+                  (and cpu?
+                       (>= (- (System/currentTimeMillis) t0) timeout-ms)
+                       (>= (- (or (cpu-ms-of t) cpu0) cpu0) timeout-ms)) ::cpu-limit
+                  (>= (System/currentTimeMillis) deadline) ::wall-limit
+                  :else (recur)))))]
     (cond
-      (identical? r ::timeout)
+      (identical? r ::cpu-limit)
       (do (.interrupt t)
           (err/raise :declare/timeout
-                     (str "the file took more than " timeout-ms " ms to evaluate (an endless loop?); the evaluation was abandoned")
-                     {:file file :line 1 :timeout-ms timeout-ms}))
+                     (str "the file spent more than " timeout-ms " ms of CPU to evaluate (an endless loop?); the evaluation was abandoned")
+                     {:file file :line 1 :timeout-ms timeout-ms :limit :cpu}))
+      (identical? r ::wall-limit)
+      (do (.interrupt t)
+          (err/raise :declare/timeout
+                     (if cpu?
+                       (str "the file was still evaluating after " wall-clock-cap-ms " ms of wall clock without spending its " timeout-ms " ms of CPU (waiting?); the evaluation was abandoned")
+                       (str "the file took more than " timeout-ms " ms to evaluate (an endless loop?); the evaluation was abandoned"))
+                     {:file file :line 1 :timeout-ms timeout-ms :limit :wall}))
       (:error r) (throw (:error r))
       :else (:value r))))
 
@@ -1824,7 +1903,7 @@
   "Evaluates `files` as one project, raising the first declared error (`read-project`). Returns
    `{:out :evaluated}`: the results in input order, and those of every file evaluated, the
    `vocab.*` ones first and each after those it requires."
-  [host files {:keys [timeout-ms eval-cache query-fns after-load] :or {timeout-ms default-timeout-ms}}]
+  [host files {:keys [timeout-ms eval-cache query-fns after-load] :or {timeout-ms (effective-timeout-ms)}}]
   (let [scanned (mapv (fn [{:keys [file text]}] {:file file :text text :info (scan text file)}) files)
         {:keys [by-ctx vocab user]} (resolve-all-entries scanned)
         vocab-sigs (into {} (map (fn [{:keys [text info]}]
@@ -1863,7 +1942,8 @@
    (an own relation named like one imported with `:refer`), `declare/reserved-context`,
    `declare/timeout`. `host` defaults to the standard host; `opts` accepts
    `{:timeout-ms n :eval-cache atom-or-false}`, `:timeout-ms` being the limit for
-   EACH file (default `default-timeout-ms`). With
+   EACH file, counted in CPU (default `$KIMUN_DECLARE_TIMEOUT_MS`, else
+   `default-timeout-ms`; see `effective-timeout-ms`). With
    `:query-fns`, `{symbol fn}`, the files see those queries (`make-ctx`), and only a result
    without functions of its own is shared through the cache (`evaluate-entry`)."
   ([files] (read-project host-default/host files {}))
@@ -1880,7 +1960,7 @@
    `:store-namespace` or `:generated`."
   ([files changed-files] (read-project-affected host-default/host files changed-files {}))
   ([host files changed-files] (read-project-affected host files changed-files {}))
-  ([host files changed-files {:keys [timeout-ms eval-cache] :or {timeout-ms default-timeout-ms}}]
+  ([host files changed-files {:keys [timeout-ms eval-cache] :or {timeout-ms (effective-timeout-ms)}}]
    (let [cache-atom (eval-cache-of eval-cache)
          changed-set (set changed-files)
          scanned (mapv (fn [{:keys [file text]}] {:file file :text text :info (scan text file)}) files)
@@ -1967,7 +2047,7 @@
    incremental validation via `validate-file-in-graph`."
   ([files] (build-decl-graph host-default/host files {}))
   ([host files] (build-decl-graph host files {}))
-  ([host files {:keys [timeout-ms eval-cache] :or {timeout-ms default-timeout-ms}}]
+  ([host files {:keys [timeout-ms eval-cache] :or {timeout-ms (effective-timeout-ms)}}]
    (let [cache-atom (eval-cache-of eval-cache)
          scanned (mapv (fn [{:keys [file text]}] {:file file :text text :info (scan text file)}) files)
          {:keys [by-ctx vocab user]} (resolve-all-entries scanned)
@@ -2035,7 +2115,7 @@
    `{:before :after :affected-files :graph}`."
   ([graph rel new-text] (validate-file-in-graph host-default/host graph rel new-text {}))
   ([host graph rel new-text] (validate-file-in-graph host graph rel new-text {}))
-  ([host graph rel new-text {:keys [timeout-ms eval-cache] :or {timeout-ms default-timeout-ms}}]
+  ([host graph rel new-text {:keys [timeout-ms eval-cache] :or {timeout-ms (effective-timeout-ms)}}]
    (let [cache-atom (eval-cache-of eval-cache)
          new-info (scan new-text rel)
          new-ctx (:context new-info)
@@ -2214,7 +2294,7 @@
 (defn- evaluate-tolerant
   "Evaluates `files` isolating what fails (`read-project-tolerant`). Returns `{:results
    :errors :broken-files :evaluated}`, `:evaluated` as in `evaluate-strict`."
-  [host files {:keys [timeout-ms eval-cache query-fns after-load] :or {timeout-ms default-timeout-ms}}]
+  [host files {:keys [timeout-ms eval-cache query-fns after-load] :or {timeout-ms (effective-timeout-ms)}}]
    (let [{:keys [by-ctx vocab ordered-user errors broken-files]}
          (gate/plan-tolerant-sources files scan)
          vocab-sigs (into {} (map (fn [{:keys [text info]}]

@@ -247,7 +247,9 @@
   (let [r (try (declare/run-limited (:file (:at e)) timeout-ms (fn [] ((:fn e) ask)))
                (catch clojure.lang.ExceptionInfo ex
                  (if (= :declare/timeout (:type (ex-data ex)))
-                   (fail-recipe :declare/timeout e (str "took more than " timeout-ms " ms (an endless loop?); it was abandoned")
+                   (fail-recipe :declare/timeout e (if (= :wall (:limit (ex-data ex)))
+                                                     (str "was still waiting past the wall-clock cap (waiting without spending CPU?); it was abandoned")
+                                                     (str "spent more than " timeout-ms " ms of CPU (an endless loop?); it was abandoned"))
                                 (cond-> {:timeout-ms timeout-ms} (:member e) (assoc :member (:member e))))
                    (fail-recipe :declare/recipe e (str "failed: " (ex-message ex))
                                 (cond-> {} (:member e) (assoc :member (:member e))))))
@@ -278,11 +280,12 @@
 
 (defn run
   "Runs every recipe of `recipes` (`declare/recipes`) in order of path, each under `timeout-ms`
-   (default `declare/default-timeout-ms`), and returns `[{:path :text :declared-at {:file
+   (default `declare/effective-timeout-ms`: `$KIMUN_DECLARE_TIMEOUT_MS`, else
+   `declare/default-timeout-ms`), and returns `[{:path :text :declared-at {:file
    :line}}]`, plus `:blocks` when the recipe returned a vector of blocks. The first failure is
    raised and nothing is returned: the caller writes after all have run. `ctx` is the one of
    `ask-for`."
-  [host recipes ctx {:keys [timeout-ms] :or {timeout-ms declare/default-timeout-ms}}]
+  [host recipes ctx {:keys [timeout-ms] :or {timeout-ms (declare/effective-timeout-ms)}}]
   (let [ask (ask-for host ctx)]
     (mapv (fn [e]
             (let [{:keys [text blocks]} (run-one e ask timeout-ms)]

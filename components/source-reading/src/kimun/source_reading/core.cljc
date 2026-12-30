@@ -93,7 +93,10 @@
   (let [d (declared-type e)
         line (or (:line (ex-data (or d e))) (:line (ex-data e)))
         msg (cond
-              (and d (= :declare/timeout (:type (ex-data d)))) (str "the reader took more than " timeout-ms " ms on this file (an endless loop?); it was abandoned")
+              (and d (= :declare/timeout (:type (ex-data d))))
+              (if (= :wall (:limit (ex-data d)))
+                (str "the reader was still waiting past the wall-clock cap on this file (waiting without spending CPU?); it was abandoned")
+                (str "the reader spent more than " timeout-ms " ms of CPU on this file (an endless loop?); it was abandoned"))
               d (ex-message d)
               :else (or (ex-message e) (str (class e))))]
     {:path path :pattern (:pattern r) :at (:at r)
@@ -186,14 +189,15 @@
      be read): that pair contributes nothing and the others go on;
    - `:readings`: per reader `{:pattern :at :context :matched n :propositions n :errors n}`,
      plus `:cache-hits` and `:cache-misses` when `:cache` is supplied.
-   `opts`: `:read-now` `(fn [path] text-or-nil)`, `:timeout-ms` (default `declare/default-timeout-ms`),
+   `opts`: `:read-now` `(fn [path] text-or-nil)`, `:timeout-ms` (default
+   `declare/effective-timeout-ms`: `$KIMUN_DECLARE_TIMEOUT_MS`, else `declare/default-timeout-ms`),
    `:exclude` (paths never read, e.g. the generated ones), `:declared-sources` (the
    `{name {:exists? bool}}` of `kimun.include.interface/source-info`; a pattern that points
    outside the project, or names an undeclared or missing `@source`, is reported in
    `:errors` instead of matching 0 files in silence), and optional `:cache`
    `{:blob-hashes {path sha} :content-hash? bool :reader-key (fn [r] str) :get (fn [key] {:emitted [...]}) :put! (fn [key entry] ...)}`.
    Files under `kimun/` are never read. What a reader returns is ignored: only what it emits counts."
-  [readers paths {:keys [read-now timeout-ms exclude cache declared-sources] :or {timeout-ms declare/default-timeout-ms}}]
+  [readers paths {:keys [read-now timeout-ms exclude cache declared-sources] :or {timeout-ms (declare/effective-timeout-ms)}}]
   (let [candidates (candidate-paths paths exclude)
         docs (atom {})
         doc-for (fn [path text] (or (get @docs path) (let [d (cached-doc-of path text)] (swap! docs assoc path d) d)))
