@@ -23,11 +23,17 @@
     :category "meta"
     :read-only false
     :doc "Reload all kimun/*.clj declarations and (reading ...) assertions from disk into the live session."
-    :example "(reload!)"}])
+    :example "(reload!)"}
+   {:name "refresh!"
+    :signature "(refresh!)"
+    :category "meta"
+    :read-only false
+    :doc "Compare the disk with what the session has already read (its watermark, including the `@name/…` files of the `:sources` folders) and re-read only what was added, edited or deleted; a changed declaration, `kimun.lock.edn` or `kimun.include.edn` reloads everything like reload!. Answers `{:changed [...] :deleted [...]}` (`:reloaded? true` when it reloaded everything); with no changes on disk it reads nothing and answers empty lists."
+    :example "(refresh!)"}])
 
 (defn- fns
   "The functions of the `journal` group over the session context."
-  [{:keys [root session-box allow-writes? reload-fn]}]
+  [{:keys [root session-box allow-writes? reload-fn refresh-fn]}]
   (let [reload-fn (activity/mirrored-reload root session-box reload-fn)
         ensure-writable! (fn [op] (err/ensure-writable! allow-writes? op))
         current-db #(session/box-db session-box)]
@@ -36,6 +42,18 @@
          (ensure-writable! "reload!")
          (if reload-fn
            (reload-fn)
+           (do (activity/rebuild-mirror! root @session-box)
+               (db/summary (current-db)))))
+
+       'refresh!
+       (fn []
+         (ensure-writable! "refresh!")
+         (if refresh-fn
+           (let [r (refresh-fn)]
+             ;; a full reload may have brought new activities to mirror
+             (when (:reloaded? r)
+               (activity/rebuild-mirror! root @session-box))
+             r)
            (do (activity/rebuild-mirror! root @session-box)
                (db/summary (current-db)))))
 

@@ -170,12 +170,14 @@
 
 (defn declaration-or-lock-path?
   "True when relative path `rel` is a governed `.clj` declaration, `kimun.edn`,
-   or `kimun.lock.edn` whose change requires reloading project declarations."
+   `kimun.lock.edn` or `kimun.include.edn` whose change requires reloading project
+   declarations."
   [rel]
   (let [norm (authoring/normalize-rel-path (str rel))]
     (or (and (str/starts-with? norm (str project-dir "/"))
              (str/ends-with? norm ".clj"))
         (= norm "kimun.lock.edn")
+        (= norm "kimun.include.edn")
         (= norm "kimun.edn"))))
 
 (defn- incremental-reading-ops
@@ -399,7 +401,7 @@
    `reading-assert-ops` answered, nil with `:no-reading`."
   [root session sources {:keys [no-reading tol? cache-opts readers-cache]}]
   (reading-once
-   (let [before (when (and (not no-reading) (= :database (session/backend-kind session)))
+   (let [before (when-not no-reading
                   (watermark/compute host/host root sources (repo-files root)))
          rdata (when-not no-reading
                  (reading-assert-ops root sources nil tol? cache-opts))]
@@ -743,6 +745,12 @@
                                                             :tol? tol?
                                                             :cache-opts cache-opts
                                                             :readers-cache readers-cache}))))
+         sync-files! (fn [s changed deleted]
+                       (apply-incremental-files! root s (into (set deleted) changed) (vec changed)
+                                                 {:readers-cache readers-cache
+                                                  :tol? tol?
+                                                  :cache-opts cache-opts})
+                       (swap! synced-files into (concat changed deleted)))
          reload-fn (fn
                      ([] (full-reload!))
                      ([changed-paths]
@@ -756,19 +764,38 @@
                                  (seq paths)
                                  (not (:no-reading opts))
                                  (every? #(not (declaration-or-lock-path? %)) paths))
-                          (do
-                            (apply-incremental-files! root s (set paths) paths
-                                                      {:readers-cache readers-cache
-                                                       :tol? tol?
-                                                       :cache-opts cache-opts})
-                            (swap! synced-files into paths)
+                          ;; a path that is no longer a file was deleted: retracted, not read
+                          (let [{present true absent false} (group-by #(.isFile (include/file-of root %)) paths)]
+                            (sync-files! s present absent)
                             (db/summary (:db (session/snapshot s))))
                           (full-reload!)))))
+         ;; compares the disk with the watermark the session keeps
+         refresh-fn (fn []
+                      (let [s @session-box
+                            kept (when (and s (not (:no-reading opts)))
+                                   (:watermark (session/remembered s)))]
+                        (if-not kept
+                          (do (full-reload!)
+                              {:changed [] :deleted [] :reloaded? true})
+                          (let [now (watermark/compute host/host root (project-sources root) (repo-files root) (:files kept))
+                                {:keys [changed-files deleted-files]}
+                                ;; over one declaration mark, so it names the files that differ and not all of them
+                                (watermark/diff (assoc kept :decl-fp (:decl-fp now)) now)
+                                changed (vec (sort changed-files))
+                                deleted (vec (sort deleted-files))
+                                reload? (or (not= (:decl-fp kept) (:decl-fp now))
+                                            (some declaration-or-lock-path? (concat changed deleted)))]
+                            (cond
+                              reload? (full-reload!)
+                              (or (seq changed) (seq deleted)) (sync-files! s changed deleted))
+                            (cond-> {:changed changed :deleted deleted}
+                              reload? (assoc :reloaded? true))))))
          extra-fns (when-let [sdk (:sdk opts)]
                      (sdk {:root root
                            :session-box session-box
                            :allow-writes? allow-writes?
                            :reload-fn reload-fn
+                           :refresh-fn refresh-fn
                            :cache-opts cache-opts}))
          base-opts {:host host/host
                     :eval-cache (:eval-cache opts)
@@ -782,20 +809,26 @@
            info
            (if store
              (open-stored-session! root sources store opts session-box base-opts readers-cache)
-             (let [reading-data (when-not (:no-reading opts)
-                                  (reading-assert-ops root sources nil tol? cache-opts))
-                   _ (when-not (:no-reading opts)
-                       (remember-readers! readers-cache reading-data))
-                   session (session/open (assoc base-opts
-                                                :sources sources
-                                                :post-source-ops (:ops reading-data)
-                                                :post-db-fn post-db-fn))]
-               (reset! session-box session)
-               (keep-reading-rows! root session (:reading-errors reading-data))
-               {:root root
-                :reading-errors (vec (or (:reading-errors reading-data) []))
-                :declaration-errors (:declaration-errors (session/snapshot session))
-                :session session}))
+             (reading-once
+              (let [;; taken before reading, so a file that arrives meanwhile looks changed to
+                    ;; the next refresh! instead of already read
+                    wm (when-not (:no-reading opts)
+                         (watermark/compute host/host root sources (repo-files root)))
+                    reading-data (when-not (:no-reading opts)
+                                   (reading-assert-ops root sources nil tol? cache-opts))
+                    _ (when-not (:no-reading opts)
+                        (remember-readers! readers-cache reading-data))
+                    session (session/open (assoc base-opts
+                                                 :sources sources
+                                                 :post-source-ops (:ops reading-data)
+                                                 :post-db-fn post-db-fn
+                                                 :watermark (when wm #(watermark/as-read host/host wm @*read*))))]
+                (reset! session-box session)
+                (keep-reading-rows! root session (:reading-errors reading-data))
+                {:root root
+                 :reading-errors (vec (or (:reading-errors reading-data) []))
+                 :declaration-errors (:declaration-errors (session/snapshot session))
+                 :session session})))
            warnings (if warning [warning] [])]
        (assoc info
               :warnings warnings
