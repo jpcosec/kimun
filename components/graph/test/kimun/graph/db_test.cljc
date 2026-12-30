@@ -396,3 +396,261 @@
       (is (= [12 22] (places (first (:propositions (db/retract-source-files d ["config.yaml"])))))))
     (testing "both files go: nobody says it"
       (is (empty? (:propositions (db/retract-source-files d ["config.yaml" "README.md"] reads?)))))))
+
+;; ---------------------------------------------------------------------------
+;; The index of q answers exactly what the full scan answers. The reference
+;; below is the pre-index implementation of q, copied here: the randomized
+;; comparison demands the same rows, propositions and order from both.
+
+(defn- ref-wildcard? [v] (or (nil? v) (= :_ v) (= '_ v)))
+
+(defn- ref-name-str [x]
+  (cond (string? x) x
+        (symbol? x) (str x)
+        (keyword? x) (if-let [ns-part (namespace x)] (str ns-part "/" (name x)) (name x))))
+
+(defn- ref-normalize-pattern [pattern]
+  (let [{:keys [r a b context exact]} pattern]
+    {:r-pat (when-not (or (ref-wildcard? r) (db/variable? r)) (ref-name-str r))
+     :ctx-pat (when-not (or (ref-wildcard? context) (db/variable? context)) (ref-name-str context))
+     :a a :b b :exact exact
+     :r-var (when (db/variable? r) r)
+     :ctx-var (when (db/variable? context) context)}))
+
+(defn- ref-match-node? [hidx pat exact? node]
+  (cond
+    (ref-wildcard? pat) true
+    (or (string? pat) (symbol? pat))
+    (let [s (str pat)]
+      (or (and (map? node) (contains? node :term)
+               (hierarchy/descends? hidx s (boolean exact?) (:term node)))
+          (and (string? node) (= node s))))
+    (and (map? pat) (contains? pat :term))
+    (and (map? node) (contains? node :term)
+         (hierarchy/descends? hidx (str (:term pat)) (boolean exact?) (:term node)))
+    :else (= node pat)))
+
+(defn- ref-bind-var [bindings var val]
+  (if-let [[_ cur] (find bindings var)]
+    (when (= cur val) bindings)
+    (assoc bindings var val)))
+
+(defn- ref-match-pattern [hidx pat p]
+  (let [{:keys [r-pat ctx-pat a b exact r-var ctx-var]} pat]
+    (when (and (or (nil? r-pat) (= (:r p) r-pat))
+               (or (nil? ctx-pat) (= (:context p) ctx-pat)))
+      (reduce (fn [bindings [node pat-val]]
+                (let [next (cond
+                             (db/variable? pat-val) (ref-bind-var bindings pat-val node)
+                             (ref-wildcard? pat-val) bindings
+                             :else (when (ref-match-node? hidx pat-val exact node) bindings))]
+                  (if (some? next) next (reduced nil))))
+              {}
+              [[(:r p) r-var] [(:context p) ctx-var] [(:a p) a] [(:b p) b]]))))
+
+(defn- ref-pattern-vars [pattern]
+  (set (filter db/variable? (vals (select-keys pattern [:r :a :b :context])))))
+
+(defn- ref-q-join [db patterns]
+  (let [hidx (hierarchy/db-index db)
+        props (:propositions db)
+        pats (mapv ref-normalize-pattern patterns)
+        matches (mapv (fn [pat]
+                        (into []
+                              (keep (fn [p]
+                                      (when-let [binding (ref-match-pattern hidx pat p)]
+                                        {:binding binding :prop p})))
+                              props))
+                      pats)
+        var-sets (mapv ref-pattern-vars patterns)
+        joined (reduce (fn [rows i]
+                         (let [prev-vars (reduce into #{} (subvec var-sets 0 i))
+                               shared (into (sorted-set) (filter prev-vars) (nth var-sets i))
+                               by-key (group-by (fn [{:keys [binding]}]
+                                                  (select-keys binding shared))
+                                                (nth matches i))]
+                           (into []
+                                 (mapcat (fn [row]
+                                           (map (fn [{:keys [binding prop]}]
+                                                  {:row (merge (:row row) binding)
+                                                   :propositions (conj (:propositions row) prop)})
+                                                (get by-key (select-keys (:row row) shared) []))))
+                                 rows)))
+                       (mapv (fn [{:keys [binding prop]}]
+                               {:row binding :propositions [prop]})
+                             (first matches))
+                       (range 1 (count patterns)))
+        merged (reduce (fn [acc row]
+                         (if-let [j (get (:index acc) (:row row))]
+                           (update-in acc [:rows j :propositions] into (:propositions row))
+                           (-> acc
+                               (update :rows conj row)
+                               (assoc-in [:index (:row row)] (count (:rows acc))))))
+                       {:rows [] :index {}}
+                       joined)]
+    (mapv (fn [row] (update row :propositions (fn [ps] (vec (distinct ps)))))
+          (:rows merged))))
+
+(defn- ref-q [db pattern]
+  (if (vector? pattern)
+    (ref-q-join db pattern)
+    (let [{:keys [r a b context exact]} (or pattern {})
+          r-pat (when-not (ref-wildcard? r) (ref-name-str r))
+          ctx-pat (when-not (ref-wildcard? context) (ref-name-str context))
+          hidx (hierarchy/db-index db)]
+      (vec (for [p (:propositions db)
+                 :when (and (or (nil? r-pat) (= (:r p) r-pat))
+                            (or (nil? ctx-pat) (= (:context p) ctx-pat))
+                            (ref-match-node? hidx a exact (:a p))
+                            (ref-match-node? hidx b exact (:b p)))]
+             p)))))
+
+(def ^:private rng-terms
+  "Term names with dotted parents, a declared cycle and plain names."
+  ["A" "A.B" "A.B.C" "B" "x" "x.y" "cyc1" "cyc2" "dash" "UI" "UI.view.dashboard.main"])
+
+(defn- rint [rnd n] (.nextInt ^java.util.Random rnd n))
+
+(defn- pick [rnd coll] (nth coll (rint rnd (count coll))))
+
+(defn- rng-node
+  "A random stored node: term (plain or iri), plain string, or a literal of some
+   kind, an anchor, a proposition reference or a collection."
+  [rnd]
+  (let [t (pick rnd rng-terms)]
+    (case (rint rnd 10)
+      0 {:term t}
+      1 {:term (str "http://ex.org/" t) :iri true}
+      2 (pick rnd ["foo" "bar" t ""])
+      3 (pick rnd [1 2 42 -7 3.14])
+      4 (pick rnd [:kw :other])
+      5 (pick rnd [true false])
+      6 {:anchor {:path "docs/a.md" :locator [["S"]]}}
+      7 {:proposition "p1"}
+      8 [{:term t} "two" 3]
+      9 {:term t})))
+
+(defn- rng-pattern-value [rnd]
+  (let [t (pick rnd rng-terms)]
+    (case (rint rnd 8)
+      0 nil
+      1 :_
+      2 t
+      3 (symbol t)
+      4 {:term t}
+      5 (pick rnd ["foo" "bar" t 42 :kw true [{:term t}]])
+      6 {:anchor {:path "docs/a.md" :locator [["S"]]}}
+      7 {:term (str "http://ex.org/" t) :iri true})))
+
+(defn- rng-map-pattern [rnd vars]
+  (let [v (fn [] (if (and (seq vars) (zero? (rint rnd 4)))
+                   (pick rnd vars)
+                   (rng-pattern-value rnd)))
+        rv (fn [] (if (and (seq vars) (zero? (rint rnd 4)))
+                    (pick rnd vars)
+                    (pick rnd [nil :_ "r" "s" "vocab.rdf/type" "ctx/r" 'r])))]
+    (cond-> {}
+      (pos? (rint rnd 4)) (assoc :r (rv))
+      (pos? (rint rnd 4)) (assoc :a (v))
+      (pos? (rint rnd 4)) (assoc :b (v))
+      (pos? (rint rnd 5)) (assoc :context (pick rnd [nil "c1" "c2" 'c1 (first vars)]))
+      (pos? (rint rnd 6)) (assoc :exact true))))
+
+(defn- rng-query [rnd]
+  (if (zero? (rint rnd 3))
+    (rng-map-pattern rnd [])
+    (let [vars '[?x ?y ?z]]
+      (vec (repeatedly (inc (rint rnd 3)) #(rng-map-pattern rnd vars))))))
+
+(defn- rng-db
+  "A random db value: declared subClassOf facts (with a cycle and one that also
+   the dotted rule gives), then random propositions over a few relations and
+   contexts, some of them :observed with a source file."
+  [rnd n]
+  (let [props (into [{:r "vocab.rdfs/subClassOf" :a {:term "A.B"} :b {:term "A"} :context nil :id "h1" :how :declared :by nil :at nil}
+                     {:r "vocab.rdfs/subClassOf" :a {:term "cyc1"} :b {:term "cyc2"} :context nil :id "h2" :how :declared :by nil :at nil}
+                     {:r "vocab.rdfs/subClassOf" :a {:term "cyc2"} :b {:term "cyc1"} :context nil :id "h3" :how :declared :by nil :at nil}]
+                    (map (fn [i]
+                           {:r (pick rnd ["r" "s" "vocab.rdf/type" "ctx/r"])
+                            :a (rng-node rnd)
+                            :b (rng-node rnd)
+                            :context (pick rnd [nil "c1" "c2"])
+                            :id (str "p" i)
+                            :how (if (zero? (rint rnd 5)) :observed :declared)
+                            :by (when (zero? (rint rnd 5)) "reading f.clj:1")
+                            :source (when (zero? (rint rnd 5)) {:path "f.clj"})
+                            :at {:file "f.clj" :line i}}))
+                    (range n))]
+    (assoc (db/empty-db) :propositions (vec props))))
+
+(deftest q-index-answers-exactly-what-the-full-scan-answers
+  (let [rnd (java.util.Random. 20261230)]
+    (doseq [n [50 200 400]]
+      (let [d (rng-db rnd n)
+            queries (repeatedly 150 #(rng-query rnd))]
+        (doseq [q queries]
+          (is (= (ref-q d q) (db/q d q))
+              (str "same answer, same order, over " n " propositions, query " (pr-str q)))))))
+  (testing "a pattern with the allowed extra keys :vocab/:requires is ignored as before"
+    (let [d (rng-db (java.util.Random. 7) 30)]
+      (is (= (ref-q d {:r "r" :vocab "v" :requires "w"})
+             (db/q d {:r "r" :vocab "v" :requires "w"}))))))
+
+(deftest q-index-sees-what-was-just-written-and-not-what-was-just-retracted
+  (let [base [{:op :def-relation :relation "r" :doc "R."}
+              {:op :assert :r "r" :a 'A :b 'B :how :observed :by "reading k.clj:1" :source {:path "k.clj"}}
+              {:op :assert :r "r" :a 'A :b 'C :how :declared :at {:file "d.clj" :line 1}}]
+        d0 (db/transact (db/empty-db) h base)]
+    (testing "a fresh write is seen by the next query"
+      (let [d1 (db/transact d0 h [{:op :assert :r "r" :a 'D :b 'E}])]
+        (is (= 1 (count (db/q d1 {:r "r" :a 'D :b 'E}))))
+        (is (= 1 (count (db/q d1 [{:r "r" :a 'D :b '?x}]))))
+        (is (= 0 (count (db/q d0 {:r "r" :a 'D}))))))
+    (testing "a retract-by is not seen by the next query"
+      (let [d1 (db/transact d0 h [{:op :retract-by :by-prefix "reading k.clj"}])]
+        (is (= 1 (count (db/q d1 {:r "r"}))))
+        (is (= 0 (count (db/q d1 {:r "r" :a 'A :b 'B}))))))
+    (testing "retract-source-files is not seen either"
+      (let [d1 (db/retract-source-files d0 ["k.clj"])]
+        (is (= 1 (count (:propositions d1))))
+        (is (= 1 (count (db/q d1 {:r "r"}))))
+        (is (= 0 (count (db/q d1 {:b 'B}))))))))
+
+(deftest q-index-climbs-through-names-the-graph-does-not-hold
+  (let [d (db/transact (db/empty-db) h
+                       [{:op :def-relation :relation "r" :doc "R."}
+                        {:op :assert :r "r" :a 'UI.view.dashboard.main :b 'B}])]
+    (doseq [pattern [{:a 'UI} {:a 'UI.view} [{:r "r" :a 'UI :b '?b}]]]
+      (is (= 1 (count (db/q d pattern))) (pr-str pattern))
+      (is (= (ref-q d pattern) (db/q d pattern)) (pr-str pattern)))))
+
+(deftest q-index-remembers-the-latest-propositions
+  (let [dbs (vec (for [i (range 5)]
+                   (db/transact (db/empty-db) h
+                                [{:op :def-relation :relation "r" :doc "R."}
+                                 {:op :assert :r "r" :a 'A :b i}])))
+        remembered (fn [] (mapv :props @@#'db/query-cache))]
+    (doseq [d dbs]
+      (db/q d {:r "r"})
+      (is (identical? (:propositions d) (first (remembered))) "the last one asked is kept")
+      (is (>= 2 (count (remembered)))))
+    (db/q (nth dbs 3) {:r "r"})
+    (is (= 2 (count (remembered))) "asking again for a kept one adds nothing")))
+
+(deftest q-index-does-not-mix-two-dbs-at-once
+  (let [mk (fn [a b] (db/transact (db/empty-db) h
+                                  [{:op :def-relation :relation "r" :doc "R."}
+                                   {:op :assert :r "r" :a a :b b}]))
+        d1 (mk 'A 'B)
+        d2 (mk 'C 'D)
+        q1 (fn [d] (db/q d {:r "r"}))
+        jq (fn [d] (db/q d [{:r "r" :a '?x :b '?y}]))]
+    ;; interleaved queries over both dbs, several times so the two-entry cache turns over
+    (dotimes [_ 5]
+      (is (= #{{:term "A"} } (set (map :a (q1 d1)))))
+      (is (= #{{:term "C"}} (set (map :a (q1 d2)))))
+      (is (= #{{'?x {:term "A"} '?y {:term "B"}}} (set (map :row (jq d1)))))
+      (is (= #{{'?x {:term "C"} '?y {:term "D"}}} (set (map :row (jq d2))))))
+    (testing "and each still answers exactly its own reference after the other's queries"
+      (is (= (ref-q d1 {:r "r" :a "A"}) (db/q d1 {:r "r" :a "A"})))
+      (is (= (ref-q d2 {:r "r" :a "C"}) (db/q d2 {:r "r" :a "C"}))))))

@@ -1162,31 +1162,207 @@
               ;; the relation and the context were compared above: here they only bind
               [[(:r p) r-var] [(:context p) ctx-var] [(:a p) a] [(:b p) b]]))))
 
+;; ---------------------------------------------------------------------------
+;; Query index. `q` and `q-join` answer over an index of `:propositions` by
+;; relation, subject and object (positions kept, so the db order is preserved),
+;; built lazily and memoized by the IDENTITY of the `:propositions` vector. The
+;; db is a value and several places replace `:propositions` (transact, retract,
+;; retract-source-files, the reasoner's strip), so an index stored as a db key
+;; could go stale; keyed by identity it can never answer for another vector. At
+;; most two entries are kept, the latest first: what a closed session leaves
+;; behind goes away with the next two vectors asked. The atom makes the cache safe
+;; with several threads.
+
+;; Atom with the at most two latest query-index entries `{:props :by-r :by-a
+;; :by-b :terms :children :hidx}`, each keyed by the identity of its `:props`
+;; vector (the `defonce`+`atom` memo idiom of the pure bricks, as
+;; `kimun.graph-query.hierarchy`; no docstring: sci's `defonce` takes none).
+(defonce ^:private query-cache (atom []))
+
+(defn- build-query-entry
+  "Builds the query index of the propositions vector `props`: `:by-r`, `:by-a` and
+   `:by-b` map each relation / node value to the ascending vector of its
+   positions, `:terms` maps each term string to the set of term nodes carrying it,
+   `:children` is the reversed hierarchy (`parent -> #{children}`, dotted rule
+   included, cycles safe) so the descendants of a name are a walk, not a scan of
+   every term, and `:hidx` is the hierarchy index of `props`."
+  [props]
+  (let [hidx (hierarchy/index props)]
+    (reduce (fn [entry [i p]]
+              (let [a (:a p)
+                    b (:b p)]
+                (cond-> (-> entry
+                            (update-in [:by-r (:r p)] (fnil conj []) i)
+                            (update-in [:by-a a] (fnil conj []) i)
+                            (update-in [:by-b b] (fnil conj []) i))
+                  (and (map? a) (contains? a :term))
+                  (update-in [:terms (str (:term a))] (fnil conj #{}) a)
+                  (and (map? b) (contains? b :term))
+                  (update-in [:terms (str (:term b))] (fnil conj #{}) b))))
+            {:props props :by-r {} :by-a {} :by-b {} :terms {} :hidx hidx}
+            (map-indexed vector props))))
+
+(defn- with-children
+  "Adds to `entry` the reversed hierarchy `:children` (`parent -> #{children}`,
+   dotted rule included, cycles safe) over its `:terms` and every name above them:
+   `UI.view.dashboard` descends from `UI` although nothing in the graph says `UI.view`."
+  [entry]
+  (let [hidx (:hidx entry)]
+    (loop [todo (vec (keys (:terms entry))) seen (set todo) children {}]
+      (if-let [t (peek todo)]
+        (let [ps (hierarchy/parents hidx t)
+              fresh (remove seen ps)]
+          (recur (into (pop todo) fresh)
+                 (into seen fresh)
+                 (reduce (fn [m p] (update m p (fnil conj #{}) t)) children ps)))
+        (assoc entry :children children)))))
+
+(defn- query-entry
+  "The query index entry of `db`: the memoized one when the identity of its
+   `:propositions` vector is already cached, else a fresh one (memoized for the
+   next queries over the same vector)."
+  [db]
+  (let [props (:propositions db)]
+    (or (some (fn [e] (when (identical? (:props e) props) e)) @query-cache)
+        (let [e (with-children (build-query-entry props))]
+          (swap! query-cache (fn [c] (vec (cons e (take 1 c)))))
+          e))))
+
+(defn- matching-terms
+  "The term strings `s` itself or one of its subclasses under the entry's
+   hierarchy: `s` plus its descendants walked over `:children` (the reflexive
+   part always, the hierarchy only unless `exact?`, and only for a non-blank
+   `s`, exactly as `hierarchy/descends?` decides)."
+  [entry s exact?]
+  (if (or (boolean exact?) (str/blank? s))
+    [s]
+    (let [children (:children entry)]
+      (loop [frontier (vec (get children s #{}))
+             seen #{s}
+             out [s]]
+        (if (empty? frontier)
+          out
+          (let [fresh (vec (remove seen frontier))
+                seen' (into seen fresh)]
+            (recur (vec (mapcat (fn [c] (get children c #{})) fresh))
+                   seen'
+                   (into out fresh))))))))
+
+(defn- side-candidates
+  "Positions of the propositions whose node at `side` (`:by-a` or `:by-b`) can match
+   pattern value `pat` under the entry's hierarchy index (`:exact` disables the
+   hierarchy), or nil when `pat` ties nothing (wildcard or variable). A string,
+   symbol or `{:term s}` pattern matches every term node whose term descends from
+   it — the names that descend from the asked one, walked over `:children`, never
+   the ancestors of each node — and, for a string or symbol, the plain string
+   node equal to it; any other value matches by equality only. The result keeps
+   the db order."
+  [entry side pat exact?]
+  (let [idx (get entry side)]
+    (cond
+      (or (wildcard? pat) (variable? pat))
+      nil
+
+      (or (string? pat) (symbol? pat))
+      (let [s (str pat)
+            term-positions (fn [t] (mapcat #(get idx %) (get (:terms entry) t)))
+            plain (if (contains? idx s) (get idx s) [])]
+        (vec (sort (distinct (concat plain (mapcat term-positions (matching-terms entry s exact?)))))))
+
+      (and (map? pat) (contains? pat :term))
+      (let [s (str (:term pat))
+            term-positions (fn [t] (mapcat #(get idx %) (get (:terms entry) t)))]
+        (vec (sort (distinct (mapcat term-positions (matching-terms entry s exact?))))))
+
+      :else
+      (or (get idx pat) []))))
+
+(defn- pattern-candidates
+  "Positions of the propositions that can match the `normalize-pattern`ed `pat`:
+   the intersection of the index lists of its tied sides (relation, subject,
+   object), or every position when nothing is tied. `match-pattern` still runs on
+   each candidate, so the matches are exactly those of a full scan."
+  [entry pat]
+  (let [{:keys [r-pat a b exact]} pat
+        lists (into []
+                    (keep identity)
+                    [(when r-pat (get-in entry [:by-r r-pat] []))
+                     (side-candidates entry :by-a a exact)
+                     (side-candidates entry :by-b b exact)])]
+    (if (empty? lists)
+      (range (count (:props entry)))
+      (let [lists (sort-by count lists)
+            others (mapv set (rest lists))]
+        (into []
+              (filter (fn [i] (every? #(contains? % i) others)))
+              (first lists))))))
+
+(defn- q-matches-at
+  "The `{:binding {?var value …} :prop p}` matches of the `normalize-pattern`ed
+   `pat` over the entry's propositions at `positions` (ascending), in that order."
+  [entry pat positions]
+  (let [hidx (:hidx entry)
+        props (:props entry)]
+    (into []
+          (keep (fn [i]
+                  (let [p (nth props i)]
+                    (when-let [binding (match-pattern hidx pat p)]
+                      {:binding binding :prop p}))))
+          positions)))
+
+(defn- q-matches
+  "The matches of the `normalize-pattern`ed `pat` over the entry's propositions,
+   over its index candidates, in db order."
+  [entry pat]
+  (q-matches-at entry pat (pattern-candidates entry pat)))
+
+(defn- shared-positions
+  "Positions of the propositions that can join a row through a variable of the
+   `normalize-pattern`ed `pat` already bound by the previous patterns (`shared`):
+   for each distinct value the `rows` bind to it, the index positions of that value at the
+   tied side (exact equality, no hierarchy). nil when no `:r`/`:a`/`:b` of `pat`
+   is a shared variable, in which case the pattern's own candidates are used."
+  [entry pat rows shared]
+  (let [sides (cond-> []
+                (:r-var pat) (conj [:r (:r-var pat) #(get-in entry [:by-r %])])
+                true (into [[:a (:a pat) #(get (:by-a entry) %)]
+                            [:b (:b pat) #(get (:by-b entry) %)]]))]
+    (when-let [lists (seq (into []
+                                (keep (fn [[_ var lookup]]
+                                        (when (and (variable? var) (contains? shared var))
+                                          (into [] (mapcat lookup)
+                                                (into #{} (map #(get-in % [:row var])) rows)))))
+                                sides))]
+      ;; a match needs every shared side, so the shortest list already holds them all
+      (vec (sort (distinct (apply min-key count lists)))))))
+
 (defn- q-join
   "Answers the vector of `patterns` of `q` as a join over `db`: each pattern is
-   filtered once over its propositions and the matches are joined on the variables
-   they share, so no solution is ever compared against every proposition. Returns
-   one `{:row {?var value …} :propositions [p …]}` per distinct binding of the
-   variables, with every proposition that supports it, without repeats, in a
+   filtered once over its index candidates and the matches are joined on the
+   variables they share, so no solution is ever compared against every proposition.
+   Returns one `{:row {?var value …} :propositions [p …]}` per distinct binding of
+   the variables, with every proposition that supports it, without repeats, in a
    stable order."
   [db patterns]
-  (let [hidx (hierarchy/db-index db)
-        props (:propositions db)
+  (let [entry (query-entry db)
         pats (mapv normalize-pattern patterns)
-        matches (mapv (fn [pat]
-                        (into []
-                              (keep (fn [p]
-                                      (when-let [binding (match-pattern hidx pat p)]
-                                        {:binding binding :prop p})))
-                              props))
-                      pats)
         var-sets (mapv pattern-vars patterns)
         joined (reduce (fn [rows i]
                          (let [prev-vars (reduce into #{} (subvec var-sets 0 i))
                                shared (into (sorted-set) (filter prev-vars) (nth var-sets i))
+                               pat (nth pats i)
+                               ;; a pattern whose variable is already bound looks up
+                               ;; the bound values in the index instead of scanning
+                               cand (pattern-candidates entry pat)
+                               sp (shared-positions entry pat rows shared)
+                               positions (cond
+                                           (nil? sp) cand
+                                           (= (count cand) (count (:props entry))) sp
+                                           :else (filterv (set cand) sp))
+                               matches-i (q-matches-at entry pat positions)
                                by-key (group-by (fn [{:keys [binding]}]
                                                   (select-keys binding shared))
-                                                (nth matches i))]
+                                                matches-i)]
                            (into []
                                  (mapcat (fn [row]
                                            (map (fn [{:keys [binding prop]}]
@@ -1196,7 +1372,7 @@
                                  rows)))
                        (mapv (fn [{:keys [binding prop]}]
                                {:row binding :propositions [prop]})
-                             (first matches))
+                             (q-matches entry (first pats)))
                        (range 1 (count patterns)))
         merged (reduce (fn [acc row]
                          (if-let [j (get (:index acc) (:row row))]
@@ -1226,13 +1402,5 @@
   (check-pattern! pattern)
   (if (vector? pattern)
     (q-join db pattern)
-    (let [{:keys [r a b context exact]} (or pattern {})
-          r-pat (when-not (wildcard? r) (name-str r "relation"))
-          ctx-pat (when-not (wildcard? context) (name-str context "context"))
-          hidx (hierarchy/db-index db)]
-      (vec (for [p (:propositions db)
-                 :when (and (or (nil? r-pat) (= (:r p) r-pat))
-                            (or (nil? ctx-pat) (= (:context p) ctx-pat))
-                            (match-node? hidx a exact (:a p))
-                            (match-node? hidx b exact (:b p)))]
-             p)))))
+    (let [entry (query-entry db)]
+      (mapv :prop (q-matches entry (normalize-pattern (or pattern {})))))))
