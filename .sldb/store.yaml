@@ -337,7 +337,6 @@ include:
   - desk/tasks/task-check-no-da-por-roto-un-enlace-de-un-documento-que-el-proyecto-excluyo.md
   - desk/tasks/task-un-ancla-a-un-parrafo-que-tiene-un-enlace-resuelve-o-dice-que-bloque-hay-ahi.md
   - desk/tasks/task-grep-dice-donde-busco-y-que-dejo-fuera.md
-  - desk/tasks/task-una-guia-dice-como-declarar-una-wiki-en-kimun-y-la-ayuda-lleva-a-ella.md
 graph_backend: networkx
 policy: {}
 project_graph:
