@@ -7,6 +7,7 @@
             [kimun.git.interface :as git]
             [kimun.graph-store.interface :as graph-store]
             [kimun.host.interface :as host]
+            [kimun.include.interface :as include]
             [kimun.kernel.interface.ref :as ref]
             [kimun.languages.interface.languages :as languages]
             [kimun.proposition.interface :as props]
@@ -104,9 +105,7 @@
   [{:keys [root session-box cache-opts]}]
   (let [read-now (sdk-files/project-reader root)
         current-db #(session/box-db session-box)
-        file-exists? (fn [p]
-                       (boolean (err/rescue-any (fn [_] false)
-                                            (:abs (authoring/safe-project-path root p {:must-exist? true})))))
+        file-exists? (fn [p] (sdk-files/readable-file? root p))
         support-input #(project/support-input root cache-opts)
         ;; a prop: reference with its id whole: the shortened id an answer shows names the
         ;; same statement, one no longer said too (the publications are asked for a start)
@@ -124,7 +123,9 @@
                             changed (when sha
                                       (-> (into #{} (mapcat (juxt :path :from))
                                                 (remove nil? (git/changed-since root sha [".kimun"])))
-                                          (disj nil)))
+                                          (disj nil)
+                                          ;; a `@name/…` anchor has no baseline in this repo's git
+                                          (into (props/source-anchor-paths propositions))))
                             rows (project/mark-replaced propositions
                                                 (declared-anchors/states host/host propositions
                                                                          {:read-now read-now

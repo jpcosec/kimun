@@ -151,3 +151,17 @@
     (is (some? entry))
     (is (true? (:read-only entry)))
     (is (str/includes? (:signature entry) "grep"))))
+
+(deftest grep-reads-the-files-of-a-declared-source
+  ;; they were in the file list and opened under the root, so none was ever searched
+  (let [root (str (fs/create-temp-dir {:prefix "kimun-grep-source-"}))
+        ext (str (fs/create-temp-dir {:prefix "kimun-grep-source-ext-"}))]
+    (try
+      (spit (str (fs/path root "kimun.include.edn"))
+            (pr-str {:include/version 1 :models [] :documents [] :sources {"ext" ext}}))
+      (spit (str (fs/path ext "a.md")) "before\nneedle\nafter\n")
+      (doseq [engine [:clojure :auto]]
+        (is (= [{:path "@ext/a.md" :line 2 :column 1 :text "needle" :before ["before"] :after ["after"]}]
+               (:matches (grep/grep-project root "needle" {:engine engine :context 1 :glob "@ext/**"})))
+            (str engine)))
+      (finally (fs/delete-tree root) (fs/delete-tree ext)))))

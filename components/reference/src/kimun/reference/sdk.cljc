@@ -1,7 +1,6 @@
 (ns kimun.reference.sdk
   "Resolving a reference against the live session: `resolve-ref`."
-  (:require [babashka.fs :as fs]
-            [kimun.anchoring.interface.declared :as declared-anchors]
+  (:require [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.host.interface :as host]
             [kimun.languages.interface.languages :as languages]
@@ -25,8 +24,7 @@
   (let [read-now (sdk-files/project-reader root)
         current-db #(session/box-db session-box)
         vocab-overlay (atom nil)
-        ref-ctx {:file? (fn [rel]
-                          (fs/regular-file? (:abs (authoring/safe-project-path root rel {:must-exist? false}))))
+        ref-ctx {:file? (fn [rel] (sdk-files/readable-file? root rel))
                  :members (fn [pattern] (props/members (str pattern) (sdk-files/repo-file-list root)))
                  :generated-paths (fn [] (map :path (:recipes (project/read-all-propositions root cache-opts))))
                  :load-vocab-db (fn [prefixes]

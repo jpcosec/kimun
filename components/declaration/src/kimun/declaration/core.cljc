@@ -23,7 +23,11 @@
    - `(relation name \"doc\")` defines a relation; afterwards `(name A B)`
      records a proposition. Exactly two arguments; the docstring is mandatory.
    - `(at path & locator)` is `{:anchor {:path path :locator [..]}}` and
-     `(files pattern)` is `{:files pattern}`: neither opens a file.
+     `(files pattern)` is `{:files pattern}`: neither opens a file. A `path` or `pattern`
+     of the form `@name/rest…` names a file of a read-only `:sources` folder declared in
+     `kimun.include.edn` (`docs/v2/13`) when `name` is declared; otherwise it is an
+     ordinary path of the project (and a declared name that collides with a real `@name`
+     project path is `:include/invalid`).
    - `(generated path recipe)` (docs/v2/drafts/diseno-generar.md) is the node
      `{:generated {:path path}}` and registers `recipe`, a function of the file, as the
      one that produces `path` (relative to the project, no `..`). Nothing is run here:

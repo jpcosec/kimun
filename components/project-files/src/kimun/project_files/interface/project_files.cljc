@@ -7,6 +7,7 @@
 (defn locked-sources "Delegates to `kimun.project-files.files/locked-sources`." [& args] (apply files/locked-sources args))
 (defn project-sources "Delegates to `kimun.project-files.files/project-sources`." [& args] (apply files/project-sources args))
 (defn project-reader "Delegates to `kimun.project-files.files/project-reader`." [& args] (apply files/project-reader args))
+(defn readable-file? "Delegates to `kimun.project-files.files/readable-file?`." [& args] (apply files/readable-file? args))
 (defn repo-file-list "Delegates to `kimun.project-files.files/repo-file-list`." [& args] (apply files/repo-file-list args))
 
 (defn grep-project "Delegates to `kimun.project-files.grep/grep-project`." [& args] (apply grep/grep-project args))

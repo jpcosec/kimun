@@ -140,3 +140,14 @@
              (try (parse {:generated bad}) nil
                   (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
           (pr-str bad)))))
+
+(deftest sources-is-a-map-of-valid-names-to-paths
+  (let [parse #(inc/parse (pr-str (merge {:include/version 1 :models [] :documents []} %)))]
+    (is (= {} (:sources (parse {}))))
+    (is (= {"codigo" "/mnt/ssd/proyectos/legos" "otros" "../relativa"}
+           (:sources (parse {:sources {"codigo" "/mnt/ssd/proyectos/legos" "otros" "../relativa"}}))))
+    (doseq [bad [{"bad name" "x"} {"a/b" "x"} {"." "x"} {".." "x"} {"ok" ""} {"ok" 1} ["x"] "x" {1 "x"}]]
+      (is (= :include/invalid
+             (try (parse {:sources bad}) nil
+                  (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
+          (pr-str bad)))))

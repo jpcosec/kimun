@@ -29,6 +29,7 @@
             [kimun.git.interface :as git]
             [kimun.graph-query.interface :as graph-query]
             [kimun.host.interface :as host]
+            [kimun.include.interface :as include]
             [kimun.versioned-write.interface.write :as write-seen]
             [kimun.session.interface.session :as session]
             [kimun.watermark.interface :as watermark])
@@ -101,6 +102,10 @@
   (let [p (str (:path entry))
         _ (when (or (str/blank? p) (str/includes? p "\u0000"))
             (err/raise :write/outside-roots "empty or invalid write path" {:path p}))
+        _ (when (include/source-named? root p)
+            (err/raise :path/forbidden
+                       "a path naming a declared read-only source (@name/…) cannot be written"
+                       {:path p}))
         rroot (real-root root)
         croot (str rroot)
         written (abs-normalized (if (fs/absolute? (fs/path p)) p (str (fs/path rroot p))))

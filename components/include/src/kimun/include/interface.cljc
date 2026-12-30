@@ -26,6 +26,22 @@
 
 (defn normalize-path "Delegates to `kimun.include.config/normalize-path`; see the component interface." [& args] (apply config/normalize-path args))
 
+(defn source-info "Delegates to `kimun.include.core/source-info`; see the component interface." [& args] (apply impl/source-info args))
+
+(defn source-prefixed? "Delegates to `kimun.include.core/source-prefixed?`; see the component interface." [& args] (apply impl/source-prefixed? args))
+
+(defn source-named? "Delegates to `kimun.include.core/source-named?`; see the component interface." [& args] (apply impl/source-named? args))
+
+(defn resolve-source-file "Delegates to `kimun.include.core/resolve-source-file`; see the component interface." [& args] (apply impl/resolve-source-file args))
+
+(defn file-of "Delegates to `kimun.include.core/file-of`; see the component interface." [& args] (apply impl/file-of args))
+
+(defn source-tree "Delegates to `kimun.include.core/source-tree`; see the component interface." [& args] (apply impl/source-tree args))
+
+(defn source-files "Delegates to `kimun.include.core/source-files`; see the component interface." [& args] (apply impl/source-files args))
+
+(defn read-source-file "Delegates to `kimun.include.core/read-source-file`; see the component interface." [& args] (apply impl/read-source-file args))
+
 (defn parse "Delegates to `kimun.include.config/parse`; see the component interface." [& args] (apply config/parse args))
 
 (defn plan "Delegates to `kimun.include.config/plan`; see the component interface." [& args] (apply config/plan args))

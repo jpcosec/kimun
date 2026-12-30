@@ -7,8 +7,10 @@
             [kimun.declaration.interface :as declare]
             [kimun.git.interface :as git]
             [kimun.host.interface :as host]
+            [kimun.include.interface :as include]
             [kimun.kernel.interface.ref :as ref]
             [kimun.languages.interface.languages :as languages]
+            [kimun.proposition.interface :as props]
             [kimun.rdf.interface.turtle :as rdf]
             [kimun.source-reading.interface.cache :as reading-cache]
             [kimun.source-reading.interface.reading :as reading]
@@ -38,6 +40,7 @@
                                                     (:reading-mem-cache cache-opts) (assoc :mem-cache (:reading-mem-cache cache-opts))))
                  {:keys [emitted errors]} (reading/run rs all-ps {:read-now (sdk-files/project-reader root)
                                                                   :exclude gen-paths
+                                                                  :declared-sources (include/source-info root)
                                                                   :cache (:cache-opt rcache)})]
              ((:flush! rcache))
              {:results results
@@ -65,13 +68,17 @@
   (let [now (declared-anchors/states host/host propositions {:read-now read-now :languages languages/default})
         sha (seen-baseline root)
         cmp (when sha
-              (declared-anchors/states host/host propositions
-                                       {:read-now read-now
-                                        :languages languages/default
-                                        :read-then #(git/show root sha %)
-                                        :changed (-> (into #{} (mapcat (juxt :path :from))
-                                                           (remove nil? (git/changed-since root sha [".kimun"])))
-                                                     (disj nil))}))]
+              (let [git-changed (into #{}
+                                      (mapcat (juxt :path :from))
+                                      (remove nil? (git/changed-since root sha [".kimun"])))
+                    ;; a `@name/…` anchor has no baseline in this repo's git: it is
+                    ;; always compared, and reads as :unknown :file-not-at-since
+                    changed (into (disj git-changed nil) (props/source-anchor-paths propositions))]
+                (declared-anchors/states host/host propositions
+                                         {:read-now read-now
+                                          :languages languages/default
+                                          :read-then #(git/show root sha %)
+                                          :changed changed})))]
     (support/compared-rows propositions now cmp)))
 
 (defn anchor-standing

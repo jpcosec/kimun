@@ -126,6 +126,43 @@
     (.update md (.getBytes (str "blob " (alength body) "\u0000") "UTF-8"))
     (= sha (str/join (map #(format "%02x" (bit-and % 0xff)) (.digest md body))))))
 
+(defn- outside-pattern-error
+  "The error row for the reader `r` whose pattern can only reach outside the project:
+   an absolute path, a `..` segment or a drive prefix is never a project file, and an
+   `@name/…` pattern names a `:sources` folder that `declared-sources` (the
+   `{name {:exists? bool}}` of `kimun.include.interface/source-info`, optional) does not
+   know — but only when no project file is under `@name/…` either, since an undeclared
+   `@name/…` is an ordinary project path — or whose declared folder is missing.
+   nil when the pattern is fine."
+  [r declared-sources candidates]
+  (let [p (str (:pattern r))]
+    (cond
+      (or (str/starts-with? p "/") (str/starts-with? p "~")
+          (re-find #"(^|/)\.\.(/|$)" p) (re-find #"^[A-Za-z]:" p))
+      {:path p :pattern (:pattern r) :at (:at r) :type :declare/outside-project
+       :message (str "the pattern " (pr-str p) " points outside the project and matches nothing; "
+                     "declare the folder as a :sources entry in kimun.include.edn (read-only) "
+                     "or keep the pattern inside the project")}
+
+      (str/starts-with? p "@")
+      (let [name (subs p 1 (or (str/index-of p "/") (count p)))
+            prefix (str "@" name "/")
+            info (get declared-sources name)]
+        (cond
+          (and (nil? info) (not-any? #(str/starts-with? % prefix) candidates))
+          {:path p :pattern (:pattern r) :at (:at r) :type :declare/unknown-source
+           :message (str "the pattern " (pr-str p) " names the source @" name
+                         " that kimun.include.edn does not declare, and no project file starts "
+                         "with " (pr-str prefix) " either; it matches nothing")}
+
+          (and (map? info) (false? (:exists? info)))
+          {:path p :pattern (:pattern r) :at (:at r) :type :declare/source-missing
+           :message (str "the declared source @" name " (" (pr-str (:declared info)) ") does not exist; it matches nothing")}
+
+          :else nil))
+
+      :else nil)))
+
 (defn run
   "Runs the `readers` (`declare/readers`) over the project `paths` (relative to the root) and
    returns `{:emitted [p…] :errors [row…] :readings [row…]}`:
@@ -137,10 +174,13 @@
    - `:readings`: per reader `{:pattern :at :context :matched n :propositions n :errors n}`,
      plus `:cache-hits` and `:cache-misses` when `:cache` is supplied.
    `opts`: `:read-now` `(fn [path] text-or-nil)`, `:timeout-ms` (default `declare/default-timeout-ms`),
-   `:exclude` (paths never read, e.g. the generated ones), and optional `:cache`
+   `:exclude` (paths never read, e.g. the generated ones), `:declared-sources` (the
+   `{name {:exists? bool}}` of `kimun.include.interface/source-info`; a pattern that points
+   outside the project, or names an undeclared or missing `@source`, is reported in
+   `:errors` instead of matching 0 files in silence), and optional `:cache`
    `{:blob-hashes {path sha} :content-hash? bool :reader-key (fn [r] str) :get (fn [key] {:emitted [...]}) :put! (fn [key entry] ...)}`.
    Files under `kimun/` are never read. What a reader returns is ignored: only what it emits counts."
-  [readers paths {:keys [read-now timeout-ms exclude cache] :or {timeout-ms declare/default-timeout-ms}}]
+  [readers paths {:keys [read-now timeout-ms exclude cache declared-sources] :or {timeout-ms declare/default-timeout-ms}}]
   (let [skip (into #{} (map clean) exclude)
         candidates (vec (remove #(or (contains? skip %) (str/starts-with? % "kimun/")) (map clean paths)))
         docs (atom {})
@@ -169,7 +209,8 @@
         results
         (vec (for [r readers
                    :let [matched (props/members (:pattern r) candidates)
-                         rkey (when (and cache rkey-fn) (rkey-fn r))]]
+                         rkey (when (and cache rkey-fn) (rkey-fn r))
+                         outside (outside-pattern-error r declared-sources candidates)]]
                (let [per (for [path matched
                                :let [blob-sha (when (and cache blob-hashes) (get blob-hashes path))
                                      ckey (when (and rkey blob-sha) [rkey path blob-sha])
@@ -206,12 +247,13 @@
                      misses (count (remove :cache-hit? per))
                      base-reading (assoc (select-keys r [:pattern :at :context]) :matched (count matched)
                                          :propositions (reduce + (map #(count (:emitted %)) per))
-                                         :errors (count (filter :error per)))]
+                                         :errors (+ (count (filter :error per)) (if outside 1 0)))]
                  {:matched matched
                   :reading (cond-> base-reading
                              cache (assoc :cache-hits hits :cache-misses misses))
                   :emitted (vec (mapcat :emitted per))
-                  :errors (vec (keep :error per))})))]
+                  :errors (cond-> (vec (keep :error per))
+                            outside (conj outside))})))]
     {:emitted (vec (mapcat :emitted results))
      :errors (vec (mapcat :errors results))
      :documents (into #{} (mapcat :matched) results)
