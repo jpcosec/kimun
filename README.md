@@ -175,6 +175,7 @@ bb test-python                    # Python tests under tests/ (e.g. scripts/desk
 - `docs/v2/05-estado.md` — current status and decisions
 - `docs/v2/06-superficies-y-cli.md` — the CLI inventory and the envelope/exit-code contract
 - `docs/v2/tests/wittgenstein-manifest.md` — inclusion manifest (`C01–C28`, Wittgenstein `W1`/`W2`) and current status
+- `docs/guia-wiki.md` — how to declare a Markdown wiki: what each section claims, and what contradicts what
 - `docs/faq.md` — scope and how to read "desk" here
 
 ## Layout

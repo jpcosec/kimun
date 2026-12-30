@@ -61,7 +61,8 @@
     :lines ["  start   in an existing project, with nothing written yet: `kimun grep PATTERN` and `kimun declare members 'docs/**/*.md'`;"
             "          then write kimun/NAME.clj with a (reading …) and run `kimun declare read` (README, «A project that already exists»)"]
     :example "kimun declare read"
-    :notes ["then: `kimun --help` lists what to ask by what you want to do"]}
+    :notes ["a wiki in Markdown: docs/guia-wiki.md of the kimun repository says how to declare what each section claims and how to ask what contradicts what (package wiki/core, mounted in kimun.lock.edn)"
+            "then: `kimun --help` lists what to ask by what you want to do"]}
    {:group "declare"
     :about "what the project says today: its declarations (kimun/*.clj) and what their (reading …) readers read from the project files; add and remove are its two writes"
     :lines ["  declare read [FILE…] [--declared-only]   evaluate declaration files (Clojure; none: the *.clj under kimun/) as one project and show their propositions, and the ones their (reading …) readers read from the project files; --declared-only runs no reader"

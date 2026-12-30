@@ -1664,7 +1664,7 @@
     (doseq [{:keys [file info]} (vals all-by-ctx), {:keys [context line]} (:requires info)]
       (when-not (contains? all-by-ctx context)
         (fail :declare/unknown-context
-              (str file ":" line ": required context `" context "` is not defined by any declaration file of this set")
+              (str file ":" line ": required context `" context "` is not defined by any declaration file of this set; a package (wiki.core is one) is mounted in kimun.lock.edn: docs/guia-wiki.md of kimun")
               line {:file file :context (str context)})))
     {:by-ctx all-by-ctx
      :vocab (->> (vals all-by-ctx) (filter #(gate/vocab-context? (get-in % [:info :context]))) (sort-by #(str (get-in % [:info :context]))) vec)
@@ -2097,7 +2097,7 @@
 
                    :else
                    (fail :declare/unknown-context
-                         (str src-file ":" src-line ": required context `" req-c "` is not defined by any declaration file of this set")
+                         (str src-file ":" src-line ": required context `" req-c "` is not defined by any declaration file of this set; a package (wiki.core is one) is mounted in kimun.lock.edn: docs/guia-wiki.md of kimun")
                          src-line {:file src-file :context (str req-c)})))))
            new-reqs (into #{} (map :context) (:requires new-info))
            old-reqs (get-in graph [:req-adj old-ctx] #{})
