@@ -162,6 +162,22 @@
           "only the live document's link is reported")
       (is (not-any? #(re-find #"archive|runs/" (str (:doc %))) link-errs)))))
 
+(deftest links-of-documents-the-project-excludes-are-not-broken-and-are-counted
+  ;; a wiki keeps copies of external sources in Markdown; `:exclude` of
+  ;; kimun.include.edn declares them, and their [[links]] are not the project's to judge
+  (let [dir (make-healthy-project)]
+    (fs/create-dirs (fs/path dir "docs" "externas"))
+    (spit (str (fs/path dir "docs" "externas" "copia.md")) "# Copia\n\nVer [[one-page]].\n")
+    (spit (str (fs/path dir "docs" "broken.md")) "# Broken\n\nVer [[falta]].\n")
+    (spit (str (fs/path dir "kimun.include.edn"))
+          (pr-str {:include/version 1 :models [] :documents [] :exclude ["docs/externas/**"]}))
+    (let [rep (doctor/check dir {:sdk test-sdk})
+          link-errs (filter #(= :links (:category %)) (get-in rep [:by-severity :error]))]
+      (is (= [["docs/broken.md" "falta"]] (mapv (juxt :doc :target) link-errs))
+          "the excluded copy is not a broken link; the live document still is")
+      (is (= 1 (:links-excluded rep)) "the report says how many documents :exclude left out")
+      (is (not-any? #(str/includes? (str (:doc %)) "externas") link-errs)))))
+
 (deftest a-link-inside-code-is-not-a-broken-link
   (let [dir (make-healthy-project)]
     (spit (str (fs/path dir "docs" "code.md"))

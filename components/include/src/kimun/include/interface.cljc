@@ -12,6 +12,8 @@
 
 (defn generated-globs "Delegates to `kimun.include.core/generated-globs`; see the component interface." [& args] (apply impl/generated-globs args))
 
+(defn exclude-globs "Delegates to `kimun.include.core/exclude-globs`; see the component interface." [& args] (apply impl/exclude-globs args))
+
 (defn may-hold-generated? "Delegates to `kimun.include.core/may-hold-generated?`; see the component interface." [& args] (apply impl/may-hold-generated? args))
 
 (defn visible-files "Delegates to `kimun.include.core/visible-files`; see the component interface." [& args] (apply impl/visible-files args))

@@ -91,7 +91,7 @@
 
 (defn- base-report
   "The text of the diagnosis `rep` of the knowledge base: its findings by part."
-  [{:keys [root project? verdict summary findings unchecked not-in-force]}]
+  [{:keys [root project? verdict summary findings unchecked not-in-force links-excluded]}]
   (let [{:keys [error repairable expected]} summary]
     (str/join
      "\n"
@@ -108,6 +108,8 @@
                    (for [{:keys [why see]} lacking]
                      (str "  not checked: " why ". The installation lacks it: `" see "`"))
                    (mapcat finding-lines fs)
+                   (when (and (= :backing part) (pos? (or links-excluded 0)))
+                     [(str "  " links-excluded " document(s) left out of the link review by :exclude of kimun.include.edn")])
                    (when (and (empty? fs) (empty? lacking)) ["  nothing found"])
                    ;; what the rules did not count, said where the rules are: never in silence
                    (when (= :rules part)
@@ -125,7 +127,8 @@
   "Runs `kimun check` with no name `[--strict] [--full] [--only expected|repairable|error]
    [--as-of DATE]`: the whole knowledge base. `--context` belongs to `check NAME`. The rules
    leave out the statements not in force on DATE (today without it); the answer says which
-   under `:not-in-force` and in its text."
+   under `:not-in-force` and in its text. The `[[links]]` of a document a `:exclude` glob of
+   kimun.include.edn claims are not judged; `:links-excluded` says how many were left out."
   [opts {:keys [cwd]}]
   (when (contains? opts :context)
     (err/raise :cli/usage
