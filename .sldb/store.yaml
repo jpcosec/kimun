@@ -334,7 +334,6 @@ include:
   - desk/tasks/task-el-servicio-de-un-checkout-no-vuelve-a-compilar-el-codigo-en-cada-arranque.md
   - desk/tasks/task-check-juzga-cada-regla-en-su-contexto-y-entrega-cada-choque-como-dato-pendiente-mientras-la-base-no.md
   - desk/tasks/task-declarar-en-un-archivo-nuevo-no-recarga-el-proyecto-entero.md
-  - desk/tasks/task-los-embeddings-vuelven-a-entregar-vectores-a-quien-compara-textos-entre-si.md
   - desk/tasks/task-una-lectura-puede-mirar-una-carpeta-declarada-fuera-del-proyecto-solo-para-leer.md
 graph_backend: networkx
 policy: {}
