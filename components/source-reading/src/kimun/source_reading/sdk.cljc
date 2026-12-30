@@ -63,7 +63,13 @@
       (support/unsaid (ref/render (ref/parse (str node))) id (said-since store [id])))))
 
 (def ^:private catalog
-  [{:name "anchors"
+  [{:name "readings"
+    :signature "(readings) | (readings {:files true})"
+    :category "readings"
+    :read-only true
+    :doc "What the session knows of each `(reading …)` of the project, without reading any document again: {:known? true :readings [{:pattern :at :context :matched n :read n :failed [row…]}] :reading-errors [row…] :summary {:readings n :documents-matched m :documents-read m :documents-failed f}}, with the same field names as `kimun declare read`. Per reading: :pattern, :at (where it is declared) and :context, :matched files its pattern reached, :read of them its reader read, and :failed the rows of :reading-errors of that reading ({:path :pattern :at :type :message}, the line in :message as declaration-file:line:). With {:files true} each reading also carries :matched-files, the full list of files that matched. A reading that matched no file is listed with :matched 0, not omitted. :summary counts the distinct documents (the files the readers reach; :documents-failed the ones some reader failed on). It answers from what the session kept: after refresh! and when reopened from the saved database of the project; a `:sources` folder's files (`@name/…`) are among the matched. {:known? false :reason …} when this session knows no reading (--no-reading, or a database whose saved problems say none): nothing is invented."
+    :example "(readings {:files true})"}
+   {:name "anchors"
     :signature "(anchors) | (anchors {:path p :since commit})"
     :category "anchors"
     :read-only true
@@ -99,6 +105,39 @@
     :read-only true
     :doc "Where a change goes: from every node whose certainty is not :firm, the nodes with a path from it over the propositions that are not anchor relations (both directions, breadth first, no repeats): [{:from ref :state :reaches [refs]}]. With ref, only from that node (empty when it is firm or has no supports); a prop:ID whole or shortened as in certainty."
     :example "(consequences)"}])
+
+(defn- readings-answer
+  "The answer of `(readings …)` over the session of `session-box`: per reading, what its
+   pattern matched, what was read and what failed, from what the session remembered
+   (`:reading-files`, `:reading-rows`); {:known? false …} when it remembers no reading."
+  [session-box files?]
+  (let [remembered (some-> @session-box session/remembered)
+        rows (:reading-files remembered)
+        errors (vec (or (:reading-rows remembered) []))]
+    (if (nil? rows)
+      {:known? false
+       :reason "this session knows no reading: it read no document (--no-reading), or it reopened a database whose saved problems say none"}
+      ;; two readings may share a pattern: a failure is of the one declared where it says
+      (let [readings (mapv (fn [{:keys [pattern at context matched]}]
+                             (let [matched (vec matched)
+                                   mset (set matched)
+                                   failed (filterv #(= [pattern at] [(:pattern %) (:at %)]) errors)
+                                   failed-matched (count (into #{} (comp (map :path) (filter mset)) failed))]
+                               (cond-> {:pattern pattern :at at :context context
+                                        :matched (count matched)
+                                        :read (- (count matched) failed-matched)
+                                        :failed failed}
+                                 files? (assoc :matched-files matched))))
+                           rows)
+            docs (into #{} (mapcat :matched) rows)
+            failed-docs (into #{} (map :path) errors)]
+        {:known? true
+         :readings readings
+         :reading-errors errors
+         :summary {:readings (count readings)
+                   :documents-matched (count docs)
+                   :documents-read (count (remove failed-docs docs))
+                   :documents-failed (count failed-docs)}}))))
 
 (defn- fns
   "The functions of the `support` group over the session context."
@@ -136,7 +175,12 @@
                           (let [norm (authoring/normalize-rel-path path)]
                             (filterv #(= norm (authoring/normalize-rel-path (get-in % [:anchor :path]))) rows))
                           rows))))]
-      {'anchors anchors-fn
+      {'readings
+       (fn
+         ([] (readings-answer session-box false))
+         ([opts] (readings-answer session-box (boolean (:files opts)))))
+
+       'anchors anchors-fn
 
        'view-data
        (fn [x]
@@ -218,7 +262,8 @@
          ([node] (let [[ps rows] (support-input)] (support/consequences ps rows (whole node ps)))))}))
 
 (def group
-  "The `support` functions of the SDK: `{:name :catalog :fns}`."
+  "The `support` functions of the SDK, and `readings` (what each reading matched, read and
+   failed on): `{:name :catalog :fns}`."
   {:name "support"
    :catalog catalog
    :fns fns})

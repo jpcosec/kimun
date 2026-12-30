@@ -558,13 +558,14 @@
   "What `session` keeps from its last load or sync: `:projection-report`,
    `:projection-ids`, `:projection-linked`, `:projection-roundtrips`, `:reading-rows`
    (the documents its readers could not read), `:reader-patterns` (the files they read),
-   `:watermark`, `:stat-sig` (the stat signature `{:stats … :ignored …}` of the disk taken
-   when the files were last read) and `:last-sync`
+   `:reading-files` (per reading `{:pattern :at :context :matched [path…]}`, the files its
+   pattern reached), `:watermark`, `:stat-sig` (the stat signature
+   `{:stats … :ignored …}` of the disk taken when the files were last read) and `:last-sync`
    (the work counts of the last incremental one), each only when there is one."
   [{:keys [state]}]
   (select-keys @state [:projection-report :projection-ids :projection-linked
-                       :projection-roundtrips :reading-rows :reader-patterns :watermark :problems-file
-                       :last-sync :stat-sig]))
+                       :projection-roundtrips :reading-rows :reader-patterns :reading-files
+                       :watermark :problems-file :last-sync :stat-sig]))
 
 (defn remember!
   "Keeps in `session` what an incremental sync learnt: `learnt`, entries of
