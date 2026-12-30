@@ -69,6 +69,15 @@
   [root]
   (if (fs/regular-file? (fs/path root include-file)) (:generated (load-config root)) []))
 
+(defn exclude-globs
+  "The `:exclude` globs of `<root>/kimun.include.edn`: the paths the project declares as
+   not its documents (e.g. a wiki's copies of external sources). [] without that file
+   or the key."
+  [root]
+  (if (fs/regular-file? (fs/path root include-file))
+    (vec (:exclude (load-config root)))
+    []))
+
 (defn may-hold-generated?
   "True when the path `rel` (a file or a directory) can be, hold or lie under something one
    of `globs` matches, by the literal directory each glob starts with."

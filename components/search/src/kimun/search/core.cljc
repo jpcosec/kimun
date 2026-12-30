@@ -12,6 +12,7 @@
             [kimun.session.interface.session :as session]
             [kimun.links.interface.core :as links]
             [kimun.links.interface.recovery :as links-recovery]
+            [kimun.include.interface :as include]
             [kimun.project-files.interface.project-files :as sdk-files]))
 
 (defn- term-title
@@ -389,11 +390,16 @@
                               :depth (or depth 1)})))
 
 (defn- lint-links
-  "`{:count :problems}`: one problem per unresolved link of each file of
-   `files` matching glob `pattern`."
-  [read-now files pattern]
+  "`{:count :problems :excluded n}`: one problem per unresolved link of each file of
+   `files` matching glob `pattern`, leaving out the files a `:exclude` glob of the
+   project's kimun.include.edn claims; `n` is how many were left out by that."
+  [root read-now files pattern]
   (let [lookup (link-lookup files)
-        problems (vec (for [f (props/members pattern files)
+        exclude-rx (mapv include/compile-glob (include/exclude-globs root))
+        excluded? (fn [p] (boolean (some #(re-matches % p) exclude-rx)))
+        members (props/members pattern files)
+        problems (vec (for [f members
+                            :when (not (excluded? f))
                             :let [text (read-now f)]
                             :when (string? text)
                             l (:links (links/recover-links f {:lookup lookup :content #(or (read-now %) "")}))
@@ -401,15 +407,17 @@
                         (cond-> {:doc f :kind "links/unresolved" :target (:target l)
                                  :reason (some-> (:reason l) name)}
                           (:predicate l) (assoc :predicate (:predicate l)))))]
-    {:count (count problems) :problems problems}))
+    {:count (count problems) :problems problems
+     :excluded (count (filter excluded? members))}))
 
 (defn lint-links-project
   "Lints unresolved `[[links]]` across project Markdown files matching `pattern`
-   (default `**/*.md`) under project directory `root`."
+   (default `**/*.md`) under project directory `root`. Documents a `:exclude` glob of
+   kimun.include.edn claims are not linted; `:excluded` says how many were left out."
   ([root] (lint-links-project root "**/*.md"))
   ([root pattern]
    (let [r (str root)]
-     (lint-links (sdk-files/project-reader r) (sdk-files/repo-file-list r) (str pattern)))))
+     (lint-links r (sdk-files/project-reader r) (sdk-files/repo-file-list r) (str pattern)))))
 
 ;; -------------------------------------- end graph analysis and text links
 
@@ -426,8 +434,8 @@
 
      'links-lint
      (fn
-       ([] (lint-links read-now (repo-files) "**/*.md"))
-       ([pattern] (lint-links read-now (repo-files) (str pattern))))
+       ([] (lint-links root read-now (repo-files) "**/*.md"))
+       ([pattern] (lint-links root read-now (repo-files) (str pattern))))
 
      'sections-find
      (fn

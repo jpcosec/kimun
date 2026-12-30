@@ -413,9 +413,14 @@
   (boolean (some #(str/starts-with? (str path) %) history-roots)))
 
 (defn- check-links
-  "Finds unresolved `[[links]]` across project Markdown files."
-  [read-now repo-paths]
+  "Finds unresolved `[[links]]` across project Markdown files, leaving out the history
+   roots and the documents a `:exclude` glob of kimun.include.edn claims (a wiki's copy
+   of an external source is not the project's link to judge). Answers
+   `{:findings [...] :excluded n}`, `n` the Markdown documents `:exclude` left out."
+  [root read-now repo-paths]
   (let [present (set repo-paths)
+        exclude-rx (mapv include/compile-glob (include/exclude-globs root))
+        excluded? (fn [p] (boolean (some #(re-matches % p) exclude-rx)))
         by-stem (group-by links-recovery/stem repo-paths)
         lookup (fn [{:keys [target from]}]
                  (let [base (first (str/split (str target) #"#" 2))
@@ -425,22 +430,24 @@
                    (concat (map (fn [p] {:path p :source :store}) (get by-stem base))
                            (for [p (distinct (remove nil? [near (authoring/normalize-rel-path base)]))
                                  :when (contains? present p)]
-                             {:path p :source :path}))))]
-    (vec (for [f (props/members "**/*.md" repo-paths)
-               :when (not (history? f))
-               :let [text (read-now f)]
-               :when (string? text)
-               l (:links (links/recover-links f {:lookup lookup :content #(or (read-now %) "")}))
-               :when (not (:resolved l))]
-           (cond-> {:severity :error
-                    :category :links
-                    :code "links/unresolved"
-                    :doc f
-                    :target (:target l)
-                    :reason (some-> (:reason l) name)
-                    :detail (str "unresolved link [[" (:target l) "]] in " f
-                                 (when-let [r (:reason l)] (str " (" (name r) ")")))}
-             (:predicate l) (assoc :predicate (:predicate l)))))))
+                             {:path p :source :path}))))
+        md-files (props/members "**/*.md" repo-paths)]
+    {:findings (vec (for [f md-files
+                          :when (not (or (history? f) (excluded? f)))
+                          :let [text (read-now f)]
+                          :when (string? text)
+                          l (:links (links/recover-links f {:lookup lookup :content #(or (read-now %) "")}))
+                          :when (not (:resolved l))]
+                      (cond-> {:severity :error
+                               :category :links
+                               :code "links/unresolved"
+                               :doc f
+                               :target (:target l)
+                               :reason (some-> (:reason l) name)
+                               :detail (str "unresolved link [[" (:target l) "]] in " f
+                                            (when-let [r (:reason l)] (str " (" (name r) ")")))}
+                        (:predicate l) (assoc :predicate (:predicate l)))))
+     :excluded (count (filter excluded? md-files))}))
 
 (defn- check-generated
   "Checks `(generated ...)` recipes for missing or stale generated outputs on disk."
@@ -527,7 +534,8 @@
    - `:packages` (`kimun pkg check`)
    - `:include` (`kimun.include.edn` & git tracking boundary)
    - `:models` (projections, universal types, SCXML machines)
-   - `:links` (unresolved `[[links]]` in Markdown)
+   - `:links` (unresolved `[[links]]` in Markdown; the documents a `:exclude` glob of
+     kimun.include.edn claims are left out, and `:links-excluded` says how many)
    - `:generated` (stale or missing `(generated ...)` outputs)
 
    Classifies every finding into `:expected`, `:repairable` (with `:repair` CLI
@@ -546,7 +554,8 @@
    (let [only (normalize-only (:only opts))
          root (project-session/project-root (or cwd "."))
          read-now (project-session/project-reader root)
-         repo-paths (project-session/repo-files root)]
+         repo-paths (project-session/repo-files root)
+         links (check-links root read-now repo-paths)]
      (project-session/with-read-session
      (str root)
      {:tolerant? true :quiet? true :sdk (:sdk opts)}
@@ -580,7 +589,7 @@
                                         (check-packages root)
                                         (check-include root)
                                         (check-models db read-now repo-paths proj-report)
-                                        (check-links read-now repo-paths)
+                                        (:findings links)
                                         (check-generated root read-now repo-paths)))
              groups (group-findings all-findings)
              shown (if (:full opts)
@@ -598,6 +607,7 @@
          (cond->
          {:root (str root)
           :project? (project-session/has-project-sources? root)
+          :links-excluded (:excluded links)
           :verdict verdict
           :ok? (zero? (:error summary))
           :summary summary
