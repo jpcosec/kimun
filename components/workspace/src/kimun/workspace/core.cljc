@@ -38,38 +38,7 @@
 
 (def ^:private ignore-file
   "The name of git's ignore files."
-  ".gitignore")
-
-(defn- self-closing?
-  "True when the ignore file of directory `dir` ignores everything in it and brings nothing
-   back (a bare `*` and no `!` line), as the virtualenvs and tool caches write theirs."
-  [^File dir]
-  (let [f (File. dir ^String ignore-file)]
-    (and (.isFile f)
-         (let [lines (try (map str/trim (str/split-lines (slurp f))) (catch Exception _ nil))]
-           (boolean (and (some #{"*"} lines) (not-any? #(str/starts-with? % "!") lines)))))))
-
-(defn- ignored-by-rule
-  "Which of the directories `dirs` (relative to `root`) a git ignore rule names, whatever they
-   hold now (`check-ignore --no-index`). Empty outside a git work tree."
-  [root dirs]
-  (if (seq dirs)
-    (let [nul (str (char 0))
-          {:keys [exit out]} (git/run root ["check-ignore" "--no-index" "-z" "--stdin"]
-                                      :in (str (str/join nul dirs) nul))]
-      (if (zero? exit)
-        (into #{} (remove str/blank?) (str/split out (re-pattern nul)))
-        #{}))
-    #{}))
-
-(defn- closed-dirs
-  "The directories of `ignored` (`git/ignored-paths`) under which nothing can show up without a
-   change of the ignore rules that are read: named by one, or ignoring themselves whole. A
-   directory git lists only because all it holds now is ignored is not closed."
-  [root ignored]
-  (let [dirs (filterv #(.isDirectory (File. (str root) (str %))) ignored)
-        named (ignored-by-rule root dirs)]
-    (into #{} (filter #(or (named %) (self-closing? (File. (str root) (str %))))) dirs)))
+  include/ignore-file)
 
 (defn- combined-regex
   "One `Pattern` matching any of `globs` (each compiled by `include/compile-glob`)."
@@ -91,7 +60,7 @@
 
    `{:paths #{rel} :ignored #{rel} :by-ext {\".md\" true-or-Pattern} :any Pattern
    :decl-stats decl-stats}`, `:ignored` the ignored files and the closed directories
-   (`closed-dirs`): when every glob ends in a literal extension, a file is
+   (`include/unreadable-ignored`): when every glob ends in a literal extension, a file is
    matched only against the globs of its extension (`true` when one of them is
    `**/*.ext`, which needs no regex); `:any` is the single fallback pattern
    otherwise. Matching every walked file against all globs cost more than the walk
@@ -120,13 +89,7 @@
                                      [ext (if (some #(= % (str "**/*" ext)) gs) true (combined-regex gs))]))
                            (group-by ext-of globs)))]
         {:paths paths
-         :ignored (let [marked (include/generated-globs root)
-                        ignored (git/ignored-paths (str root))
-                        closed (closed-dirs root ignored)]
-                    (into #{}
-                          (remove #(or (include/may-hold-generated? marked %)
-                                       (and (not (closed %)) (.isDirectory (File. (str root) (str %))))))
-                          ignored))
+         :ignored (or (include/unreadable-ignored (str root)) #{})
          :by-ext by-ext
          :any (when (and (nil? by-ext) (seq globs)) (combined-regex globs))
          :decl-stats decl-stats}))))
@@ -200,11 +163,11 @@
                 (let [[was answer] (get @applying-rules (str root))]
                   (if (= was asked)
                     answer
-                    (let [answer (ignored-by-rule root dirs)]
+                    (let [answer (include/named-by-ignore-rule root dirs)]
                       (swap! applying-rules assoc (str root) [asked answer])
                       answer)))
                 #{})
-        whole (into #{} (filter #(self-closing? (File. (str root) (str %)))) dirs)]
+        whole (into #{} (filter #(include/self-closing-ignore-dir? (File. (str root) (str %)))) dirs)]
     (doseq [[rel st] stats
             :let [ds (dirs-of rel)]
             :when (not (or (some named ds) (some whole (butlast ds))))]

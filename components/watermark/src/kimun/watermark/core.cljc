@@ -156,6 +156,115 @@
        :deleted-files deleted})))
 
 ;; ---------------------------------------------------------------------------
+;; Stat signature: what changed on disk, without git
+
+(def ^:private stat-skipped-names
+  "Names the stat walk never enters nor stats: git's own data and kimun's store."
+  #{".git" ".kimun"})
+
+(defn- stat-of
+  "`[mtime size ctime]` of `f`, in nanoseconds for the times, read in one call; ctime
+   moves with a write that keeps the other two, so two same-millisecond same-length
+   edits still differ."
+  [^java.io.File f]
+  (try (let [a (java.nio.file.Files/readAttributes (.toPath f) "unix:lastModifiedTime,size,ctime"
+                                                   (make-array java.nio.file.LinkOption 0))
+             nano (fn [k] (let [i (.toInstant ^java.nio.file.attribute.FileTime (.get ^java.util.Map a k))]
+                            (+ (* 1000000000 (.getEpochSecond i)) (.getNano i))))]
+         [(nano "lastModifiedTime") (if (.canRead f) (.get ^java.util.Map a "size") -1) (nano "ctime")])
+       ;; gone meanwhile, or a file system without these attributes
+       (catch Exception _ [(.lastModified f) (.length f) 0])))
+
+(defn- walk-stats
+  "Stats of every file under `dir` as `{rel [mtime size ctime]}`, relative to `dir` and
+   prefixed with `prefix`, never entering `.git`/`.kimun`, the paths of `ignored` (relative
+   to `prefix`, so a caller walking a `:sources` folder passes its `@name/…` entries), nor
+   following a linked directory (a link cannot cycle it). The ignore file of a skipped
+   directory is still stat'ed, so a change of the rule that closes it is seen."
+  ([^java.io.File dir] (walk-stats dir #{} ""))
+  ([^java.io.File dir ignored prefix]
+   (let [out (volatile! (transient {}))]
+     (letfn [(visit [^java.io.File f ^String rel]
+               (let [nm (.getName f)]
+                 (when-not (contains? stat-skipped-names nm)
+                   (cond
+                     (fs/sym-link? f)
+                     (when (.isFile f)
+                       (vswap! out assoc! rel (stat-of f)))
+
+                     (.isDirectory f)
+                     (if (contains? ignored rel)
+                       (let [gi (java.io.File. f include/ignore-file)]
+                         (when (.isFile gi)
+                           (vswap! out assoc! (str rel "/" include/ignore-file) (stat-of gi))))
+                       (when-let [cs (.listFiles f)]
+                         (doseq [^java.io.File c cs]
+                           (visit c (str rel "/" (.getName c))))))
+
+                     (.isFile f)
+                     (when-not (contains? ignored rel)
+                       (vswap! out assoc! rel (stat-of f)))))))]
+       (when-let [cs (.listFiles dir)]
+         (doseq [^java.io.File c cs]
+           (visit c (if (str/blank? prefix) (.getName c) (str prefix "/" (.getName c))))))
+       (persistent! @out)))))
+
+(defn ignored-skip-set
+  "The paths a stat walk of `root` must not enter nor stat because git ignores them and
+   `kimun.include.edn` does not mark them `:generated` (`include/unreadable-ignored`):
+   the project's own, plus each declared `:sources` folder's — a source that is a git
+   repository has ignore rules of its own — under its `@name/…` name. Computed with git;
+   the signature keeps it (`stat-signature`), so the fast walk needs no git."
+  [root]
+  (into (or (include/unreadable-ignored root) #{})
+        (mapcat (fn [[name declared]]
+                  (let [fp (fs/path declared)
+                        abs (str (if (fs/absolute? fp) fp (fs/path root declared)))]
+                    (when (.isDirectory (java.io.File. abs))
+                      (map #(str "@" name "/" %)
+                           (or (include/unreadable-ignored abs) #{}))))))
+        (include/source-decls root)))
+
+(defn stat-signature
+  "Stats of everything a session of `root` may read, walking the disk without git:
+   every file under `root` (project files, declarations, lock, include and ignore
+   rules) except `.git`/`.kimun` and the paths of `ignored` (`ignored-skip-set`: what git
+   ignores and no `:generated` glob marks, so it cannot be read), the files of each
+   declared `:sources` folder under their `@name/…` names (same skip set), the files of
+   `extra-files` (`{:rel label :abs path}`, the `pkg.edn` and `.clj` entry of each
+   `kimun.lock.edn` package, inside or outside `root`), and `.git/info/exclude` when it
+   is a plain file. Returns `{:stats {rel [mtime size ctime]} :ignored ignored}`; equal
+   signatures mean nothing the session may read changed on disk. A commit or a branch
+   change that touches no file does not change it; a change of an ignore rule does (the
+   rules are stat'ed, also the one of a closed folder), and the slow path then recomputes
+   `ignored-skip-set` and keeps the new signature."
+  ([root] (stat-signature root nil nil))
+  ([root extra-files] (stat-signature root extra-files nil))
+  ([root extra-files ignored]
+   (let [ignored (or ignored #{})
+         own (walk-stats (java.io.File. (str root)) ignored "")
+         srcs (into {}
+                    (mapcat (fn [[name declared]]
+                              (let [fp (fs/path declared)
+                                    abs (str (if (fs/absolute? fp) fp (fs/path root declared)))]
+                                (when (.isDirectory (java.io.File. abs))
+                                  (concat (walk-stats (java.io.File. abs) ignored (str "@" name))
+                                          (let [f (fs/file abs ".git" "info" "exclude")]
+                                            (when (fs/regular-file? f)
+                                              {(str "@" name "/.git/info/exclude") (stat-of f)})))))))
+                    (include/source-decls root))
+         locks (into {}
+                     (keep (fn [{:keys [rel abs]}]
+                             (let [f (java.io.File. (str abs))]
+                               (when (.isFile f) [rel (stat-of f)]))))
+                     extra-files)
+         exclude (let [f (fs/file root ".git" "info" "exclude")]
+                   (when (fs/regular-file? f)
+                     {".git/info/exclude" (stat-of f)}))]
+     {:stats (into {} (concat own srcs locks exclude))
+      :ignored ignored})))
+
+;; ---------------------------------------------------------------------------
 ;; A watermark kept up to date file by file, saying the content that was read
 
 (defn- re-root

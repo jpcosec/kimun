@@ -130,6 +130,19 @@
   [& body]
   `(binding [*read* (atom {})] ~@body))
 
+(defn- locked-watch-files
+  "The files of each `kimun.lock.edn` package of `root` (`pkg-resolver/locked-package-files`),
+   inside or outside the tree, as `{:rel :abs}`: what the stat signature must watch besides
+   the walk of the project."
+  [root]
+  (pkg-resolver/locked-package-files root))
+
+(defn- stat-sig-of
+  "The stat signature of `root` taken now, over the lock files and the current ignored set:
+   what a session opening or reloading from disk keeps."
+  [root]
+  (watermark/stat-signature root (locked-watch-files root) (watermark/ignored-skip-set root)))
+
 (defn- walk-files
   "Non-hidden/project files relative to `root`, excluding `.git` and `.kimun`."
   [root]
@@ -179,6 +192,37 @@
         (= norm "kimun.lock.edn")
         (= norm "kimun.include.edn")
         (= norm "kimun.edn"))))
+
+
+(defn- stat-differ
+  "The paths whose stat entry differs between the signatures `old-sig` and `new-sig`:
+   edited, added or deleted."
+  [old-sig new-sig]
+  (let [o (:stats old-sig)
+        n (:stats new-sig)]
+    (into #{}
+          (comp (distinct) (filter (fn [rel] (not= (get o rel) (get n rel)))))
+          (concat (keys o) (keys n)))))
+
+(defn- ignore-rule-path?
+  "True when `rel` is one of git's ignore rules (watched, so their change is never an
+   ordinary file edit): a `.gitignore`, or the `info/exclude` of a repository."
+  [rel]
+  (or (= ".gitignore" rel)
+      (str/ends-with? rel "/.gitignore")
+      (= ".git/info/exclude" rel)
+      (str/ends-with? rel "/.git/info/exclude")))
+
+(defn- plain-edit?
+  "True when `rel` is an ordinary existing file that the watermark `kept` already has and
+   that is neither a declaration/lock/include path nor an ignore rule: only its stat
+   changed, so its entry can be recomputed without asking git (a new file, a deletion, a
+   declaration, lock, include or rule needs git)."
+  [kept new-sig rel]
+  (and (contains? (:files kept) rel)
+       (contains? (:stats new-sig) rel)
+       (not (declaration-or-lock-path? rel))
+       (not (ignore-rule-path? rel))))
 
 (defn- incremental-reading-ops
   "Runs compiled readers `rs` directly on `changed-vec` without re-scanning
@@ -401,7 +445,11 @@
    `reading-assert-ops` answered, nil with `:no-reading`."
   [root session sources {:keys [no-reading tol? cache-opts readers-cache]}]
   (reading-once
-   (let [before (when-not no-reading
+   (let [;; taken before reading, so a file that changes meanwhile looks changed to
+         ;; the next refresh! instead of already read
+         sig (when-not no-reading
+               (stat-sig-of root))
+         before (when-not no-reading
                   (watermark/compute host/host root sources (repo-files root)))
          rdata (when-not no-reading
                  (reading-assert-ops root sources nil tol? cache-opts))]
@@ -414,6 +462,8 @@
                                        :tolerant? tol?}
                                 before (assoc :watermark #(watermark/as-read host/host before @*read*))))
      (keep-reading-rows! root session (:reading-errors rdata))
+     (when sig
+       (session/remember! session {:stat-sig sig} (:last-sync (session/remembered session))))
      rdata)))
 
 (defn apply-incremental-files!
@@ -615,7 +665,10 @@
    reads no document."
   [root sources store opts session-box base-opts readers-cache]
     (try
-      (let [all-files (repo-files root)
+      (let [;; taken before anything is read, so a file that changes meanwhile looks
+            ;; changed to the next refresh! instead of already read
+            sig (stat-sig-of root)
+            all-files (repo-files root)
             old-wm (graph-store/latest-watermark store)
             ;; against the entries kept: a sync writes the one of a file it read as the
             ;; hash of its text, and git says the one of a committed file as its blob
@@ -639,6 +692,7 @@
                                        :state-extra (cond-> {:engine-mode :noop
                                                              :reading-rows (:reading known)
                                                              :problems-file (problems-file-of root)
+                                                             :stat-sig sig
                                                              ;; the one stored, which says the same files
                                                              :watermark old-wm}
                                                       (seq (:findings known))
@@ -663,6 +717,7 @@
                                        :state-extra (cond-> {:engine-mode :incremental-files
                                                              :reading-rows (:reading known)
                                                              :problems-file (problems-file-of root)
+                                                             :stat-sig sig
                                                              :changed-files changed-vec
                                                              :deleted-files (vec (sort (:deleted-files diff)))
                                                              :watermark old-wm}
@@ -700,7 +755,8 @@
                                        :watermark #(watermark/as-read host/host new-wm @*read*)
                                        :state-extra {:engine-mode :rebuild
                                                      :reading-rows (vec (:reading-errors rdata))
-                                                     :problems-file (problems-file-of root)}))]
+                                                     :problems-file (problems-file-of root)
+                                                     :stat-sig sig}))]
             (reset! session-box s)
             (save-problems! root s)
             {:root root
@@ -772,24 +828,59 @@
          ;; compares the disk with the watermark the session keeps
          refresh-fn (fn []
                       (let [s @session-box
-                            kept (when (and s (not (:no-reading opts)))
-                                   (:watermark (session/remembered s)))]
+                            remembered (when (and s (not (:no-reading opts)))
+                                         (session/remembered s))
+                            kept (:watermark remembered)]
                         (if-not kept
                           (do (full-reload!)
                               {:changed [] :deleted [] :reloaded? true})
-                          (let [now (watermark/compute host/host root (project-sources root) (repo-files root) (:files kept))
-                                {:keys [changed-files deleted-files]}
-                                ;; over one declaration mark, so it names the files that differ and not all of them
-                                (watermark/diff (assoc kept :decl-fp (:decl-fp now)) now)
-                                changed (vec (sort changed-files))
-                                deleted (vec (sort deleted-files))
-                                reload? (or (not= (:decl-fp kept) (:decl-fp now))
-                                            (some declaration-or-lock-path? (concat changed deleted)))]
-                            (cond
-                              reload? (full-reload!)
-                              (or (seq changed) (seq deleted)) (sync-files! s changed deleted))
-                            (cond-> {:changed changed :deleted deleted}
-                              reload? (assoc :reloaded? true))))))
+                          (let [;; stats first, walking the disk without git over the ignored
+                                ;; set the last signature kept: the same signature means
+                                ;; nothing the session may read changed
+                                lock-files (locked-watch-files root)
+                                sig (watermark/stat-signature root lock-files (:ignored (:stat-sig remembered)))]
+                            (if (= sig (:stat-sig remembered))
+                              {:changed [] :deleted []}
+                              (let [differ (stat-differ (:stat-sig remembered) sig)]
+                                (if (and (seq differ)
+                                         (every? #(plain-edit? kept sig %) differ))
+                                  ;; only ordinary files already in the mark changed their
+                                  ;; stats: recompute just their entries (watermark/observe
+                                  ;; inside the sync), without asking git; a new file does
+                                  (let [;; another size is another content; with the same size the
+                                        ;; content says whether the file was only touched
+                                        size-of (fn [signature rel] (second (get-in signature [:stats rel])))
+                                        same-size (sort (filter #(= (size-of (:stat-sig remembered) %) (size-of sig %)) differ))
+                                        seen (when (seq same-size)
+                                               (watermark/observe host/host root kept same-size []))
+                                        touched (into #{} (filter #(= (get-in kept [:files %]) (get-in seen [:files %]))) same-size)
+                                        changed (vec (sort (remove touched differ)))]
+                                    (when (seq changed) (sync-files! s changed []))
+                                    (session/remember! s {:stat-sig sig} (:last-sync (session/remembered s)))
+                                    {:changed changed :deleted []})
+                                  (let [;; something may read changed: ask git, and keep the
+                                    ;; signature taken now — with the ignored set recomputed —
+                                    ;; before reading, so a file that changes meanwhile looks
+                                    ;; changed to the next refresh! instead of already read
+                                    sig (watermark/stat-signature root lock-files (watermark/ignored-skip-set root))
+                                    now (watermark/compute host/host root (project-sources root) (repo-files root) (:files kept))
+                                    {:keys [changed-files deleted-files]}
+                                    ;; over one declaration mark, so it names the files that differ and not all of them
+                                    (watermark/diff (assoc kept :decl-fp (:decl-fp now)) now)
+                                    changed (vec (sort changed-files))
+                                    deleted (vec (sort deleted-files))
+                                    reload? (or (not= (:decl-fp kept) (:decl-fp now))
+                                                (some declaration-or-lock-path? (concat changed deleted)))]
+                                (cond
+                                  reload? (full-reload!)
+                                  (or (seq changed) (seq deleted)) (sync-files! s changed deleted))
+                                ;; also when git ignores what changed and the answer was
+                                ;; no changes: the new signature is kept, so the next
+                                ;; refresh! is fast again
+                                (when-not reload?
+                                  (session/remember! s {:stat-sig sig} (:last-sync (session/remembered s))))
+                                (cond-> {:changed changed :deleted deleted}
+                                  reload? (assoc :reloaded? true))))))))))
          extra-fns (when-let [sdk (:sdk opts)]
                      (sdk {:root root
                            :session-box session-box
@@ -814,6 +905,8 @@
                     ;; the next refresh! instead of already read
                     wm (when-not (:no-reading opts)
                          (watermark/compute host/host root sources (repo-files root)))
+                    sig (when-not (:no-reading opts)
+                          (stat-sig-of root))
                     reading-data (when-not (:no-reading opts)
                                    (reading-assert-ops root sources nil tol? cache-opts))
                     _ (when-not (:no-reading opts)
@@ -822,7 +915,8 @@
                                                  :sources sources
                                                  :post-source-ops (:ops reading-data)
                                                  :post-db-fn post-db-fn
-                                                 :watermark (when wm #(watermark/as-read host/host wm @*read*))))]
+                                                 :watermark (when wm #(watermark/as-read host/host wm @*read*))
+                                                 :state-extra (when sig {:stat-sig sig})))]
                 (reset! session-box session)
                 (keep-reading-rows! root session (:reading-errors reading-data))
                 {:root root

@@ -14,7 +14,13 @@
 
 (defn exclude-globs "Delegates to `kimun.include.core/exclude-globs`; see the component interface." [& args] (apply impl/exclude-globs args))
 
-(defn may-hold-generated? "Delegates to `kimun.include.core/may-hold-generated?`; see the component interface." [& args] (apply impl/may-hold-generated? args))
+(def ignore-file "Delegates to `kimun.include.core/ignore-file`; see the component interface." impl/ignore-file)
+
+(defn self-closing-ignore-dir? "Delegates to `kimun.include.core/self-closing-ignore-dir?`; see the component interface." [& args] (apply impl/self-closing-ignore-dir? args))
+
+(defn named-by-ignore-rule "Delegates to `kimun.include.core/named-by-ignore-rule`; see the component interface." [& args] (apply impl/named-by-ignore-rule args))
+
+(defn unreadable-ignored "Delegates to `kimun.include.core/unreadable-ignored`; see the component interface." [& args] (apply impl/unreadable-ignored args))
 
 (defn visible-files "Delegates to `kimun.include.core/visible-files`; see the component interface." [& args] (apply impl/visible-files args))
 
@@ -29,6 +35,8 @@
 (defn normalize-path "Delegates to `kimun.include.config/normalize-path`; see the component interface." [& args] (apply config/normalize-path args))
 
 (defn source-info "Delegates to `kimun.include.core/source-info`; see the component interface." [& args] (apply impl/source-info args))
+
+(defn source-decls "Delegates to `kimun.include.core/source-decls`; see the component interface." [& args] (apply impl/source-decls args))
 
 (defn source-prefixed? "Delegates to `kimun.include.core/source-prefixed?`; see the component interface." [& args] (apply impl/source-prefixed? args))
 
