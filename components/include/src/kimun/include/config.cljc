@@ -126,7 +126,17 @@
 
 (def ^:private allowed-keys
   "The only keys a kimun.include.edn may carry."
-  #{:include/version :store :models :documents :force :exclude :generated :include/external-roots})
+  #{:include/version :store :models :documents :force :exclude :generated :include/external-roots :sources})
+
+(def source-name-pattern
+  "The pattern a `:sources` name matches: a non-empty identifier without `/`, so it
+   can never be confused with a path segment of the project."
+  #"[A-Za-z0-9][A-Za-z0-9_.-]*")
+
+(defn valid-source-name?
+  "True when `x` is a valid `:sources` name (see `source-name-pattern`)."
+  [x]
+  (and (string? x) (boolean (re-matches source-name-pattern x))))
 
 (defn- glob-string? [x] (and (string? x) (not (str/blank? x))))
 
@@ -163,7 +173,12 @@
       (invalid! ":include/external-roots must be a vector of root path strings" {}))
     (when-not (or (nil? (:generated cfg)) (and (sequential? (:generated cfg)) (every? glob-string? (:generated cfg))))
       (invalid! ":generated must be a vector of globs" {}))
+    (when-not (or (nil? (:sources cfg))
+                  (and (map? (:sources cfg))
+                       (every? (fn [[k v]] (and (valid-source-name? k) (glob-string? v))) (:sources cfg))))
+      (invalid! ":sources must be a map of {\"name\" \"path\"}: names match [A-Za-z0-9][A-Za-z0-9_.-]*, paths are non-blank strings (absolute or relative to the repo root)" {}))
     (-> cfg
+        (update :sources #(into {} (map (fn [[k v]] [k (normalize-path v)])) (or % {})))
         (update :generated #(vec (map normalize-path (or % []))))
         (update :models #(vec (map normalize-path %)))
         (update :documents #(vec (map (fn [r] (update r :glob normalize-path)) %)))

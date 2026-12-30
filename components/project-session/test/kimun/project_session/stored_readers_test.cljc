@@ -7,6 +7,35 @@
             [kimun.session.interface.session :as session]
             [kimun.test-util.interface :as ktu]))
 
+(deftest what-a-declared-source-says-survives-opening-again
+  ;; the stored database was compared with the files under the root only, so a folder
+  ;; declared in `:sources` looked deleted and its facts went away without a word
+  (let [tmp (str (ktu/temp-dir "kimun-stored-source-"))
+        ext (str (ktu/temp-dir "kimun-stored-source-ext-"))
+        note (str (fs/path ext "a.md"))
+        opened (fn []
+                 (project-session/with-project-session tmp {}
+                   (fn [{:keys [session]}]
+                     {:mode (:engine-mode @(:state session))
+                      :said (mapv (comp :path :source)
+                                  (filter #(= "observed" (name (:how % :none)))
+                                          (:propositions (:db (session/snapshot session)))))})))]
+    (try
+      (fs/create-dirs (fs/path tmp "kimun"))
+      (spit (str (fs/path tmp "kimun.include.edn"))
+            (pr-str {:include/version 1 :models [] :documents [] :sources {"ext" ext}}))
+      (spit (str (fs/path tmp "kimun" "notes.clj"))
+            (str "(ns notes)\n(relation has-title \"Title.\" {:kind :datatype})\n"
+                 "(reading (files \"@ext/*.md\") (fn [doc] (has-title a (:path doc))))\n"))
+      (spit note "# A\n")
+      (is (= {:mode :rebuild :said ["@ext/a.md"]} (opened)))
+      (is (= {:mode :noop :said ["@ext/a.md"]} (opened)) "nothing changed")
+      (spit note "# A, edited\n")
+      (is (= {:mode :incremental-files :said ["@ext/a.md"]} (opened)))
+      (fs/delete note)
+      (is (= {:mode :incremental-files :said []} (opened)))
+      (finally (fs/delete-tree tmp) (fs/delete-tree ext)))))
+
 (deftest a-session-from-the-database-knows-its-readers
   (let [tmp (str (ktu/temp-dir "kimun-stored-readers-"))
         note (str (fs/path tmp "notes" "a.md"))

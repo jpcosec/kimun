@@ -32,6 +32,8 @@
 
 (defn members "Delegates to `kimun.proposition.core/members`; see the component interface." [& args] (apply impl/members args))
 
+(defn source-anchor-paths "Delegates to `kimun.proposition.core/source-anchor-paths`; see the component interface." [& args] (apply impl/source-anchor-paths args))
+
 (defn terms "Delegates to `kimun.proposition.core/terms`; see the component interface." [& args] (apply impl/terms args))
 
 (def shortest-id "`kimun.proposition.core/shortest-id`: the fewest characters of the start of an id that name a statement." impl/shortest-id)

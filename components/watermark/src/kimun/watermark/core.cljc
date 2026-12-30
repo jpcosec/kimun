@@ -6,6 +6,7 @@
             [kimun.kernel.interface.canon :as canon]
             [kimun.kernel.interface.merkle :as merkle]
             [kimun.git.interface :as git]
+            [kimun.include.interface :as include]
             [kimun.versioned-write.interface.write :as write-seen]
             [kimun.tree-sitter.interface :as ts]))
 
@@ -88,7 +89,7 @@
                                (remove #(str/starts-with? % "kimun/")))
                          file-paths)
         files-map (reduce (fn [m p]
-                            (let [f (java.io.File. (str root) (str p))
+                            (let [^java.io.File f (include/file-of root p)
                                   as-known #(kept-form (get known p) % f)]
                               (cond
                                 (and (.isFile f) (not (.canRead f)))
@@ -98,7 +99,7 @@
                                 (assoc m p (as-known (get clean-blobs p)))
 
                                 :else
-                                (if-let [h (write-seen/file-hash (fs/path root p))]
+                                (if-let [h (write-seen/file-hash f)]
                                   (assoc m p (as-known (str "sha256:" h)))
                                   m))))
                           {}
@@ -180,7 +181,7 @@
                    (fn [files]
                      (reduce (fn [m p]
                                (let [p (clean-rel p)
-                                     f (java.io.File. (str root) p)]
+                                     ^java.io.File f (include/file-of root p)]
                                  (cond
                                    (str/starts-with? p "kimun/") m
                                    (not (.isFile f)) (dissoc m p)

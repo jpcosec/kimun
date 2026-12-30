@@ -206,11 +206,16 @@
               (seq warns) (assoc :warnings warns))))
 
 (defn- project-reader
-  "`(fn [relative-path] text-or-nil)` over the project directory `root`."
+  "`(fn [relative-path] text-or-nil)` over the project directory `root`; a path named
+   `@name/rest…` (a `:sources` folder of `kimun.include.edn`) resolves read-only through
+   `kimun.include.interface/resolve-source-file`."
   [root]
-  (fn [rel] (let [f (fs/path root rel)]
-              (when (and (fs/regular-file? f) (not (authoring/link-into-protected? root rel)))
-                (slurp (str f))))))
+  (fn [rel]
+    (if (include/source-named? root rel)
+      (include/read-source-file root rel)
+      (let [f (fs/path root rel)]
+        (when (and (fs/regular-file? f) (not (authoring/link-into-protected? root rel)))
+          (slurp (str f)))))))
 
 (defn- comparison
   "`{:since sha :pointer sha-or-nil}` for `anchors`, or nil when there is nothing to compare
@@ -245,8 +250,10 @@
         props propositions
         cmp (comparison root since)
         changed (when cmp
-                  (into #{} (mapcat (juxt :path :from)) (remove nil? (git/changed-since root (:since cmp) [".kimun"]))))
-        changed (when changed (disj changed nil))
+                  (-> (into #{} (mapcat (juxt :path :from)) (remove nil? (git/changed-since root (:since cmp) [".kimun"])))
+                      (disj nil)
+                      ;; a `@name/…` anchor has no baseline in this repo's git: always compared
+                      (into (props/source-anchor-paths props))))
         rows (declared-anchors/states host/host props
                                       {:read-now (project-reader root)
                                        :languages languages/default
@@ -525,12 +532,15 @@
 
 (defn- repo-files
   "`{:files [path…] :from :git|:walk}`: git's list (tracked, not ignored untracked
-   and ignored but marked `:generated`, those that exist) when `root` is in a repository, the directory walk otherwise."
+   and ignored but marked `:generated`, those that exist) when `root` is in a repository, the directory walk otherwise — plus the `@name/rel…` files of the `:sources`
+   folders `kimun.include.edn` declares (read-only)."
   [root]
   (let [open (fn [files] (vec (remove #(authoring/link-into-protected? root %) files)))]
     (if-let [l (git/list-files root [".kimun"])]
-      {:files (open (filter #(fs/regular-file? (fs/path root %)) (into l (include/generated-files root)))) :from :git}
-      {:files (open (walk-files root)) :from :walk})))
+      {:files (vec (sort (into (open (filter #(fs/regular-file? (fs/path root %)) (into l (include/generated-files root))))
+                               (include/source-files root))))
+       :from :git}
+      {:files (vec (sort (into (open (walk-files root)) (include/source-files root)))) :from :walk})))
 
 (defn- gather
   "Everything the commands that ask need, from ONE place: the declaration set (`read-set`)
@@ -556,6 +566,7 @@
             (reading/run rs ps (assoc (timeout-opts ctx)
                                       :read-now (project-reader root)
                                       :exclude (into #{} (map :path) (declare/recipes results))
+                                      :declared-sources (include/source-info root)
                                       :cache (:cache-opt rcache)))]
         ((:flush! rcache))
         {:results results :required required

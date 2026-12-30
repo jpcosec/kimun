@@ -349,6 +349,14 @@
                            (in-scope? scope rel)
                            (vswap! file-acc assoc! rel st))))))))]
        (walk-dir root-file ""))
+     ;; the declared read-only sources (`:sources` of kimun.include.edn) are watched under
+     ;; their `@name/…` names, so a change there shows up like any project file's
+     (doseq [[name entries] (include/source-tree root)
+             :let [named (str "@" name "/")]
+             {:keys [rel file]} entries
+             :let [named-rel (str named rel)]
+             :when (in-scope? scope named-rel)]
+       (vswap! file-acc assoc! named-rel (stat-of file)))
      (locked-decl-stats! root @ignores decl-acc)
      (let [decl-stats (persistent! @decl-acc)
            file-stats (persistent! @file-acc)]

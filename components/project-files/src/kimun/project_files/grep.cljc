@@ -193,7 +193,7 @@
   [root paths pattern {:keys [literal ignore-case context limit]} rg-bin]
   (let [candidates (filter (fn [p]
                              (try
-                               (let [bs (fs/read-all-bytes (fs/path root p))]
+                               (let [bs (fs/read-all-bytes (include/file-of root p))]
                                  (some? (doc-text {:path p :bytes bs})))
                                (catch Exception _ false)))
                            paths)]
@@ -205,17 +205,21 @@
                    literal (conj "--fixed-strings")
                    ignore-case (conj "--ignore-case")
                    true (conj "--" pattern)
-                   true (into (map #(str (fs/path root %)) candidates)))
+                   true (into (map #(str (include/file-of root %)) candidates)))
             res (try
                   @(apply process/process {:dir (str root) :out :string :err :string :continue true}
                           args)
                   (catch Exception _ nil))]
         (when (and res (contains? #{0 1} (:exit res)))
           (let [root-path (fs/real-path (fs/absolutize (str root)))
+                ;; a file of a declared source is told by its `@name/…`
+                named (into {} (comp (filter #(include/source-named? root %))
+                                     (map (fn [p] [(str (fs/real-path (include/file-of root p))) p])))
+                            candidates)
                 file-lines-cache (atom {})
                 lines-of (fn [rel]
                            (or (get @file-lines-cache rel)
-                               (let [ls (vec (str/split-lines (slurp (str (fs/path root rel)))))]
+                               (let [ls (vec (str/split-lines (slurp (include/file-of root rel))))]
                                  (swap! file-lines-cache assoc rel ls)
                                  ls)))
                 raw-matches
@@ -226,7 +230,9 @@
                                  (when (= "match" (:type ev))
                                    (let [d (:data ev)
                                          abs-p (get-in d [:path :text])
-                                         rel (clean-path (str (fs/relativize root-path (fs/real-path abs-p))))
+                                         real (fs/real-path abs-p)
+                                         rel (or (get named (str real))
+                                                 (clean-path (str (fs/relativize root-path real))))
                                          lnum (long (:line_number d))
                                          sub (first (:submatches d))
                                          col (inc (long (or (:start sub) 0)))
@@ -277,7 +283,7 @@
           (grep-with-rg root paths pattern norm rg-bin))
         (let [docs (keep (fn [p]
                            (try
-                             {:path p :bytes (fs/read-all-bytes (fs/path root p))}
+                             {:path p :bytes (fs/read-all-bytes (include/file-of root p))}
                              (catch Exception _ nil)))
                          paths)]
           (search-docs docs pattern opts)))))

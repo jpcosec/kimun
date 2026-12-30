@@ -259,3 +259,44 @@
 (reading (files \"a.md\") (fn [doc] (seen a (pr-str (contains? doc :ids)))))")
           out (run-readers rs {"a.md" "---\nid: a\n---\n" "b.md" "---\nid: b\n---\n"})]
       (is (= ["false"] (mapv :b (:emitted out)))))))
+
+(def ^:private codigo-reader
+  "A reader over the `@codigo` source that says each file it read."
+  "(ns codigo)
+(relation leido \"A es un archivo que se leyó.\")
+(reading (files \"@codigo/src/*.clj\")
+  (fn [doc]
+    (leido (symbol (:path doc)) :x)))")
+
+(deftest a-declared-source-is-read-under-its-name
+  (let [rs (project "kimun/codigo.clj" codigo-reader)
+        fs {"@codigo/src/x.clj" "(defn f \"hace algo\" [])\n"
+            "@codigo/src/y.clj" "(defn g [] [])\n"
+            "README.md" "# Proyecto\n"}
+        out (run-readers rs fs {:declared-sources {"codigo" {:exists? true :declared "/ext"}}})
+        srcs (set (map #(get-in % [:source :path]) (:emitted out)))]
+    (is (= #{"@codigo/src/x.clj" "@codigo/src/y.clj"} srcs))
+    (is (= [] (:errors out)))))
+
+(deftest a-pattern-outside-the-project-says-so-instead-of-matching-nothing
+  (let [rs (project "kimun/fuera.clj"
+                    (str "(ns fuera)\n(relation r \"R A B.\")\n"
+                         "(reading (files \"/absoluta/*.clj\") (fn [doc] (r :a :b)))\n"
+                         "(reading (files \"../afuera/*.clj\") (fn [doc] (r :a :b)))\n"
+                         "(reading (files \"@desconocido/*.clj\") (fn [doc] (r :a :b)))\n"
+                         "(reading (files \"@codigo/*.clj\") (fn [doc] (r :a :b)))\n"))
+        out (run-readers rs {"README.md" "# x\n"} {:declared-sources {"codigo" {:exists? false :declared "/gone"}}})
+        by-type (group-by :type (:errors out))]
+    (is (= 2 (count (get by-type :declare/outside-project))) "absolute and ../ both reported")
+    (is (= 1 (count (get by-type :declare/unknown-source))) "the undeclared @name is reported")
+    (is (= 1 (count (get by-type :declare/source-missing))) "the declared but missing source is reported")
+    (is (every? #(str/includes? (:message %) "outside the project") (get by-type :declare/outside-project)))))
+
+
+(deftest an-undeclared-at-pattern-that-matches-project-files-does-not-warn
+  (let [rs (project "kimun/f.clj"
+                    (str "(ns f)\n(relation r \"R A B.\")\n"
+                         "(reading (files \"@foo/*.md\") (fn [doc] (r :a (symbol (:path doc)))))\n"))
+        out (run-readers rs {"@foo/a.md" "# A\n"} {:declared-sources {}})]
+    (is (= [] (:errors out)) "the project's own @foo/ files calzan: no warning, they are read")
+    (is (= ["@foo/a.md"] (mapv #(get-in % [:source :path]) (:emitted out))))))

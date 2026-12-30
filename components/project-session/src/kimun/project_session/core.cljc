@@ -109,10 +109,12 @@
   "Returns `(fn [relative-path] text-or-nil)` safely scoped under `root`."
   [root]
   (let [read (fn [rel]
-               (let [f (fs/path root rel)]
-                 (when (and (fs/regular-file? f) (not (authoring/link-into-protected? root rel)))
-                   (try (slurp (str f))
-                        (catch java.io.IOException _ nil)))))]
+               (if (include/source-named? root rel)
+                 (include/read-source-file root rel)
+                 (let [f (fs/path root rel)]
+                   (when (and (fs/regular-file? f) (not (authoring/link-into-protected? root rel)))
+                     (try (slurp (str f))
+                          (catch java.io.IOException _ nil))))))]
     (fn [rel]
       (if-let [seen *read*]
         (if (contains? @seen rel)
@@ -140,12 +142,15 @@
 
 (defn repo-files
   "Lists candidate project files using git tracked+untracked files and the ignored ones
-   marked `:generated` when inside a repository, otherwise walking the directory tree."
+   marked `:generated` when inside a repository, otherwise walking the directory tree —
+   plus the `@name/rel…` files of the `:sources` folders `kimun.include.edn` declares
+   (read-only)."
   [root]
-  (vec (remove #(authoring/link-into-protected? root %)
-               (if-let [l (git/list-files root [".kimun"])]
-                 (filter #(fs/regular-file? (fs/path root %)) (into l (include/generated-files root)))
-                 (walk-files root)))))
+  (vec (sort (into (remove #(authoring/link-into-protected? root %)
+                           (if-let [l (git/list-files root [".kimun"])]
+                             (filter #(fs/regular-file? (fs/path root %)) (into l (include/generated-files root)))
+                             (walk-files root)))
+                   (include/source-files root)))))
 
 (defn- ops-from-emitted
   "Converts emitted `(reading ...)` propositions into `:assert` transaction ops."
@@ -178,7 +183,8 @@
    project declarations or opening the git-blob cache."
   [root rs gen-paths changed-vec]
   (let [{:keys [emitted errors]} (reading/run rs changed-vec {:read-now (project-reader root)
-                                                             :exclude gen-paths})]
+                                                             :exclude gen-paths
+                                                             :declared-sources (include/source-info root)})]
     {:ops (ops-from-emitted emitted)
      :reading-errors errors}))
 
@@ -208,6 +214,7 @@
                                                       (:no-disk-write? opts) (assoc :no-disk-write? true)))
                    {:keys [emitted errors]} (reading/run rs ps {:read-now (project-reader root)
                                                                :exclude gen-paths
+                                                               :declared-sources (include/source-info root)
                                                                :cache (:cache-opt rcache)})
                    _ ((:flush! rcache))
                    ops (ops-from-emitted emitted)]

@@ -2,7 +2,7 @@
 estado: vigente
 posee: kimun.include.edn: qué versiona un repo en git y qué lee kimun aunque git lo ignore
 fuentes: [kimun.include.edn, bin/kimun include check]
-al: 2026-12-28
+al: 2026-12-30
 ---
 
 # SLDB v2 — Fichero de inclusión (`kimun.include.edn`)
@@ -34,6 +34,36 @@ Cada repo tiene su propio fichero: nada del código fija la elección de este re
 | `:exclude` | globs que la declaración **no** gestiona: un camino excluido no produce hallazgo aunque git lo siga. |
 | `:generated` | globs de lo que git ignora y kimun lee igual (abajo). |
 | `:store` | el formato lo acepta y valida (`{:path "…" :git :ignore|:track}`); no se construye ningún store, solo `include gitignore` usa `:path` si está. |
+| `:sources` | mapa `{"nombre" "ruta"}` de carpetas de **solo lectura** fuera del proyecto (abajo). |
+
+### Las carpetas de solo lectura (`:sources`)
+
+```clojure
+:sources {"codigo" "/ruta/absoluta/o/../relativa"}
+```
+
+Un proyecto declara así una carpeta de la que solo lee: sus archivos aparecen en la
+lista de archivos, en `(reading (files "@codigo/**/*.clj") …)` y en `(at "@codigo/src/x.clj" …)`
+con el nombre `@nombre/ruta-dentro`, nunca con la ruta absoluta, de modo que el mismo
+hecho vale en otro equipo donde la carpeta esté en otro lado (basta cambiar la declaración).
+El nombre solo es de una fuente cuando `nombre` está declarado: un `@algo/…` sin declarar
+es una ruta del proyecto como cualquier otra (se lee y se escribe). Si un nombre declarado
+choca con una carpeta `@nombre` real del proyecto, la declaración da `:include/invalid`
+al leerla. Un patrón `@nombre/…` sin declarar solo avisa de «fuente no declarada» si además
+ningún archivo del proyecto calza bajo ese prefijo.
+
+Límites: nunca se escribe por ese nombre (`edit-file`, `POST /save`, `fields set`,
+`generate` y el journal lo rechazan con `:path/forbidden`); no se lee `.git` ni `.kimun`
+de esa carpeta ni enlaces que salgan de ella; si la carpeta es un repositorio git se
+respeta lo que su git ignora, y si no lo es se lee todo salvo lo anterior. Declarada pero
+inexistente, o con un archivo ilegible, el error nombra la carpeta o el archivo y lo demás
+se lee igual. Una lectura cuyo patrón apunte fuera del proyecto sin declarar lo dice en
+`:reading-errors` en vez de dar 0 en silencio. Las anclas de esos archivos se comparan con
+el git del proyecto, que no las conoce: quedan `:unknown :file-not-at-since`, que es la
+verdad. `kimun grep` sí las busca; `kimun fields`, `extract`
+y `validate` son para documentos del proyecto: no abren los de estas carpetas.
+Aparte de esto, `:include/external-roots` no cambia: sigue autorizando las
+escrituras del journal.
 
 ### Lo generado que git ignora
 

@@ -111,6 +111,199 @@
       (->> (ignored-files root (map #(let [d (glob-dir %)] (if (= "" d) "." d)) globs))
            (filter (matches-any? globs)) distinct sort vec))))
 
+(defn- parse-source-name
+  "The `{:name :rest}` of a source-named path `@name/rest…`, or nil when it has not that
+   shape. Syntactic only: whether `name` is a declared source is `source-named?`."
+  [named-path]
+  (when (string? named-path)
+    (when-let [[_ name rest] (re-matches #"@([^/@]+)/(.+)" (str named-path))]
+      {:name name :rest rest})))
+
+(defn source-prefixed?
+  "True when `named-path` has the shape `@name/rest…`. The name is a source only when
+   declared (`:sources` of `kimun.include.edn`); otherwise it is an ordinary project path."
+  [named-path]
+  (boolean (parse-source-name named-path)))
+
+(def ^:private protected-source-dirs
+  "Directory names never read inside a declared source."
+  #{".git" ".kimun"})
+
+(def ^:private ctx-cache
+  "Per project root, `{:stat [mtime len] :ctx …}`: the resolved `:sources`, reused until
+   `kimun.include.edn` changes on disk, so a file read does not re-parse the declaration."
+  (atom {}))
+
+(defn- check-collisions!
+  "Raises `:include/invalid` when a declared source `name` collides with a real `@name`
+   file or directory of the project: a declared name must not shadow project paths."
+  [root sources]
+  (doseq [name (keys sources)]
+    (when (fs/exists? (fs/path root (str "@" name)))
+      (err/raise :include/invalid
+                 (str "the declared source @" name " collides with the project path @" name
+                      "/…: rename one of them")
+                 {:source name :project-path (str "@" name)}))))
+
+(defn source-ctx
+  "The declared sources of the project at `root` as `{name {:declared p :abs a}}`
+   (`a` the declared path made absolute; whether it is there is asked each time, since the
+   folder may appear, go or move without the declaration changing), read once per change of `kimun.include.edn` (cached by its stat). Raises
+   `:include/invalid` on a name collision with a real `@name` project path."
+  [root]
+  (let [jf (fs/file (fs/path root include-file))
+        stat (when (.isFile ^java.io.File jf)
+               [(.lastModified ^java.io.File jf) (.length ^java.io.File jf)])
+        cached (get @ctx-cache (str root))]
+    (if (and cached (= stat (:stat cached)))
+      (:ctx cached)
+      (let [cfg (if (.isFile ^java.io.File jf) (load-config root) {})
+            sources (or (:sources cfg) {})
+            _ (check-collisions! root sources)
+            ctx (into {}
+                      (map (fn [[name p]]
+                             (let [fp (fs/path p)
+                                   abs (str (if (fs/absolute? fp) fp (fs/path root p)))]
+                               [name {:declared p :abs abs}])))
+                      sources)]
+        (swap! ctx-cache assoc (str root) {:stat stat :ctx ctx})
+        ctx))))
+
+(defn source-decls
+  "The `:sources` of `<root>/kimun.include.edn` as `{name path}` (paths as declared);
+   {} without the file or the key."
+  [root]
+  (into {} (map (fn [[k v]] [k (:declared v)])) (source-ctx root)))
+
+(defn source-names
+  "The names of the sources declared for the project at `root`, sorted."
+  [root]
+  (vec (sort (keys (source-ctx root)))))
+
+(defn source-named?
+  "True when `named-path` is `@name/rest…` AND `name` is a declared `:sources` source of
+   the project at `root`. An `@name/…` whose name is not declared is an ordinary path of
+   the project, read and written like any other."
+  [root named-path]
+  (let [{:keys [name]} (parse-source-name named-path)]
+    (boolean (and name (contains? (source-ctx root) name)))))
+
+(defn source-info
+  "Map of each declared source `name` to `{:exists? bool :declared path}` for the project
+   at `root`: whether the declared folder is there."
+  [root]
+  (into {}
+        (map (fn [[name {:keys [abs declared]}]]
+               [name {:exists? (boolean (and abs (fs/exists? abs))) :declared declared}]))
+        (source-ctx root)))
+
+(defn- real-folder
+  "The canonical path of the source folder `abs` as it is now, or nil when it is missing."
+  [abs]
+  (try (str (fs/real-path (fs/absolutize abs))) (catch Exception _ nil)))
+
+(defn- inside?
+  "True when `f`, its links followed, is under the folder `real` and not in a `.git` or
+   `.kimun` of it: a link must not reach what a plain path may not."
+  [^String real f]
+  (when-let [t (try (fs/real-path f) (catch Exception _ nil))]
+    (and (str/starts-with? (str t) (str real java.io.File/separator))
+         (not-any? #(contains? protected-source-dirs (str/lower-case (str %)))
+                   (fs/components (fs/relativize real t))))))
+
+(defn resolve-source-file
+  "The `{:abs fs-path :rel \"rest…\"}` the source-named path `named-path` (`@name/rest…`)
+   resolves to for the project at `root`, or nil when `name` is not declared or `rest` is
+   not confined to the source folder: no `..`, no absolute path, no `.git`/`.kimun` segment,
+   and the file's real path (one resolution, not per segment) stays inside the folder, so
+   no link — in any segment — can take it out. This is the one place a source name becomes
+   a real path; the file list, the readers and the anchors all go through it. Read-only by
+   construction: nothing here is ever a write target."
+  [root named-path]
+  (when-let [{:keys [name rest]} (parse-source-name named-path)]
+    (when-let [{:keys [abs]} (get (source-ctx root) name)]
+      (let [real (real-folder abs)
+            segs (remove #{"" "."} (str/split rest #"/+"))]
+        (when (and (seq segs) real
+                   (not-any? #{".."} segs)
+                   (not-any? #(contains? protected-source-dirs (str/lower-case %)) segs))
+          (let [candidate (fs/path abs (str/join "/" segs))]
+            (when (and (fs/regular-file? candidate) (inside? real candidate))
+              {:abs candidate :rel (str/join "/" segs)})))))))
+
+(defn- source-entries-git
+  "The files of the git work tree `real` as git knows them — tracked plus untracked that
+   its ignore rules do not exclude, so `.git` never appears — minus `.kimun` and links
+   whose target leaves `real`. nil outside a git work tree."
+  [^String real]
+  (when-let [rels (git/list-files real [".kimun"])]
+    (into []
+          (keep (fn [rel]
+                  (let [f (fs/file real rel)]
+                    (when (and (not (re-find #"(^|/)\.git(/|$)" rel))
+                               (or (not (fs/sym-link? f))
+                                   (and (inside? real f) (fs/regular-file? f))))
+                      {:rel rel :file f}))))
+          (sort rels))))
+
+(defn- source-entries-walk
+  "The files under `real` by a plain walk that never follows a linked directory (a
+   `loop -> ..` link cannot cycle it), skipping `.git`/`.kimun` and links whose target
+   leaves `real`."
+  [^String real]
+  (let [out (volatile! (transient []))]
+    (letfn [(visit [^java.io.File f prefix-rel]
+              (let [nm (.getName f)
+                    rel (if (str/blank? prefix-rel) nm (str prefix-rel "/" nm))]
+                (when-not (contains? protected-source-dirs (str/lower-case nm))
+                  (cond
+                    (fs/sym-link? f) (when (and (inside? real f) (fs/regular-file? f))
+                                       (vswap! out conj! {:rel rel :file f}))
+                    (.isDirectory f) (when-let [cs (.listFiles f)]
+                                       (doseq [^java.io.File c cs] (visit c rel)))
+                    (.isFile f) (vswap! out conj! {:rel rel :file f})))))]
+      (when-let [children (.listFiles (java.io.File. real))]
+        (doseq [^java.io.File c children]
+          (visit c "")))
+      (vec (sort-by :rel (persistent! @out))))))
+
+(defn source-tree
+  "One listing of every declared source of the project at `root` that exists:
+   `{name [{:rel r :file abs-File} …]}`. A source that is a git work tree is listed by its
+   git (what it ignores is not read); any other folder by a walk that never follows linked
+   directories. Declared but missing sources are absent (see `source-info`); the listing
+   never fails on them."
+  [root]
+  (into {}
+        (keep (fn [[name {:keys [abs]}]]
+                (when-let [real (and (fs/directory? abs) (real-folder abs))]
+                  [name (or (source-entries-git real) (source-entries-walk real))])))
+        (source-ctx root)))
+
+(defn source-files
+  "Sorted `@name/rel` paths of every declared, existing source of the project at `root`:
+   what the file list adds besides the project's own files."
+  [root]
+  (vec (sort (mapcat (fn [[name entries]]
+                       (map #(str "@" name "/" (:rel %)) entries))
+                     (source-tree root)))))
+
+(defn file-of
+  "The file `path` names in the project at `root`, whether it exists or not: in the folder of
+   a declared source when it is `@name/…` of one (`resolve-source-file`), else under `root`."
+  ^java.io.File [root path]
+  (if-let [{:keys [abs]} (when (source-named? root path) (resolve-source-file root path))]
+    (fs/file abs)
+    (java.io.File. (str root) (str path))))
+
+(defn read-source-file
+  "The text of the source-named path `named-path` (`@name/…`) for the project at `root`,
+   or nil when it cannot be read (undeclared name, missing folder, unreadable file)."
+  [root named-path]
+  (when-let [{:keys [abs]} (resolve-source-file root named-path)]
+    (try (slurp (str abs)) (catch Exception _ nil))))
+
+
 (defn- workspace-files
   "Working-tree paths of `root` matching a managed glob of `cfg`."
   [root cfg]

@@ -215,3 +215,14 @@
   [pattern paths]
   (let [rx (include/compile-glob (clean-path pattern))]
     (vec (sort (distinct (filter #(re-matches rx %) (map clean-path paths)))))))
+
+(defn source-anchor-paths
+  "The set of anchor paths of `props` (both ends of each proposition) shaped `@name/…`
+   (`kimun.include.interface/source-prefixed?`): the anchors of declared read-only sources,
+   which the project's git cannot compare."
+  [props]
+  (into #{}
+        (comp (mapcat (juxt :a :b))
+              (keep #(get-in % [:anchor :path]))
+              (filter include/source-prefixed?))
+        props))

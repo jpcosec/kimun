@@ -77,6 +77,14 @@
                (some #{".."} segs)
                (some #(contains? protected-dirs (str/lower-case %)) segs))
        (err/raise :path/forbidden "path escapes project root or targets protected dir" {:path raw-path}))
+     (when (and (not must-exist?)
+                (include/source-named? root raw-path))
+       ;; a write: `@name/…` with `name` declared in kimun.include.edn (`:sources`) names a
+       ;; read-only source and is never a write target; an undeclared `@name/…` is an
+       ;; ordinary project path
+       (err/raise :path/forbidden
+                  "a path naming a declared read-only source (@name/…) cannot be written"
+                  {:path raw-path}))
      (let [real-root (fs/real-path (fs/absolutize root))
            rel (str/join "/" segs)
            candidate (fs/path real-root rel)
