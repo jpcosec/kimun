@@ -336,6 +336,8 @@ include:
   - desk/tasks/task-declarar-en-un-archivo-nuevo-no-recarga-el-proyecto-entero.md
   - desk/tasks/task-cada-deduccion-dice-de-que-regla-y-de-que-proposiciones-sale.md
   - desk/tasks/task-q-contesta-en-pocos-milisegundos-cuando-un-lado-del-patron-esta-atado.md
+  - desk/tasks/task-el-lector-de-un-archivo-clojure-recibe-sus-formas-como-datos-con-la-linea-de-cada-una.md
+  - desk/tasks/task-una-sesion-abierta-relee-solo-lo-que-cambio-en-disco-cuando-se-le-pide.md
 graph_backend: networkx
 policy: {}
 project_graph:
