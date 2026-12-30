@@ -4,6 +4,7 @@
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.edn :as edn]
+            [clojure.set :as set]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.service.in-process :as main]
@@ -166,7 +167,9 @@
            ["W9" "a question nobody decides" (without corpus "(wiki/decider b/q1 b/nora)")]
            ["W9" "a question closed by no decision" (without corpus "(wiki/closedBy b/q1 b/d1)")]
            ["W10" "a replaced page that does not say why" (without corpus "(rdfs/comment b/d0 \"it starved\")")]
-           ["W11" "a field filled and marked notApplicable" (plus corpus "(wiki/notApplicable b/g1 wiki/uses)")]]]
+           ["W11" "a field filled and marked notApplicable" (plus corpus "(wiki/notApplicable b/g1 wiki/uses)")]
+           ["W12" "a claim with two scopes" (plus corpus "(wiki/scope b/c1 wiki/actual)(wiki/scope b/c1 wiki/prototype)")]
+           ["W12" "a claim with two limits" (plus corpus "(wiki/limitedTo b/c1 \"a\")(wiki/limitedTo b/c1 \"b\")")]]]
     (testing (str code ": " what)
       (is (= #{code} (violations text))))))
 
@@ -242,3 +245,80 @@
     (let [dir (project (plus corpus "(prov/wasInvalidatedBy b/e1 b/nora)"))]
       (is (= #{["term:b/c1"]} (rows dir "wiki-unsupported")))
       (is (= #{} (rows dir "wiki-conflicts"))))))
+
+(defn- clash-claim
+  "A claim of b/sourdough over `rel` to `obj`, with optional :scope, :denied (true or false) and :limitedTo."
+  [id rel obj {:keys [scope denied limitedTo]}]
+  (str "(rdf/type " id " wiki/Claim)(rdf/subject " id " b/sourdough)(rdf/predicate " id " " rel ")"
+       "(rdf/object " id " " obj ")(wiki/context " id " b/baking)(wiki/statedIn " id " (at \"bread.md\" [\"Sourdough\"]))"
+       (when scope (str "(wiki/scope " id " " scope ")"))
+       (when (some? denied) (str "(wiki/denied " id " " denied ")"))
+       (when limitedTo (str "(wiki/limitedTo " id " \"" limitedTo "\")"))))
+
+(deftest wiki-clashes-answers-only-the-pairs-that-clash
+  (let [corpus (changed corpus "[vocab.prov :as prov] [wiki.core :as wiki]"
+                        "[vocab.prov :as prov] [vocab.owl :as owl] [wiki.core :as wiki]")
+        dir (project (plus corpus
+                           "(relation bakes \"A bakes B.\" {:kind :object})(rdf/type bakes owl/FunctionalProperty)"
+                           "(rdf/type b/rye wiki/Concept)(rdf/type b/rye b/Leaven)(skos/prefLabel b/rye \"rye\")"
+                           "(skos/inScheme b/rye b/baking)(skos/definition b/rye \"the grain\")(wiki/definedIn b/rye (at \"bread.md\" [\"Rye\"]))"
+                           ;; same scope, functional relation, distinct objects: clash (b/cb stated twice: one row per combination)
+                           (clash-claim "b/ca" "bakes" "b/starter" {:scope "wiki/actual"})
+                           (str (clash-claim "b/cb" "bakes" "b/rye" {:scope "wiki/actual"})
+                                "(wiki/statedIn b/cb (at \"bread.md\" [\"Starter\"]))")
+                           ;; another scope: no clash
+                           (clash-claim "b/cc" "bakes" "b/rye" {:scope "wiki/prototype"})
+                           ;; one without scope against scoped ones: no clash
+                           (clash-claim "b/cd" "bakes" "b/rye" {})
+                           ;; both without scope, functional, distinct objects: clash
+                           (clash-claim "b/cj" "bakes" "b/starter" {})
+                           ;; same object, exactly one denied, relation not functional: clash
+                           (clash-claim "b/ce" "likes" "b/starter" {})
+                           (clash-claim "b/cf" "likes" "b/starter" {:denied true})
+                           ;; both denied: no clash (each denied clashes with the affirmed b/ce)
+                           (clash-claim "b/cg" "likes" "b/starter" {:denied true})
+                           ;; relation not functional, distinct objects: no clash
+                           (clash-claim "b/ch" "likes" "b/rye" {})
+                           ;; limited against general: no clash
+                           (clash-claim "b/ci" "likes" "b/starter" {:limitedTo "only electric ovens"})))]
+    (is (= #{["term:b/ca" "anchor:bread.md:[[\"Sourdough\"]]" "term:b/cb" "anchor:bread.md:[[\"Sourdough\"]]"]
+             ["term:b/ca" "anchor:bread.md:[[\"Sourdough\"]]" "term:b/cb" "anchor:bread.md:[[\"Starter\"]]"]
+             ["term:b/cd" "anchor:bread.md:[[\"Sourdough\"]]" "term:b/cj" "anchor:bread.md:[[\"Sourdough\"]]"]
+             ["term:b/ce" "anchor:bread.md:[[\"Sourdough\"]]" "term:b/cf" "anchor:bread.md:[[\"Sourdough\"]]"]
+             ["term:b/ce" "anchor:bread.md:[[\"Sourdough\"]]" "term:b/cg" "anchor:bread.md:[[\"Sourdough\"]]"]}
+           (rows dir "wiki-clashes")))))
+
+(deftest wiki-scope-mixes-answers-only-the-pairs-that-differ-in-scope
+  (let [corpus (changed corpus "[vocab.prov :as prov] [wiki.core :as wiki]"
+                        "[vocab.prov :as prov] [vocab.owl :as owl] [wiki.core :as wiki]")
+        dir (project (plus corpus
+                           "(relation bakes \"A bakes B.\" {:kind :object})(rdf/type bakes owl/FunctionalProperty)"
+                           "(rdf/type b/rye wiki/Concept)(rdf/type b/rye b/Leaven)(skos/prefLabel b/rye \"rye\")"
+                           "(skos/inScheme b/rye b/baking)(skos/definition b/rye \"the grain\")(wiki/definedIn b/rye (at \"bread.md\" [\"Rye\"]))"
+                           ;; functional relation, distinct objects, different scopes: mix, not clash
+                           (clash-claim "b/ma" "bakes" "b/starter" {:scope "wiki/actual"})
+                           (clash-claim "b/mb" "bakes" "b/rye" {:scope "wiki/prototype"})
+                           ;; one without scope against a scoped one: mix, the missing scope reads "unstated"
+                           (clash-claim "b/mc" "bakes" "b/rye" {})
+                           ;; same scope, functional, distinct objects: clash, no mix
+                           (clash-claim "b/md" "bakes" "b/rye" {:scope "wiki/actual"})
+                           ;; affirmed against denied, same object, different scopes: mix
+                           (clash-claim "b/me" "likes" "b/starter" {:scope "wiki/actual"})
+                           (clash-claim "b/mf" "likes" "b/starter" {:scope "wiki/prototype" :denied true})
+                           ;; denied false does not count as denied: no clash against the affirmed same-scope,
+                           ;; but it clashes against a real denied (exactly one denied)
+                           (clash-claim "b/mg" "likes" "b/rye" {:scope "wiki/actual" :denied false})
+                           (clash-claim "b/mh" "likes" "b/rye" {:scope "wiki/actual"})
+                           (clash-claim "b/mi" "likes" "b/rye" {:scope "wiki/actual" :denied true})))
+        anchor "anchor:bread.md:[[\"Sourdough\"]]"]
+    (is (= #{["term:b/ma" "term:wiki.core/actual" anchor "term:b/mb" "term:wiki.core/prototype" anchor]
+             ["term:b/ma" "term:wiki.core/actual" anchor "term:b/mc" "unstated" anchor]
+             ["term:b/me" "term:wiki.core/actual" anchor "term:b/mf" "term:wiki.core/prototype" anchor]}
+           (rows dir "wiki-scope-mixes")))
+    (is (= #{["term:b/ma" anchor "term:b/md" anchor]
+             ["term:b/mg" anchor "term:b/mi" anchor]
+             ["term:b/mh" anchor "term:b/mi" anchor]}
+           (rows dir "wiki-clashes")))
+    (testing "no pair is in both views"
+      (is (empty? (set/intersection (set (map (juxt first #(nth % 3)) (rows dir "wiki-clashes")))
+                                    (set (map (juxt first #(nth % 3)) (rows dir "wiki-scope-mixes")))))))))

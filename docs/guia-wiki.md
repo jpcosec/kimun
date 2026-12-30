@@ -44,9 +44,9 @@ Cómo se riega el huerto.
 
 La bomba enciende sola a las seis.
 
-## Abierto
+## Con lluvia
 
-¿Quién la apaga si llueve?
+Si llueve, se enciende a mano.
 ```
 
 `wiki/tablero.md`:
@@ -54,7 +54,7 @@ La bomba enciende sola a las seis.
 ```markdown
 # Tablero
 
-La bomba se enciende a mano desde el tablero.
+La bomba no enciende sola.
 
 ## Prototipo
 
@@ -81,24 +81,33 @@ En la maqueta la enciende un reloj.
 (relation enciende "A se enciende del modo B.")
 (rdf/type enciende owl/FunctionalProperty)
 
-;; 3. De qué habla cada afirmación: lo que hay, una maqueta o lo que se quiere
-(relation ambito "La afirmación A describe B: real, prototipo u objetivo.")
-
-;; 4. Qué afirma cada sección
+;; 3. Qué afirma cada sección: de qué, qué y cuál, en qué ámbito y dónde se dice
 (rdf/type riego.encendido wiki/Claim)
 (rdf/subject riego.encendido bomba)
 (rdf/predicate riego.encendido enciende)
 (rdf/object riego.encendido sola)
 (wiki/context riego.encendido huerto)
-(ambito riego.encendido real)
+(wiki/scope riego.encendido wiki/actual)
 (wiki/statedIn riego.encendido (at "wiki/riego.md" ["Riego" "Encendido"]))
 
+;; una afirmación limitada solo vale para lo que dice
+(rdf/type riego.con-lluvia wiki/Claim)
+(rdf/subject riego.con-lluvia bomba)
+(rdf/predicate riego.con-lluvia enciende)
+(rdf/object riego.con-lluvia a-mano)
+(wiki/context riego.con-lluvia huerto)
+(wiki/scope riego.con-lluvia wiki/actual)
+(wiki/limitedTo riego.con-lluvia "si llueve")
+(wiki/statedIn riego.con-lluvia (at "wiki/riego.md" ["Riego" "Con lluvia"]))
+
+;; una negación niega la afirmación (wiki/denied true)
 (rdf/type tablero.encendido wiki/Claim)
 (rdf/subject tablero.encendido bomba)
 (rdf/predicate tablero.encendido enciende)
-(rdf/object tablero.encendido a-mano)
+(rdf/object tablero.encendido sola)
 (wiki/context tablero.encendido huerto)
-(ambito tablero.encendido real)
+(wiki/scope tablero.encendido wiki/actual)
+(wiki/denied tablero.encendido true)
 (wiki/statedIn tablero.encendido (at "wiki/tablero.md" ["Tablero"] {:type :paragraph :n 1}))
 
 (rdf/type tablero.maqueta wiki/Claim)
@@ -106,32 +115,15 @@ En la maqueta la enciende un reloj.
 (rdf/predicate tablero.maqueta enciende)
 (rdf/object tablero.maqueta con-reloj)
 (wiki/context tablero.maqueta huerto)
-(ambito tablero.maqueta prototipo)
+(wiki/scope tablero.maqueta wiki/prototype)
 (wiki/statedIn tablero.maqueta (at "wiki/tablero.md" ["Tablero" "Prototipo"]))
 
-;; 5. Lo que falta decidir, y quién decide
+;; 4. Lo que falta decidir, y quién decide
 (rdf/type apagar-con-lluvia wiki/Question)
 (dcterms/title apagar-con-lluvia "¿Quién la apaga si llueve?")
 (wiki/status apagar-con-lluvia wiki/open)
 (wiki/context apagar-con-lluvia huerto)
 (wiki/decider apagar-con-lluvia nora)
-
-;; 6. La pregunta: dos afirmaciones del mismo ámbito que dan a lo mismo valores distintos
-(def-view choques "Filas [afirmación dónde afirmación dónde] que se contradicen."
-  {:query '[:find ?x ?donde-x ?y ?donde-y
-            :where [?f :prop/r "vocab.rdf/type"] [?f :prop/b-id "term:vocab.owl/FunctionalProperty"] [?f :prop/a-id ?rel]
-                   [?px :prop/r "vocab.rdf/predicate"] [?px :prop/b-id ?rel] [?px :prop/a-id ?x]
-                   [?py :prop/r "vocab.rdf/predicate"] [?py :prop/b-id ?rel] [?py :prop/a-id ?y]
-                   [(< ?x ?y)]
-                   [?sx :prop/r "vocab.rdf/subject"] [?sx :prop/a-id ?x] [?sx :prop/b-id ?s]
-                   [?sy :prop/r "vocab.rdf/subject"] [?sy :prop/a-id ?y] [?sy :prop/b-id ?s]
-                   [?ax :prop/r "huerto/ambito"] [?ax :prop/a-id ?x] [?ax :prop/b-id ?a]
-                   [?ay :prop/r "huerto/ambito"] [?ay :prop/a-id ?y] [?ay :prop/b-id ?a]
-                   [?ox :prop/r "vocab.rdf/object"] [?ox :prop/a-id ?x] [?ox :prop/b-id ?vx]
-                   [?oy :prop/r "vocab.rdf/object"] [?oy :prop/a-id ?y] [?oy :prop/b-id ?vy]
-                   [(not= ?vx ?vy)]
-                   [?dx :prop/r "wiki.core/statedIn"] [?dx :prop/a-id ?x] [?dx :prop/b-id ?donde-x]
-                   [?dy :prop/r "wiki.core/statedIn"] [?dy :prop/a-id ?y] [?dy :prop/b-id ?donde-y]]})
 ```
 
 ## Preguntar
@@ -139,22 +131,32 @@ En la maqueta la enciende un reloj.
 | Para saber | Comando |
 |---|---|
 | si las anclas siguen y las reglas se cumplen | `kimun check --format text` |
-| qué se contradice, y dónde está dicho cada lado | `kimun eval '(:rows (view-data "choques"))'` |
+| qué se contradice, y dónde está dicho cada lado | `kimun eval '(:rows (view-data "wiki-clashes"))'` |
+| qué se lee como contradicción por el ámbito, y de qué mundo habla cada lado | `kimun eval '(:rows (view-data "wiki-scope-mixes"))'` |
 | qué le falta a cada cosa declarada | `kimun eval '(:rows (view-data "wiki-missing"))'` |
 | qué afirmaciones no tienen evidencia | `kimun eval '(:rows (view-data "wiki-unsupported"))'` |
 | qué afirmaciones tienen evidencia a favor y en contra | `kimun eval '(:rows (view-data "wiki-conflicts"))'` |
 | qué se dice de algo | `kimun declare about bomba --format text` |
 | qué respalda un archivo | `kimun declare about --path wiki/tablero.md --format text` |
 
-En el ejemplo, `choques` da una fila: `riego.encendido` contra `tablero.encendido`. La de la maqueta no
-aparece, porque habla de otro ámbito.
+En el ejemplo, `wiki-clashes` da una fila: `riego.encendido` contra `tablero.encendido` (la afirma sola,
+la otra la niega). `wiki-clashes` es una contradicción; `wiki-scope-mixes` no lo es: son frases que se leen
+como si se contradijeran si la página no dice su ámbito. `wiki-scope-mixes` da otra fila: `riego.encendido`
+(ámbito `actual`) contra `tablero.maqueta` (ámbito `prototype`). La de «Con lluvia» no aparece en ninguna,
+porque solo vale si llueve.
 
 ## Cómo decidir lo que no es obvio
 
-- **Relación de un solo valor o de varios.** Solo chocan las que declaras `owl/FunctionalProperty`. «Usa»
-  o «depende de» admiten varios valores: no se marcan. Que dos valores sean incompatibles lo dices tú.
-- **Ámbito.** Di si la frase habla de lo que hay, de un prototipo o de lo que se quiere. Sin eso, dos frases
-  ciertas sobre cosas distintas aparecen como choque.
+- **Relación de un solo valor o de varios.** Con objetos distintos solo chocan las que declaras
+  `owl/FunctionalProperty`; con el mismo objeto choca una afirmada contra su negada. «Usa» o «depende de»
+  admiten varios valores: no se marcan. Que dos valores sean incompatibles lo dices tú.
+- **Ámbito.** Se recomienda decir de qué mundo habla cada afirmación con `wiki/scope`: `wiki/actual`,
+  `wiki/prototype`, `wiki/target` o `wiki/proposed` (el esquema es abierto: tu proyecto agrega los suyos).
+  Es opcional: sin ámbito, una afirmación solo choca con las que tampoco lo tienen, y en
+  `wiki-scope-mixes` el ámbito que falta se lee como «unstated».
+- **Negación y límite.** `wiki/denied` niega la afirmación (solo cuenta con valor `true`) y
+  `wiki/limitedTo` dice a qué se limita («si llueve»): una limitada no choca con una general. Una
+  prohibición («no debe») no es una `Claim`: es una `wiki.core/Rule`.
 - **Homónimos.** Un nombre es una cosa. Si la palabra tiene dos sentidos son dos nombres,
   `agente.rol` y `base.rol`, aunque la etiqueta (`skos/prefLabel`) sea la misma.
 - **Estado.** El de una página va en `wiki/status` (`proposed`, `current`, `replaced`). Lo que está sin
