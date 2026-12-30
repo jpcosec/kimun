@@ -1,6 +1,7 @@
 (ns kimun.project-session.stored-readers-test
-  "Every way a session is opened from the database leaves the declared readers known,
-   without reading the documents that did not change."
+  "Every way a session is opened from the database leaves known what the declared readers
+   read, without reading the documents that did not change; with nothing changed, without
+   running the declarations."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.project-session.core :as project-session]
@@ -42,8 +43,10 @@
         opened (fn []
                  (project-session/with-project-session tmp {}
                    (fn [{:keys [session readers-cache]}]
-                     {:mode (:engine-mode @(:state session))
-                      :readers (mapv :pattern (:readers @readers-cache))})))]
+                     (let [{:keys [patterns readers]} @readers-cache]
+                       {:mode (:engine-mode @(:state session))
+                        :patterns (or patterns (mapv :pattern readers))
+                        :compiled (some? readers)}))))]
     (try
       (fs/create-dirs (fs/path tmp "kimun"))
       (fs/create-dirs (fs/path tmp "notes"))
@@ -54,8 +57,8 @@
       (doseq [[step mode] [["first" :rebuild] ["unchanged" :noop] ["edited" :incremental-files]]]
         (testing step
           (when (= :incremental-files mode) (spit note "# A, edited\n"))
-          (is (= {:mode mode :readers ["notes/*.md"]} (opened)))))
+          (is (= {:mode mode :patterns ["notes/*.md"] :compiled (not= :noop mode)} (opened)))))
       (testing "a document deleted and nothing else to read"
         (fs/delete note)
-        (is (= {:mode :incremental-files :readers ["notes/*.md"]} (opened))))
+        (is (= {:mode :incremental-files :patterns ["notes/*.md"] :compiled true} (opened))))
       (finally (fs/delete-tree tmp)))))

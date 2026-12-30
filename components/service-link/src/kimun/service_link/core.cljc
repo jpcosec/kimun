@@ -250,18 +250,21 @@
         (spit (str cached) out)
         (str/trim out)))))
 
-(defn- java-major
-  "The major version of the java at `java`, or nil when it does not say."
+(defn- java-version
+  "What the java at `java` says of its version, or nil when it does not run."
   [java]
   (try
     (let [{:keys [err out]} (process/shell {:out :string :err :string :continue true} java "-version")]
-      (some-> (re-find #"version \"(\d+)" (str err out)) second parse-long))
+      (str err out))
     (catch Exception _ nil)))
 
-(defn java-executable
-  "The java that runs the service under the environment `env`: the one of `JAVA_HOME` when
-   set, else the one on `PATH`. Throws `:resident/no-java` when there is none or it is older
-   than `min-java`."
+(defn- java-major
+  "The major version of the text `java-version` answered, or nil when it does not say."
+  [version]
+  (some-> (re-find #"version \"(\d+)" (str version)) second parse-long))
+
+(defn- checked-java
+  "`{:java path :version text}` of the java that runs the service (`java-executable`)."
   [env]
   (let [home (not-empty (get env "JAVA_HOME"))
         path (not-empty (get env "PATH"))
@@ -277,21 +280,63 @@
                              (str "JAVA_HOME=" home " has no bin/java")
                              "there is no `java` on PATH and JAVA_HOME is not set"))
                       {:type :resident/no-java})))
-    (let [major (java-major java)]
+    (let [version (java-version java)
+          major (java-major version)]
       (when (and major (< major min-java))
-        (throw (ex-info (str need ": " java " is Java " major) {:type :resident/no-java}))))
-    java))
+        (throw (ex-info (str need ": " java " is Java " major) {:type :resident/no-java})))
+      {:java java :version version})))
+
+(defn java-executable
+  "The java that runs the service under the environment `env`: the one of `JAVA_HOME` when
+   set, else the one on `PATH`. Throws `:resident/no-java` when there is none or it is older
+   than `min-java`."
+  [env]
+  (:java (checked-java env)))
+
+(defn- cache-home
+  "The user's cache directory under `env`: `$XDG_CACHE_HOME` when absolute, else `~/.cache`."
+  [env]
+  (let [xdg (not-empty (get env "XDG_CACHE_HOME"))]
+    (if (and xdg (fs/absolute? xdg))
+      (fs/path xdg)
+      (fs/path (or (not-empty (get env "HOME")) (System/getProperty "user.home")) ".cache"))))
+
+(defn- compiled-classes
+  "Where the service of checkout `root` keeps its compiled classes, outside the tree:
+   `<cache>/kimun/classes/<checkout>/<key>`, the key one of the sources (`build`), the
+   classpath and the java `version`. Returns `{:dir first-classpath-entry :properties [..]}`:
+   the directory already published or, when there is none, a new one of this launch that
+   `kimun.service.boot` compiles into and publishes. Nil when it cannot be made: the
+   service then loads from sources."
+  [root env build cp version]
+  (try
+    (let [final (fs/path (cache-home env) "kimun" "classes" (subs (sha256-str root) 0 16)
+                         (subs (sha256-str (str/join "\n" [build cp version])) 0 32))
+          published? (fs/directory? final)
+          dir (if published? final (fs/path (str final ".tmp-" (random-uuid))))]
+      ;; the JVM ignores a classpath entry that is not there when it starts
+      (fs/create-dirs dir)
+      {:dir (str dir)
+       :properties (cond-> [(str "-Dkimun.classes=" final)
+                            (str "-Dkimun.classes.build=" build)]
+                     (not published?) (conj (str "-Dclojure.compile.path=" dir)))})
+    (catch java.io.IOException _ nil)))
 
 (defn service-command
   "The command vector that runs the service with the arguments `args` under the environment
-   `env`."
+   `env`. In a checkout it runs the compiled classes of its build (`compiled-classes`)."
   [args env]
-  (let [java (java-executable env)]
+  (let [{:keys [java version]} (checked-java env)]
     (if-let [root (checkout-root)]
-      ;; babashka.config is how the components find the pod of the checkout
-      (into [java (str "-Dbabashka.config=" (fs/path root "bb.edn"))
-             "-cp" (classpath root) "clojure.main" "-m" "kimun.service.core"]
-            args)
+      (let [cp (classpath root)
+            {:keys [dir properties]} (compiled-classes root env (build-id) cp version)]
+        ;; babashka.config is how the components find the pod of the checkout
+        (-> [java (str "-Dbabashka.config=" (fs/path root "bb.edn"))]
+            (into properties)
+            (into ["-cp" (if dir (str dir java.io.File/pathSeparator cp) cp)
+                   "clojure.main" "-e" "((requiring-resolve 'kimun.service.boot/load!))"
+                   "-m" "kimun.service.core"])
+            (into args)))
       (let [jar (service-jar)]
         (when-not (and jar (fs/regular-file? jar))
           (throw (ex-info (str "this installation has no service jar: " (or jar service-jar-name))
