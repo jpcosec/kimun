@@ -54,4 +54,6 @@
 
 (defn types "Delegates to `kimun.graph.db/types`; see the component interface." [& args] (apply impl/types args))
 
+(defn variable? "Delegates to `kimun.graph.db/variable?`; see the component interface." [& args] (apply impl/variable? args))
+
 (defn views "Delegates to `kimun.graph.db/views`; see the component interface." [& args] (apply impl/views args))

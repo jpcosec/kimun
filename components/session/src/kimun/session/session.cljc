@@ -216,10 +216,15 @@
         ;; `statement-validity`, when the session has it, knows which ones and why
         marked (fn [rows as-of]
                  (let [validity (get extra-fns 'statement-validity)
-                       out (when validity (:statements (validity (cond-> {} as-of (assoc :as-of as-of)))))]
+                       out (when validity (:statements (validity (cond-> {} as-of (assoc :as-of as-of)))))
+                       mark-prop (fn [p] (if-let [why (get out (:id p))] (assoc p :not-in-force why) p))]
                    (if (empty? out)
                      rows
-                     (mapv #(if-let [why (get out (:id %))] (assoc % :not-in-force why) %) rows))))
+                     (mapv (fn [row]
+                             (if (and (map? row) (contains? row :propositions))
+                               (update row :propositions (fn [ps] (mapv mark-prop ps)))
+                               (mark-prop row)))
+                           rows))))
         datalog (fn [query & inputs]
                   (when asked?
                     (check-relations! (:db @state) (literal-relations query inputs)))
@@ -247,12 +252,29 @@
                     (if (datalog? pattern)
                       (apply datalog pattern inputs)
                       (let [db (:db @state)
-                            as-of (when (map? pattern) (:as-of pattern))
-                            resolved (resolve/resolve-query-pattern db nil (cond-> pattern (map? pattern) (dissoc :as-of)))
+                            as-of (if (vector? pattern)
+                                    (let [as-ofs (vec (distinct (keep :as-of pattern)))]
+                                      (when (> (count as-ofs) 1)
+                                        (err/raise :session/invalid-arg
+                                                   (str "the patterns of a vector of q disagree on :as-of: "
+                                                        (pr-str as-ofs))
+                                                   {:as-of as-ofs}))
+                                      (first as-ofs))
+                                    (when (map? pattern) (:as-of pattern)))
+                            strip (fn [pat] (cond-> pat (map? pat) (dissoc :as-of)))
+                            resolved (cond
+                                       (map? pattern) (resolve/resolve-query-pattern db nil (strip pattern))
+                                       (vector? pattern) (mapv #(resolve/resolve-query-pattern db nil (strip %)) pattern)
+                                       ;; nil asks for everything; what is no pattern, `db/q` refuses
+                                       :else pattern)
                             answer (db/q db resolved)
-                            r (:r resolved)]
-                        (when (and asked? r (not (#{:_ '_} r)))
-                          (check-relations! db [(if (keyword? r) (subs (str r) 1) (str r))]))
+                            wanted (cond
+                                     (map? resolved) [(:r resolved)]
+                                     (vector? resolved) (mapv :r resolved))]
+                        (when asked?
+                          (doseq [r wanted
+                                  :when (and r (not (#{:_ '_} r)) (not (db/variable? r)))]
+                            (check-relations! db [(if (keyword? r) (subs (str r) 1) (str r))])))
                         (marked answer as-of)))))
      'd-q        datalog
      'd-pull     (fn [pattern eid] (graph-query/pull (view-of state) pattern eid))

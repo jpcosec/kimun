@@ -7,6 +7,7 @@
             [kimun.command.interface :as command]
             [kimun.test-sdk.interface :as test-sdk]
             [kimun.kernel.interface.err :as err]
+            [kimun.graph.interface.db :as db]
             [kimun.rdf.interface.turtle :as turtle]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.sparql.core :as sparql]
@@ -91,6 +92,27 @@
         (is (= :sparql/query-error
                (:type (try (sparql/query db "SELECT ?x WHERE {") nil
                            (catch clojure.lang.ExceptionInfo e (ex-data e))))))))))
+
+(deftest q-join-answers-like-sparql-on-the-same-graph
+  (when (available?)
+    (let [s (session/open
+             {:sources
+              [{:file "kimun/join.clj"
+                :text "(ns demo.j {:iri \"https://example.org/j#\"})\n(relation uses \"Uses\")\n(relation partOf \"Part of\")\n(relation port \"Port\")\n(uses demo.j/alice demo.j/x)\n(uses demo.j/bob demo.j/y)\n(uses demo.j/alice demo.j/y)\n(partOf demo.j/alice demo.j/m1)\n(port demo.j/x demo.j/p1)\n(uses demo.j/p1 demo.j/z)\n"}]})
+          d (:db (session/snapshot s))
+          q-pairs (fn [pattern]
+                    (set (map (fn [row] [(get-in row [:row '?a :term]) (get-in row [:row '?b :term])])
+                              (db/q d pattern))))
+          sparql-pairs (fn [query]
+                         (set (map (juxt :a :b) (:rows (sparql/query d query)))))]
+      (testing "a two-pattern join with :exact answers what sparql answers (no hierarchy in either)"
+        (is (= (q-pairs [{:r "demo.j/uses" :context "demo.j" :a '?a :b '?b :exact true}
+                         {:r "demo.j/partOf" :context "demo.j" :a '?a :b "demo.j/m1" :exact true}])
+               (sparql-pairs "PREFIX j: <https://example.org/j#> SELECT ?a ?b WHERE { ?a j:uses ?b . ?a j:partOf j:m1 }"))))
+      (testing "two hops with a free middle node and free relation"
+        (is (= (q-pairs [{:r "demo.j/port" :context "demo.j" :a "demo.j/x" :b '?a :exact true}
+                         {:r '?r :context "demo.j" :a '?a :b '?b :exact true}])
+               (sparql-pairs "PREFIX j: <https://example.org/j#> SELECT ?a ?b WHERE { j:x j:port ?a . ?a ?r ?b }")))))))
 
 (deftest an-unchanged-graph-is-not-exported-again
   (when (available?)

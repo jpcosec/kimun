@@ -41,6 +41,39 @@
           (is (= p-auth (:proposition-record about-prop)))
           (is (= 1 (count (:results about-prop)))))))))
 
+(deftest q-joins-a-vector-of-patterns-in-a-live-session
+  (let [s (session/open)]
+    (session/eval! s "(def-relation uses \"A uses B.\")")
+    (session/eval! s "(assert-prop uses gateway auth)")
+    (session/eval! s "(assert-prop uses gateway cache)")
+    (session/eval! s "(assert-prop uses reviewer gateway)")
+    (testing "a vector of maps joins on the shared variable and brings the supporting propositions"
+      (let [rows (:value (session/eval! s "(q [{:r \"uses\" :a '?a :b '?b} {:r \"uses\" :a '?b :b '?c}])"))]
+        (is (= 2 (count rows)))
+        (is (= #{"auth" "cache"} (set (map #(get-in % [:row '?c :term]) rows))))
+        (is (every? #(= "reviewer" (get-in % [:row '?a :term])) rows))
+        (is (every? #(= 2 (count (:propositions %))) rows))
+        (is (every? #(contains? % :id) (mapcat :propositions rows)))))
+    (testing "a variable in :r is not an unknown relation"
+      (let [rows (:value (session/eval! s "(q [{:a 'gateway :r '?r :b '?b}])"))]
+        (is (= #{"uses"} (set (map #(get-in % [:row '?r]) rows))))
+        (is (= #{"auth" "cache"} (set (map #(get-in % [:row '?b :term]) rows))))))
+    (testing "an unknown literal relation in a pattern of the vector is still reported"
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"no relation \"nope\""
+                            (session/eval! s "(q [{:r \"uses\"} {:r \"nope\" :a '?x}])"))))
+    (testing "the patterns of a vector must agree on :as-of"
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"disagree on :as-of"
+                            (session/eval! s "(q [{:r \"uses\" :as-of \"2026-01-01\"} {:r \"uses\" :as-of \"2026-01-02\"}])"))))
+    (testing "a map pattern and Datalog answer as before"
+      (is (= 3 (count (:value (session/eval! s "(q {:r \"uses\"})")))))
+      (is (= #{["gateway" "auth"] ["gateway" "cache"] ["reviewer" "gateway"]}
+             (:value (session/eval! s "(q [:find ?a ?b :where [?p :prop/r \"uses\"] [?p :prop/a ?ae] [?ae :term/name ?a] [?p :prop/b ?be] [?be :term/name ?b]])")))))
+    (testing "a query sees what was just written"
+      (session/eval! s "(assert-prop uses auth db)")
+      (let [rows (:value (session/eval! s "(q [{:r \"uses\" :a '?a :b '?b} {:r \"uses\" :a '?b :b '?c}])"))]
+        (is (= 3 (count rows)))
+        (is (some #(= "db" (get-in % [:row '?c :term])) rows))))))
+
 (deftest dynamic-plugin-and-command-dispatch
   (let [s (session/open {:base-plugins [{:name "core"
                                          :doc "Built-in base plugin"
