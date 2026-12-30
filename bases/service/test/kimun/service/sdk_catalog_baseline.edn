@@ -4,6 +4,7 @@
 ;; 2026-12-28: `backing-without`, what would be left if a source went silent; `backing` takes :publication; `export-rdf` says how it counts lines; `language-battery` says :missing-first.
 ;; 2026-12-28: `language-battery` names pyshacl among its reference implementations (the SHACL rows run).
 ;; 2026-12-28: validity counts: `not-in-force`; `validate-shapes`, `operational-value` and `(q …)` take :as-of and say what was left out.
+;; 2026-12-30: `grep` also answers the scope it searched under: :root, :globs, :sources, :skipped {:by-glob :binary}, :git-ignored :not-searched.
 {:repl
  [{:form "(def-relation r doc)" :doc "Define a relation with a non-empty docstring."}
  {:form "(assert-prop r a b)" :doc "Assert a proposition (symbols become terms)."}
@@ -48,7 +49,7 @@
   :signature "(grep pattern) | (grep pattern {:literal bool :ignore-case bool :glob glob-or-globs :context n :limit n})"
   :category "files"
   :read-only true
-  :doc "Search project file contents (pure Clojure; no rg/grep subprocess): pattern is a regex unless :literal true, :glob one or more include globs in kimun's glob syntax, :ignore-case, :context N lines before/after, :limit N matches. Honors git ignore (tracked + untracked non-ignored, as list-files) and skips binary files. Answers {:matches [{:path :line :column :text :before [..] :after [..]}] :files-searched n :truncated bool} in path,line order; :truncated true when :limit cut matches. A bad regex or bad option is :cli/usage. Read-only."
+  :doc "Search project file contents (pure Clojure; no rg/grep subprocess): pattern is a regex unless :literal true, :glob one or more include globs in kimun's glob syntax, :ignore-case, :context N lines before/after, :limit N matches. Honors git ignore (tracked + untracked non-ignored, as list-files) and skips binary files. Answers {:matches [{:path :line :column :text :before [..] :after [..]}] :files-searched n :truncated bool} in path,line order; :truncated true when :limit cut matches, plus the scope it searched under: :root, the :globs applied, :sources (the declared :sources folders that exist, {name path}), :skipped {:by-glob n :binary m}, and :git-ignored :not-searched (git-ignored files are not looked at, not counted). A bad regex or bad option is :cli/usage. Read-only."
   :example "(grep \"declare\" {:glob \"kimun/**/*.clj\" :limit 10})"}
  {:name "read-file"
   :signature "(read-file path)"
