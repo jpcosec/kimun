@@ -30,6 +30,7 @@
   org.babashka/cli "0.12.92"
   org.babashka/http-client "0.4.27"
   org.babashka/sci "0.15.60"
+  borkdude/edamame "1.6.44"
   cheshire/cheshire "6.2.1"
   com.datomic/local "1.0.301"
   clj-commons/clj-yaml "1.0.30"

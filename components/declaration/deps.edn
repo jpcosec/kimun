@@ -1,4 +1,5 @@
 {:paths ["src"]
- :deps {org.babashka/sci {:mvn/version "0.15.60"}}
+ :deps {org.babashka/sci {:mvn/version "0.15.60"}
+        borkdude/edamame {:mvn/version "1.6.44"}}
  :aliases {:test {:extra-paths ["test"]
                   :extra-deps {babashka/fs {:mvn/version "0.5.35"}}}}}
