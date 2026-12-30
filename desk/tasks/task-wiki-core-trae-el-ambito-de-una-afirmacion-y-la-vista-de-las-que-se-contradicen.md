@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-30T09:55:02Z'
+  at: '2026-12-30T09:57:15Z'
   authority: generated
   via: save_document_payload
 id: task-wiki-core-trae-el-ambito-de-una-afirmacion-y-la-vista-de-las-que-se-contradicen
@@ -43,7 +43,7 @@ Un proyecto que monta wiki/core dice el ámbito de una afirmación con una relac
 
 _State what is in scope and what is out of scope._
 
-kimun/packages/wiki/core, su test y docs/guia-wiki.md. Tres relaciones opcionales de una Claim: scope (de qué mundo habla: actual, prototype, target, proposed; cada proyecto puede agregar), denied (niega lo que dice su relación) y limitedTo (el texto de lo que la limita: algunos, un ejemplo, una condición). Una prohibición no es una Claim sino una Rule. No cambia W1 a W11.
+kimun/packages/wiki/core, su test y docs/guia-wiki.md. Tres relaciones opcionales de una Claim: scope (de qué mundo habla: actual, prototype, target, proposed; cada proyecto puede agregar), denied (niega lo que dice su relación) y limitedTo (el texto de lo que la limita: algunos, un ejemplo, una condición). Una prohibición no es una Claim sino una Rule. No cambia W1 a W11. Dos vistas: wiki-clashes (mismo ámbito) y wiki-scope-mixes (lo mismo con ámbito distinto, o dicho en un solo lado), pedida por la primera wiki que usó la guía.
 
 ## Implementation Path
 
