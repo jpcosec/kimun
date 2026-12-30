@@ -257,11 +257,37 @@
              :files-searched (count candidates)
              :truncated truncated?}))))))
 
+(defn- scope-fields
+  "The scope fields of a grep answer over the project at `root`: `:root`, the `:globs`
+   applied, `:sources` (the declared `:sources` folders that exist, as
+   `{name declared-path}`, whose `@name/…` files are in the list), and `:skipped`
+   `{:by-glob n :binary m}` — how many files of the list the globs left out and how
+   many glob-matching files were binary. Git-ignored files never reach the list, so
+   they are not counted: `:git-ignored :not-searched` says they are not looked at."
+  [root globs all-paths matching-paths]
+  (let [binary (count (filter (fn [p]
+                                (try
+                                  (binary-bytes? (fs/read-all-bytes (include/file-of root p)))
+                                  (catch Exception _ false)))
+                              matching-paths))]
+    {:root (str root)
+     :globs (vec globs)
+     :sources (into {} (keep (fn [[name {:keys [exists? declared]}]]
+                               (when exists? [name declared])))
+                    (include/source-info root))
+     :skipped {:by-glob (- (count all-paths) (count matching-paths))
+               :binary binary}
+     :git-ignored :not-searched}))
+
 (defn grep-project
   "Runs `grep` over the project at `root`: the file list is
    `repo-file-list` (git tracked plus untracked non-ignored, else a walk;
    `.git`/`.kimun` excluded), filtered by `:glob`, binary files skipped.
-   `(grep-project root pattern opts)` answers what `search-docs` answers.
+   `(grep-project root pattern opts)` answers what `search-docs` answers
+   (`:matches :files-searched :truncated`) plus the scope it searched under:
+   `:root`, the `:globs` applied, the `:sources` folders included, `:skipped`
+   (`{:by-glob n :binary m}`) and `:git-ignored :not-searched` (git-ignored files
+   are not looked at, so they are not counted).
    Uses `rg --json` when available (override via `:engine :auto|:rg|:clojure`),
    falling back to pure Clojure with identical output shape. Read-only."
   [root pattern opts]
@@ -271,22 +297,24 @@
         glob-rxs (mapv #(include/compile-glob %) (:globs norm))
         allowed? (fn [p] (or (empty? glob-rxs)
                              (boolean (some #(re-matches % (clean-path p)) glob-rxs))))
-        paths (->> (sdk-files/repo-file-list root)
+        all-paths (sdk-files/repo-file-list root)
+        paths (->> all-paths
                    (filter allowed?)
                    (sort-by clean-path)
                    vec)
-        rg-bin (when (contains? #{:auto :rg} engine) (rg-binary))]
-    (or (when (and rg-bin (not (pos? (or (:limit norm) 0))))
-          ;; Use rg directly when no early-stop :limit skews :files-searched
-          (grep-with-rg root paths pattern norm rg-bin))
-        (when (and (= :rg engine) rg-bin)
-          (grep-with-rg root paths pattern norm rg-bin))
-        (let [docs (keep (fn [p]
-                           (try
-                             {:path p :bytes (fs/read-all-bytes (include/file-of root p))}
-                             (catch Exception _ nil)))
-                         paths)]
-          (search-docs docs pattern opts)))))
+        rg-bin (when (contains? #{:auto :rg} engine) (rg-binary))
+        res (or (when (and rg-bin (not (pos? (or (:limit norm) 0))))
+                  ;; Use rg directly when no early-stop :limit skews :files-searched
+                  (grep-with-rg root paths pattern norm rg-bin))
+                (when (and (= :rg engine) rg-bin)
+                  (grep-with-rg root paths pattern norm rg-bin))
+                (let [docs (keep (fn [p]
+                                   (try
+                                     {:path p :bytes (fs/read-all-bytes (include/file-of root p))}
+                                     (catch Exception _ nil)))
+                                 paths)]
+                  (search-docs docs pattern opts)))]
+    (merge res (scope-fields root (:globs norm) all-paths paths))))
 
 (defn project-root-for
   "The root `grep` searches from `cwd`, the same as `declare`

@@ -4,7 +4,11 @@
    for a consumer's `rg` call. `kimun grep PATTERN [--glob G]... [--literal]
    [--ignore-case] [--context N] [--limit N]`; the pattern is a regex unless
    `--literal`, files are the project's (git tracked plus untracked
-   non-ignored, as everywhere in kimun), binary files are skipped. Read-only:
+   non-ignored, as everywhere in kimun), binary files are skipped. The answer
+   says where it searched and what it left out, besides the matches:
+   `:root`, the `:globs` applied, the `:sources` folders included, `:skipped`
+   (`{:by-glob n :binary m}`) and `:git-ignored :not-searched` (git-ignored
+   files are not looked at, so they are not counted). Read-only:
    it writes nothing and opens no session."
   (:require [clojure.string :as str]
             [kimun.command.args :as args]
@@ -21,7 +25,8 @@
 (defn dispatch
   "Runs `kimun grep PATTERN ...`: `sub` is the pattern (the first positional),
    `args` any further positionals (none are taken). Answers the SDK `grep`
-   result `{:matches :files-searched :truncated}` under a `grep` envelope."
+   result `{:matches :files-searched :truncated :root :globs :sources :skipped
+   :git-ignored}` under a `grep` envelope."
   [sub args opts {:keys [cwd]}]
   (when-not (and (string? sub) (not (str/blank? sub)))
     (args/usage! "grep" sub "`kimun grep` needs a PATTERN" {:args (vec args)}))

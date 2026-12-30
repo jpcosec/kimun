@@ -18,7 +18,7 @@
     :signature "(grep pattern) | (grep pattern {:literal bool :ignore-case bool :glob glob-or-globs :context n :limit n})"
     :category "files"
     :read-only true
-    :doc "Search project file contents (pure Clojure; no rg/grep subprocess): pattern is a regex unless :literal true, :glob one or more include globs in kimun's glob syntax, :ignore-case, :context N lines before/after, :limit N matches. Honors git ignore (tracked + untracked non-ignored, as list-files) and skips binary files. Answers {:matches [{:path :line :column :text :before [..] :after [..]}] :files-searched n :truncated bool} in path,line order; :truncated true when :limit cut matches. A bad regex or bad option is :cli/usage. Read-only."
+    :doc "Search project file contents (pure Clojure; no rg/grep subprocess): pattern is a regex unless :literal true, :glob one or more include globs in kimun's glob syntax, :ignore-case, :context N lines before/after, :limit N matches. Honors git ignore (tracked + untracked non-ignored, as list-files) and skips binary files. Answers {:matches [{:path :line :column :text :before [..] :after [..]}] :files-searched n :truncated bool} in path,line order; :truncated true when :limit cut matches, plus the scope it searched under: :root, the :globs applied, :sources (the declared :sources folders that exist, {name path}), :skipped {:by-glob n :binary m}, and :git-ignored :not-searched (git-ignored files are not looked at, not counted). A bad regex or bad option is :cli/usage. Read-only."
     :example "(grep \"declare\" {:glob \"kimun/**/*.clj\" :limit 10})"}
    {:name "read-file"
     :signature "(read-file path)"

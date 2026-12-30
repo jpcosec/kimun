@@ -146,6 +146,38 @@
         (is (= 1 (:files-searched res))))
       (finally (fs/delete-tree dir)))))
 
+(deftest grep-answers-where-it-searched-and-what-it-left-out
+  (let [dir (sample-project)]
+    (try
+      (let [res (grep/grep-project (str dir) "needle" {})]
+        (is (= (str dir) (:root res)))
+        (is (= [] (:globs res)) "no --glob: no globs applied")
+        (is (= {} (:sources res)) "no :sources declared")
+        (is (= {:by-glob 0 :binary 1} (:skipped res))
+            "every listed file matched; blob.bin is the only binary, skipped with reason")
+        (is (= :not-searched (:git-ignored res))
+            "git-ignored files are not in the list: said as not looked at, not counted")
+        (is (= 3 (:files-searched res)) "the old fields are unchanged"))
+      (let [res (grep/grep-project (str dir) "needle" {:glob "*.md"})]
+        (is (= ["*.md"] (:globs res)))
+        (is (= {:by-glob 3 :binary 0} (:skipped res))
+            "three listed files did not match the glob; no binary among the matching")
+        (is (= 1 (:files-searched res))))
+      (finally (fs/delete-tree dir)))))
+
+(deftest grep-names-the-included-source-folders
+  (let [root (str (fs/create-temp-dir {:prefix "kimun-grep-scope-"}))
+        ext (str (fs/create-temp-dir {:prefix "kimun-grep-scope-ext-"}))]
+    (try
+      (spit (str (fs/path root "kimun.include.edn"))
+            (pr-str {:include/version 1 :models [] :documents []
+                     :sources {"ext" ext "gone" "/no/such/dir"}}))
+      (spit (str (fs/path ext "a.md")) "needle\n")
+      (let [res (grep/grep-project root "needle" {})]
+        (is (= {"ext" ext} (:sources res))
+            "the declared source folders that exist, by name and declared path; the missing one is not included"))
+      (finally (fs/delete-tree root) (fs/delete-tree ext)))))
+
 (deftest grep-is-in-the-sdk-catalog
   (let [entry (first (filter #(= "grep" (:name %)) (:catalog files-sdk/group)))]
     (is (some? entry))
