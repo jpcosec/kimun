@@ -515,3 +515,26 @@
             [acc seen])))
       [[] #{}]
       ordered))))
+
+(defn locked-package-files
+  "Every file a `kimun.lock.edn` entry of `root` pins, as `[{:rel label :abs path}]`, Ring-ordered:
+   the package's `pkg.edn` (`locked:<id>/pkg.edn`) and its `.clj` entry (`locked:<id>/<entry>`),
+   whether the package lives inside or outside `root`; only the ones that exist on disk. What a
+   watcher of the project must stat besides its own tree."
+  [root]
+  (let [{:keys [manifests]} (discover-locked root)
+        ordered (sort-by (fn [m] [(long (or (:ring m) 99)) (str (:id m))]) manifests)]
+    (into []
+          (mapcat (fn [m]
+                    (let [mpath (:manifest-path m)
+                          mabs (str (if (fs/absolute? mpath)
+                                       (fs/path mpath)
+                                       (fs/absolutize (fs/path root mpath))))
+                          entry (:entry m)]
+                      (cond-> [(when (fs/regular-file? mabs)
+                                {:rel (str "locked:" (:id m) "/pkg.edn") :abs mabs})]
+                        (and (string? entry) (str/ends-with? entry ".clj"))
+                        (conj (let [abs (str (fs/normalize (fs/absolutize (fs/path (fs/parent mabs) entry))))]
+                                (when (fs/regular-file? abs)
+                                  {:rel (str "locked:" (:id m) "/" entry) :abs abs})))))))
+          ordered)))

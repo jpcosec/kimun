@@ -239,3 +239,25 @@
       (is (= "urn:same:" (:iri (first conflicts))))
       (is (= "link" (:local (first conflicts))))
       (is (= ['desk/a 'desk/b] (:packages (first conflicts)))))))
+
+(deftest locked-package-files-lists-pkg-edn-and-entry-inside-or-outside-the-root
+  (let [root (ktu/temp-dir "kimun-pkg-files-")
+        ext (ktu/temp-dir "kimun-pkg-files-ext-")
+        sha (apply str (repeat 64 "c"))]
+    (try
+      (spit (str (fs/path ext "pkg.edn"))
+            (pr-str {:id 'ext/view :ring 1 :version "0.1.0" :entry "src/view.clj" :sha256 sha}))
+      (fs/create-dirs (fs/path ext "src"))
+      (spit (str (fs/path ext "src" "view.clj")) "(ns ext.view)\n")
+      (spit (str (fs/path root "kimun.lock.edn"))
+            (pr-str [{:id 'ext/view :path (str (fs/relativize (fs/path root) (fs/path ext))) :sha256 sha}]))
+      (let [files (resolver/locked-package-files (str root))]
+        (is (= #{"locked:ext/view/pkg.edn" "locked:ext/view/src/view.clj"}
+               (set (map :rel files)))
+            "the pkg.edn and the .clj entry of the lock entry, labeled locked:<id>/…")
+        (is (every? #(fs/regular-file? (:abs %)) files))
+        (is (some #(str/includes? (:abs %) "kimun-pkg-files-ext-") files)
+            "the package lives outside the root and its files are absolute"))
+      (finally
+        (fs/delete-tree root)
+        (fs/delete-tree ext)))))

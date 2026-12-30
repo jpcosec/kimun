@@ -5,3 +5,5 @@
 (defn check-project "Delegates to `kimun.pkg.resolver/check-project`; see the component interface." [& args] (apply impl/check-project args))
 
 (defn locked-clj-entries "Delegates to `kimun.pkg.resolver/locked-clj-entries`; see the component interface." [& args] (apply impl/locked-clj-entries args))
+
+(defn locked-package-files "Delegates to `kimun.pkg.resolver/locked-package-files`; see the component interface." [& args] (apply impl/locked-package-files args))

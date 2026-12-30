@@ -26,6 +26,24 @@
   [host activity]
   (core/prov-activity host activity))
 
+(defn ignored-skip-set
+  "The paths a stat walk of `root` must not enter because git ignores them and no
+   `:generated` glob marks them: the project's own and each declared `:sources` folder's
+   (under its `@name/…` name). Computed with git; `stat-signature` keeps it in its
+   `:ignored`, so the walk that compares signatures needs no git."
+  [root]
+  (core/ignored-skip-set root))
+
+(defn stat-signature
+  "Stats of everything a session of `root` may read, walked without git: `{:stats {rel
+   [mtime size ctime]} :ignored #{…}}`. `extra-files` (`{:rel :abs}`) are stat'ed besides
+   the tree (the `pkg.edn` and `.clj` entry of each lock package, inside or outside
+   `root`); `ignored` is the skip set of `ignored-skip-set` to walk with. Equal
+   signatures mean nothing the session may read changed on disk."
+  ([root] (core/stat-signature root))
+  ([root extra-files] (core/stat-signature root extra-files))
+  ([root extra-files ignored] (core/stat-signature root extra-files ignored)))
+
 (defn observe
   "`wm` with the entries of `paths` as the files under `root` are now, without those of
    `gone`, and with the commit HEAD is at now: what a sync takes before reading them."

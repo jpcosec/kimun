@@ -5,7 +5,12 @@
             [clojure.string :as str]
             [kimun.kernel.interface.err :as err]
             [kimun.git.interface :as git]
-            [kimun.include.config :as inc]))
+            [kimun.include.config :as inc])
+  (:import [java.io File]))
+
+(def ignore-file
+  "The name of git's ignore files."
+  ".gitignore")
 
 (def ^:private managed-start "# >>> kimun include (managed) >>>")
 (def ^:private managed-end "# <<< kimun include <<<")
@@ -86,6 +91,56 @@
                    (let [d (glob-dir g)]
                      (or (= "" d) (= d rel) (str/starts-with? d (str rel "/")) (str/starts-with? rel (str d "/")))))
                  globs)))
+
+(defn self-closing-ignore-dir?
+  "True when the ignore file of directory `dir` ignores everything in it and brings nothing
+   back (a bare `*` and no `!` line), as the virtualenvs and tool caches write theirs."
+  [^File dir]
+  (let [f (File. dir ^String ignore-file)]
+    (and (.isFile f)
+         (let [lines (try (map str/trim (str/split-lines (slurp f))) (catch Exception _ nil))]
+           (boolean (and (some #{"*"} lines) (not-any? #(str/starts-with? % "!") lines)))))))
+
+(defn named-by-ignore-rule
+  "Which of the directories `dirs` (relative to `root`) a git ignore rule names, whatever they
+   hold now (`check-ignore --no-index`). Empty outside a git work tree."
+  [root dirs]
+  (if (seq dirs)
+    (let [nul (str (char 0))
+          {:keys [exit out]} (git/run root ["check-ignore" "--no-index" "-z" "--stdin"]
+                                      :in (str (str/join nul dirs) nul))]
+      (if (zero? exit)
+        (into #{} (remove str/blank?) (str/split out (re-pattern nul)))
+        #{}))
+    #{}))
+
+(defn- closed-dirs
+  "The directories of `ignored` (`git/ignored-paths`) under which nothing can show up without a
+   change of the ignore rules that are read: named by one (`named-by-ignore-rule`), or ignoring
+   themselves whole (`self-closing-ignore-dir?`). A directory git lists only because all it
+   holds now is ignored is not closed."
+  [root ignored]
+  (let [dirs (filterv #(.isDirectory (File. (str root) (str %))) ignored)
+        named (named-by-ignore-rule root dirs)]
+    (into #{} (filter #(or (named %) (self-closing-ignore-dir? (File. (str root) (str %))))) dirs)))
+
+(defn unreadable-ignored
+  "What git ignores under `root` (relative paths, whole ignored directories collapsed, as
+   `git/ignored-paths` says) that no `:generated` glob of `<root>/kimun.include.edn` marks and
+   that can hold nothing readable: the ignored files, and of the ignored directories only the
+   closed ones — in a directory ignored just because of what it holds now, a new file may be
+   readable, so it stays watched. The paths a stat walk of `root` must not enter (the ignore
+   rules themselves stay watched). Nil outside a git work tree."
+  [root]
+  (when-let [ignored (git/ignored-paths (str root))]
+    (let [marked (generated-globs root)
+          closed (closed-dirs root ignored)]
+      (into #{}
+            (remove (fn [rel]
+                      (or (may-hold-generated? marked rel)
+                          (and (not (contains? closed rel))
+                               (.isDirectory (File. (str root) (str rel)))))))
+            ignored))))
 
 (defn- matches-any? [globs]
   (let [rxs (mapv inc/compile-glob globs)]
