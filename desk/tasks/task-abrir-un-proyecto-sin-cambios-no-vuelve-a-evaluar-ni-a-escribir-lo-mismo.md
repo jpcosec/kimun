@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-30T12:58:35Z'
+  at: '2026-12-30T20:51:35Z'
   authority: generated
   via: save_document_payload
 id: task-abrir-un-proyecto-sin-cambios-no-vuelve-a-evaluar-ni-a-escribir-lo-mismo
@@ -49,7 +49,7 @@ Perfilar el reinicio por fase y corregir lo que domine en abrir el proyecto. Com
 
 _Outline the expected implementation route or affected surface._
 
-Guardar en disco lo evaluado de cada archivo, con clave por contenido: su texto, el de lo que requiere y la versión de kimun. Lo que lleva funciones (lectores, recetas, proyecciones) se evalúa igual. El grafo de los paquetes se arma una vez y se guarda; session/open ya acepta :hydrated-db y project-session no lo ofrece. Se lee como datos, nunca se evalúa; se escribe con archivo temporal y rename. Una entrada ilegible se ignora y se rehace.
+Primero perfilar por fase, en CPU, el reinicio con la base guardada: lo medido hasta ahora dice que domina cargar el grafo guardado (25 a 38 s con 9.000 proposiciones y la máquina cargada). Dos pistas de legos en bb: sources.edn se abre 60 veces al abrir un proyecto (load-default-prefixes en name-resolution/resolve.cljc, y gate.cljc) y abrir cuesta unos 0,34 ms de CPU por hecho, lineal; caso mínimo sintetico.py en runs/medidas/2026-12-30-abrir/ de la rama documento de legos.
 
 ## Validation
 
