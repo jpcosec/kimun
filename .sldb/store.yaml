@@ -339,6 +339,7 @@ include:
   - desk/tasks/task-una-consulta-sparql-sobre-un-grafo-que-no-cambio-no-lo-vuelve-a-exportar.md
   - desk/tasks/task-check-juzga-cada-regla-en-su-contexto-y-entrega-cada-choque-como-dato-pendiente-mientras-la-base-no.md
   - desk/tasks/task-declarar-en-un-archivo-nuevo-no-recarga-el-proyecto-entero.md
+  - desk/tasks/task-los-embeddings-vuelven-a-entregar-vectores-a-quien-compara-textos-entre-si.md
 graph_backend: networkx
 policy: {}
 project_graph:
