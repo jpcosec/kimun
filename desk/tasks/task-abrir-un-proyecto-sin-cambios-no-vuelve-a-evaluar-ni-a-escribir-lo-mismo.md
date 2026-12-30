@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-30T12:44:17Z'
+  at: '2026-12-30T12:58:35Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-abrir-un-proyecto-sin-cambios-no-vuelve-a-evaluar-ni-a-escribir-lo-mismo
 status: draft
 summary: ''
@@ -37,13 +37,13 @@ legos midió (2026-12-30, bb, máquina cargada) 20 a 30 s para abrir un proyecto
 
 _Describe the concrete result this task must produce._
 
-Abrir un proyecto sin cambios en menos de 3 s bajo bb, también en un proceso nuevo; si cambia un archivo, solo se rehace lo suyo y lo que depende de él.
+Reiniciar el servicio residente sobre un proyecto sin cambios, con la base al día, toma pocos segundos hasta la primera respuesta.
 
 ## Scope
 
 _State what is in scope and what is out of scope._
 
-declaration (evaluación), project-session y session (abrir sobre un valor ya armado), graph (el valor de los paquetes). Los hechos, ids, orden y errores son los mismos que evaluando todo. No cambia el servicio residente ni la compilación de su código, que es otra tarea.
+Perfilar el reinicio por fase y corregir lo que domine en abrir el proyecto. Compilar el código del checkout es la tarea del servicio que no recompila. No se hace una caché para bb.
 
 ## Implementation Path
 
