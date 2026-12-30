@@ -57,6 +57,12 @@
   :read-only true
   :doc "Safely read a project file as {:path :kind :content :line-count}."
   :example "(read-file \"README.md\")"}
+ {:name "readings"
+  :signature "(readings) | (readings {:files true})"
+  :category "readings"
+  :read-only true
+  :doc "What the session knows of each `(reading …)` of the project, without reading any document again: {:known? true :readings [{:pattern :at :context :matched n :read n :failed [row…]}] :reading-errors [row…] :summary {:readings n :documents-matched m :documents-read m :documents-failed f}}, with the same field names as `kimun declare read`. Per reading: :pattern, :at (where it is declared) and :context, :matched files its pattern reached, :read of them its reader read, and :failed the rows of :reading-errors of that reading ({:path :pattern :at :type :message}, the line in :message as declaration-file:line:). With {:files true} each reading also carries :matched-files, the full list of files that matched. A reading that matched no file is listed with :matched 0, not omitted. :summary counts the distinct documents (the files the readers reach; :documents-failed the ones some reader failed on). It answers from what the session kept: after refresh! and when reopened from the saved database of the project; a `:sources` folder's files (`@name/…`) are among the matched. {:known? false :reason …} when this session knows no reading (--no-reading, or a database whose saved problems say none): nothing is invented."
+  :example "(readings {:files true})"}
  {:name "anchors"
   :signature "(anchors) | (anchors {:path p :since commit})"
   :category "anchors"

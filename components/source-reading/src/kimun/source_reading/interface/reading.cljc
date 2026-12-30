@@ -7,3 +7,5 @@
 (def doc-of "Delegates to `kimun.source-reading.core/doc-of`; see the component interface." impl/doc-of)
 
 (defn run "Delegates to `kimun.source-reading.core/run`; see the component interface." [& args] (apply impl/run args))
+
+(defn matched-files "Delegates to `kimun.source-reading.core/matched-files`; see the component interface." [& args] (apply impl/matched-files args))

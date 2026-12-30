@@ -234,11 +234,22 @@
     {:ops (ops-from-emitted emitted)
      :reading-errors errors}))
 
+(defn- reading-files-of
+  "Per reading of the readers `rs` the files its pattern matched over `paths`, as
+   `{:pattern :at :context :matched [path…]}` (`:matched` over `paths` only, so with a
+   partial `paths` it is the ones of those that match)."
+  [rs paths exclude]
+  (mapv (fn [r]
+          (assoc (select-keys r [:pattern :at :context])
+                 :matched (vec (reading/matched-files r paths exclude))))
+        rs))
+
 (defn reading-assert-ops
   "Computes `:assert` transaction ops emitted by `(reading ...)` readers under `root`.
    When `file-paths` is supplied, limits inspection to those project paths.
    When `tolerant?` is true, isolates broken `.clj` declaration files instead of aborting.
-   Optional `opts`: `{:eval-cache atom :reading-mem-cache atom}`."
+   Optional `opts`: `{:eval-cache atom :reading-mem-cache atom}`. The answer also carries
+   `:reading-files`, the per-reading files each pattern matched over the paths inspected."
   ([root sources] (reading-assert-ops root sources nil false {}))
   ([root sources file-paths] (reading-assert-ops root sources file-paths false {}))
   ([root sources file-paths tolerant?] (reading-assert-ops root sources file-paths tolerant? {}))
@@ -268,9 +279,12 @@
                 :readers rs
                 :exclude gen-paths
                 :reading-errors errors
+                :reading-files (reading-files-of rs ps gen-paths)
                 :decl-errors (vec (:errors t-res))})
-             {:ops [] :readers rs :exclude gen-paths :reading-errors [] :decl-errors (vec (:errors t-res))}))
-         {:ops [] :readers [] :exclude gen-paths :reading-errors [] :decl-errors (vec (:errors t-res))})))))
+             {:ops [] :readers rs :exclude gen-paths :reading-errors []
+              :reading-files (reading-files-of rs ps gen-paths) :decl-errors (vec (:errors t-res))}))
+         {:ops [] :readers [] :exclude gen-paths :reading-errors [] :reading-files []
+          :decl-errors (vec (:errors t-res))})))))
 
 (declare projection-post-db-fn database-dir branch)
 
@@ -286,11 +300,12 @@
 
 (defn- save-problems!
   "Keeps next to the database what `session` knows of documents with problems and of the
-   files its readers read, and the state of the database it goes with: a later session
-   opened from it reads no document that did not change and runs no declaration to know them."
+   files each reading matched, and the state of the database it goes with: a later session
+   opened from it reads no document that did not change, runs no declaration to know them
+   and answers what each reading reached. `:reading-files` stays nil when it is not known."
   [root session]
   (when (= :database (session/backend-kind session))
-    (let [{:keys [watermark reading-rows reader-patterns projection-report problems-file]}
+    (let [{:keys [watermark reading-rows reader-patterns reading-files projection-report problems-file]}
           (session/remembered session)
           file (or problems-file (problems-file-of root))
           tmp (str file ".tmp-" (System/nanoTime))]
@@ -298,6 +313,7 @@
            (spit tmp (pr-str {:state (state-of watermark)
                               :reading (vec reading-rows)
                               :reader-patterns reader-patterns
+                              :reading-files (some-> reading-files vec)
                               :findings (vec (:findings projection-report))}))
            (fs/move tmp file {:atomic-move true :replace-existing true})
            ;; a file left behind goes with a state the database may no longer have
@@ -306,19 +322,42 @@
              (fs/delete-if-exists file))))))
 
 (defn- saved-problems
-  "`{:reading rows :reader-patterns patterns :findings findings}` as `save-problems!` left them for the database
-   that keeps the watermark `wm`, nil when unknown: the process may have died between
-   writing one and the other."
+  "`{:reading rows :reader-patterns patterns :reading-files rows :findings findings}` as
+   `save-problems!` left them for the database that keeps the watermark `wm`, nil when
+   unknown: the process may have died between writing one and the other."
   [root wm]
   (try (let [saved (edn/read-string (slurp (str (problems-file-of root))))]
          (when (= (:state saved) (state-of wm)) saved))
        (catch Exception _ nil)))
 
-(defn keep-reading-rows!
-  "Keeps in `session` the `rows` of the documents its readers could not read."
-  [root session rows]
-  (session/remember! session {:reading-rows (vec rows)} (:last-sync (session/remembered session)))
+(defn keep-reading-state!
+  "Keeps in `session` what the readers of `rdata` (`reading-assert-ops`) did: the rows of
+   the documents they could not read (`:reading-errors`, as `:reading-rows`) and, per
+   reading, the files its pattern matched (`:reading-files`), and saves both with the
+   database. Without `rdata` (`:no-reading`) only the rows are kept, empty: no reading
+   happened, so no reading is known."
+  [root session rdata]
+  (session/remember! session (cond-> {:reading-rows (vec (:reading-errors rdata))}
+                                rdata (assoc :reading-files (vec (:reading-files rdata))))
+                     (:last-sync (session/remembered session)))
   (save-problems! root session))
+
+(defn- merge-reading-files
+  "The remembered `:reading-files` `rows` after `changed` files were read again and
+   `deleted` ones are gone: a file matches the pattern of its path, so the deleted leave
+   and the changed that match join. `readers` (the compiled readers, nil when none is
+   known) and `exclude` say which of `changed` each pattern reaches. Nil stays nil: what
+   is not known is not invented."
+  [rows readers exclude changed deleted]
+  (when rows
+    (let [gone (set deleted)
+          reader-of (into {} (map (juxt :pattern identity)) readers)]
+      (mapv (fn [{:keys [pattern matched] :as row}]
+              (let [newly (if-let [r (get reader-of pattern)]
+                            (reading/matched-files r changed exclude)
+                            [])]
+                (assoc row :matched (vec (sort (distinct (into (remove gone matched) newly)))))))
+            rows))))
 
 (defn projection-problems
   "The rows `{:path :field :type :message}` of the documents the projections of `session`
@@ -471,7 +510,7 @@
                                                      (projection-post-db-fn root sources cache-opts))
                                        :tolerant? tol?}
                                 before (assoc :watermark #(watermark/as-read host/host before @*read*))))
-     (keep-reading-rows! root session (:reading-errors rdata))
+     (keep-reading-state! root session rdata)
      (when sig
        (session/remember! session {:stat-sig sig} (:last-sync (session/remembered session))))
      rdata)))
@@ -493,10 +532,10 @@
   [root session retract-set changed-vec {:keys [sources readers-cache tol? cache-opts activity-fn]}]
   (reading-once
   (let [kept-wm (:watermark (session/remembered session))
+        ;; retracted and not read again: no longer a file of the project
+        deleted (remove (set changed-vec) retract-set)
         before (when kept-wm
-                 ;; retracted and not read again: no longer a file of the project
-                 (watermark/observe host/host root kept-wm changed-vec
-                                    (remove (set changed-vec) retract-set)))
+                 (watermark/observe host/host root kept-wm changed-vec deleted))
         db0 (session/file-db session)
         retract-set (set retract-set)
         cached-rs (when readers-cache @readers-cache)
@@ -542,7 +581,12 @@
                               :reading-rows
                               (into (into [] (remove (comp (into retract-set changed-vec) :path))
                                           (:reading-rows (session/remembered session)))
-                                    (:reading-errors rdata)))
+                                    (:reading-errors rdata))
+                              :reading-files
+                              (merge-reading-files (:reading-files (session/remembered session))
+                                                   (or (:readers rdata) (:readers cached-rs))
+                                                   (or (:exclude rdata) (:exclude cached-rs))
+                                                   changed-vec deleted))
                        work)
     {:db-after (session/apply-incremental! session db-after
                                            (cond-> {:retract-sources touched
@@ -685,8 +729,9 @@
             new-wm (watermark/compute host/host root sources all-files (:files old-wm))
             diff (watermark/diff old-wm new-wm)
             known (saved-problems root old-wm)
-            ;; a database whose problems are not known cannot say them: read everything again
-            mode (if known (:mode diff) :rebuild)
+            ;; a database whose problems, or what its readings reached, are not known cannot
+            ;; say them: read everything again
+            mode (if (:reading-files known) (:mode diff) :rebuild)
             tol? (boolean (:tolerant? base-opts))
             hdb (when (not= :rebuild mode) (graph-store/latest-db store))]
         (cond
@@ -706,6 +751,7 @@
                                        :state-extra (cond-> {:engine-mode :noop
                                                              :reading-rows (:reading known)
                                                              :reader-patterns patterns
+                                                             :reading-files (:reading-files known)
                                                              :problems-file (problems-file-of root)
                                                              :stat-sig sig
                                                              ;; the one stored, which says the same files
@@ -732,6 +778,7 @@
                                        :state-extra (cond-> {:engine-mode :incremental-files
                                                              :reading-rows (:reading known)
                                                              :reader-patterns (reader-patterns rdata)
+                                                             :reading-files (:reading-files known)
                                                              :problems-file (problems-file-of root)
                                                              :stat-sig sig
                                                              :changed-files changed-vec
@@ -772,6 +819,7 @@
                                        :state-extra {:engine-mode :rebuild
                                                      :reading-rows (vec (:reading-errors rdata))
                                                      :reader-patterns (reader-patterns rdata)
+                                                     :reading-files (vec (:reading-files rdata))
                                                      :problems-file (problems-file-of root)
                                                      :stat-sig sig}))]
             (reset! session-box s)
@@ -935,7 +983,7 @@
                                                  :watermark (when wm #(watermark/as-read host/host wm @*read*))
                                                  :state-extra (when sig {:stat-sig sig})))]
                 (reset! session-box session)
-                (keep-reading-rows! root session (:reading-errors reading-data))
+                (keep-reading-state! root session reading-data)
                 {:root root
                  :reading-errors (vec (or (:reading-errors reading-data) []))
                  :declaration-errors (:declaration-errors (session/snapshot session))

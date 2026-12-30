@@ -2,7 +2,7 @@
 estado: vigente
 posee: contrato de superficie para consumidores (RS2)
 fuentes: [bases/cli/, bases/http/, bases/mcp/, python/]
-al: 2026-12-28
+al: 2026-12-30
 ---
 
 # Superficie de kimun para sus consumidores (contrato RS2)
@@ -98,6 +98,10 @@ Todo comando, ruta y herramienta MCP devuelve **un** envelope (`docs/v2/06 §1`,
   envelope lo arma `components/envelope/src/kimun/envelope/core.cljc`.
 - Un consumidor no debe parsear texto humano ni contar líneas: lee `:ok`, `:data`, `:error.type`
   y `:exit`.
+- **Qué calzó cada lectura, qué se leyó y qué no**: `kimun eval '(readings)'` (forma de sólo
+  lectura, categoría `readings`; con `(readings {:files true})` sale la lista completa de
+  archivos que calzaron) responde por cada `(reading …)` del proyecto cuántos archivos calzó,
+  cuántos se leyeron y cuáles fallaron con ruta, línea y motivo, sin releer ningún documento.
 
 ### El pod tree-sitter para quien vendoriza kimun (2026-12-14)
 

@@ -64,6 +64,19 @@
 
 (defn- clean [p] (str/replace (include/normalize-path p) #"^(\./)+" ""))
 
+(defn candidate-paths
+  "The `paths` (relative to the root) `run` reads: cleaned, without the `exclude` ones and
+   the files under `kimun/`."
+  [paths exclude]
+  (let [skip (into #{} (map clean) exclude)]
+    (into [] (remove #(or (contains? skip %) (str/starts-with? % "kimun/"))) (map clean paths))))
+
+(defn matched-files
+  "The files of `paths` the pattern of the reader `r` reaches, over the same candidate set
+   `run` reads: `(props/members (:pattern r) (candidate-paths paths exclude))`."
+  [r paths exclude]
+  (props/members (:pattern r) (candidate-paths paths exclude)))
+
 (defn- declared-type
   "The `:declare/*` ex-data along the cause chain of `e`, or nil."
   [e]
@@ -181,8 +194,7 @@
    `{:blob-hashes {path sha} :content-hash? bool :reader-key (fn [r] str) :get (fn [key] {:emitted [...]}) :put! (fn [key entry] ...)}`.
    Files under `kimun/` are never read. What a reader returns is ignored: only what it emits counts."
   [readers paths {:keys [read-now timeout-ms exclude cache declared-sources] :or {timeout-ms declare/default-timeout-ms}}]
-  (let [skip (into #{} (map clean) exclude)
-        candidates (vec (remove #(or (contains? skip %) (str/starts-with? % "kimun/")) (map clean paths)))
+  (let [candidates (candidate-paths paths exclude)
         docs (atom {})
         doc-for (fn [path text] (or (get @docs path) (let [d (cached-doc-of path text)] (swap! docs assoc path d) d)))
         candidate-set (set candidates)
