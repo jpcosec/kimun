@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-31T07:15:49Z'
+  at: '2026-12-31T09:47:48Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-la-primera-escritura-de-una-sesion-cuesta-como-las-siguientes
 status: draft
 summary: ''
@@ -49,7 +49,7 @@ project-writer (sdk-decl-graph!), declaration y project-session. No cambia qué 
 
 _Outline the expected implementation route or affected surface._
 
-1. Perfilar por fase la primera escritura, en la JVM y en bb, con un grafo vacío y uno grande. 2. Ver si la apertura puede dejar listo el grafo de declaraciones y su caché de evaluación. 3. Un archivo cambiado entre abrir y escribir se vuelve a evaluar. Guion de legos: runs/medidas/2026-12-31-primera-orden/escritura.clj, rama primera-orden de legos.
+1. Perfilar por fase la primera escritura, en la JVM y en bb, con un grafo vacío y uno grande. 2. Ver si la apertura puede dejar listo el grafo de declaraciones y su caché de evaluación. 3. Un archivo cambiado entre abrir y escribir se vuelve a evaluar. Guion de legos: runs/medidas/2026-12-31-primera-orden/escritura.clj, rama primera-orden de legos. 4. Contar los procesos git: legos midió con 2a31ad34, en un proyecto de 3 proposiciones, 18 fijos por escritura (27 la primera) y 6 más que antes al abrir sin historia (de 1 a 7). Guion: rama subir-kimun de legos, runs/medidas/2026-12-31-kimun-2a31ad34/.
 
 ## Validation
 
