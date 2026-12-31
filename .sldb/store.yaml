@@ -335,7 +335,6 @@ include:
   - desk/tasks/task-declarar-en-un-archivo-nuevo-no-recarga-el-proyecto-entero.md
   - desk/tasks/task-una-deduccion-por-cadena-de-propiedades-dice-su-regla-y-sus-premisas.md
   - desk/tasks/task-abrir-un-proyecto-sin-cambios-no-vuelve-a-evaluar-ni-a-escribir-lo-mismo.md
-  - desk/tasks/task-declarar-desde-eval-en-el-servicio-no-vuelve-a-abrir-la-sesion.md
   - desk/tasks/task-listar-y-buscar-en-una-carpeta-de-fuera-declarada-en-sources.md
   - desk/tasks/task-la-notacion-component-no-repite-un-hijo-en-contains.md
   - desk/tasks/task-q-y-about-pueden-responder-solo-con-lo-que-sigue-en-pie-tras-replaces.md
