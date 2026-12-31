@@ -10,6 +10,10 @@
 
 (defn in-force "Delegates to `kimun.proposition.validity/in-force`: the statements a validity leaves in." [& args] (apply validity/in-force args))
 
+(defn with-replaced "Delegates to `kimun.proposition.validity/with-replaced`: a `not-in-force` answer with what `:replaces` takes out added." [& args] (apply validity/with-replaced args))
+
+(defn standing-validity "Delegates to `kimun.proposition.validity/standing-validity`: `validity` with what `:replaces` takes out added — the one notion of standing." [& args] (apply validity/standing-validity args))
+
 (defn left-out "Delegates to `kimun.proposition.validity/left-out`: what an answer says of the statements left out." [& args] (apply validity/left-out args))
 
 (defn left-out-lines "Delegates to `kimun.proposition.validity/left-out-lines`: the same as lines of text." [& args] (apply validity/left-out-lines args))

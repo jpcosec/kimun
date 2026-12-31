@@ -192,3 +192,52 @@
                (first (v/left-out-lines left))))))
     (testing "never true or false"
       (is (not (re-find #"(?i)\b(is|are|was) (true|false)\b|\bfalse\b(?!\))" (str/replace (str/join "\n" lines) "not in force is not false" "")))))))
+
+(deftest what-replaces-takes-out-does-not-stand
+  (let [a (p (id "e") "frontend/usa" {:term "frontend"} {:term "moment"})
+        h (p (id "f") "frontend/usa" {:term "frontend"} {:term "haciendo"} :replaces (id "e"))
+        z (p (id "g") "frontend/usa" {:term "frontend"} {:term "cerrada"} :replaces (id "f"))
+        ;; going back to the first value: the same statement asserted again, with a :rev,
+        ;; replacing the last one
+        back (p (id "e") "frontend/usa" {:term "frontend"} {:term "moment"}
+                :replaces (id "g") :rev 3 :also-at [{:rev 3 :replaces (id "g")}])
+        a-rev (assoc a :rev 0)
+        h-rev (assoc h :rev 1)
+        z-rev (assoc z :rev 2)
+        dep (p (id "9") "vocab.owl/deprecated" {:proposition (id "b")} true)
+        props (fn [& ps] (into base (vec ps)))]
+    (testing "one :replaces: the old one does not stand, and the why names what replaces it"
+      (let [ps [a h]
+            v (v/not-standing ps {:now now})]
+        (is (= [(id "e")] (keys (:statements v))))
+        (is (= {:reason :replaced :replaced-by (id "f")}
+               (select-keys (get-in v [:statements (id "e")]) [:reason :replaced-by])))
+        (is (str/starts-with? (v/why-text (get-in v [:statements (id "e")])) "replaced by ffffffffffff"))
+        (is (= [h] (v/in-force ps v)))))
+    (testing "two :replaces in a chain: both earlier ones do not stand"
+      (let [ps [a h z]
+            v (v/not-standing ps {:now now})]
+        (is (= #{(id "e") (id "f")} (set (keys (:statements v)))))
+        (is (= [z] (v/in-force ps v)))))
+    (testing "back to the first value: only the first assertion stands again"
+      (let [ps [a-rev h-rev z-rev back]
+            v (v/not-standing ps {:now now})]
+        (is (= #{(id "f") (id "g")} (set (keys (:statements v)))))
+        (is (= [a-rev back] (v/in-force ps v)))))
+    (testing "a deprecated statement does not stand either, and both reasons compose"
+      (let [ps (props a h dep)
+            v (v/not-standing ps {:now now :seen {(id "9") (pubs 3)}})]
+        (is (= #{(id "e") (id "b")} (set (keys (:statements v)))))
+        (is (= :deprecated (get-in v [:statements (id "b") :reason])))
+        (is (= :replaced (get-in v [:statements (id "e") :reason])))
+        (is (= 2 (:count (v/left-out ps v))))))
+    (testing "standing-validity composes the same as a command asks it"
+      (let [ps (props a h dep)
+            v (v/standing-validity ps {:now now :history (history {(id "f") 2 (id "9") 3})})]
+        (is (= #{(id "e") (id "b")} (set (keys (:statements v)))))
+        (is (= (pubs 3) (get-in v [:statements (id "b") :since])))
+        (is (= (pubs 2) (get-in v [:statements (id "e") :since])) "the replacer's publication is read too")))
+    (testing "without any :replaces and no validity written, nothing is out"
+      (let [v (v/not-standing base {:now now})]
+        (is (= {} (:statements v)))
+        (is (= base (v/in-force base v)))))))

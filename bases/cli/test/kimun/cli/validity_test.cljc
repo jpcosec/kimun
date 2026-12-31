@@ -312,3 +312,53 @@
           (let [unread (:unread (value "(not-in-force)"))]
             (is (= 1 (count unread)))
             (is (str/includes? (:why (first unread)) (str "the rule frontend/FechasConMoment is the statement prop:" rule)))))))))
+
+(deftest q-and-declare-about-with-standing-answer-only-what-stands
+  (with-project
+    (fn [p]
+      (fs/copy-tree (str (fs/path sources "r1")) p {:replace-existing true})
+      (fs/copy-tree (str (fs/path sources "r2")) p {:replace-existing true})
+      (fs/delete (fs/path p "kimun" "produccion.clj")))
+    (fn []
+      (publish! "qa: the README says OAuth, the configuration says SAML")
+      (let [oauth (id-of "despliegue/modo-de-autenticacion" "qa" "OAuth")
+            saml (id-of "despliegue/modo-de-autenticacion" "qa" "SAML")
+            q (fn [form] (value form))
+            results-ids (fn [data] (set (map (comp :id :proposition) (:results data))))
+            about (fn [& more] (get-in (apply run "declare" "about" "api-de-pagos" more) [:data]))
+            add-qa (fn [form] (let [e (run "declare" "add" "--to" "kimun/qa.clj" "--by" "jp" form)]
+                                (is (true? (get-in e [:data :added])) (str form " -> " (pr-str (:error e)))) e))]
+        (is (every? string? [oauth saml]))
+        (testing "without the option the answers are the ones of today"
+          (is (= #{oauth saml} (set (map :id (q "(q {:r \"despliegue/modo-de-autenticacion\" :context \"qa\"})")))))
+          (is (contains? (results-ids (about)) oauth))
+          (is (not (contains? (about) :not-in-force))))
+        (testing "a :replaces leaves the old fact out of q and of declare about --standing, and the answer says why and what replaces it"
+          (add-qa (str "^{:replaces \"" oauth "\"} (despliegue/modo-de-autenticacion api-de-pagos twofa)"))
+          (let [twofa (id-of "despliegue/modo-de-autenticacion" "qa" "twofa")
+                rows (q "(q {:r \"despliegue/modo-de-autenticacion\" :context \"qa\" :standing true})")
+                data (about "--standing")
+                left (:not-in-force data)]
+            (is (= #{saml twofa} (set (map :id rows))))
+            (is (not (contains? (results-ids data) oauth)))
+            (is (contains? (results-ids data) saml))
+            (is (= 1 (:count left)))
+            (is (= [oauth] (map :id (:statements left))))
+            (is (= :replaced (keyword (get-in left [:statements 0 :why :reason]))))
+            (is (= twofa (get-in left [:statements 0 :why :replaced-by])))
+            (is (= (count (:results data)) (get-in data [:summary :results])))))
+        (testing "a deprecated fact is out too: one notion of standing"
+          (add (str "(owl/deprecated prop:" saml " true)") "--context" "vigencia"
+               "--require" "vocab.owl" "--require" "vocab.dcterms" "--require" "vocab.prov" "--require" "vocab.kimun")
+          (let [rows (q "(q {:r \"despliegue/modo-de-autenticacion\" :context \"qa\" :standing true})")
+                data (about "--standing")
+                left (:not-in-force data)]
+            (is (= #{(id-of "despliegue/modo-de-autenticacion" "qa" "twofa")} (set (map :id rows))))
+            (is (= 2 (:count left)))
+            (is (= #{oauth saml} (set (map :id (:statements left)))))
+            (is (= #{:replaced :deprecated} (set (map (comp :reason :why) (:statements left)))))))
+        (testing "asked by proposition with --standing, the out one is named in :not-in-force"
+          (let [data (get-in (run "declare" "about" "--proposition" (subs oauth 0 12) "--standing") [:data])
+                left (:not-in-force data)]
+            (is (= [oauth] (map :id (:statements left))))
+            (is (= :replaced (keyword (get-in left [:statements 0 :why :reason]))))))))))

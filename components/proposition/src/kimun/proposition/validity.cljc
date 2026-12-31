@@ -18,7 +18,8 @@
    what the publications say comes in as data."
   (:require [clojure.string :as str]
             [kimun.kernel.interface.err :as err]
-            [kimun.proposition.properties :as properties]))
+            [kimun.proposition.properties :as properties]
+            [kimun.support.interface.support :as support]))
 
 (def relations
   "The relations read as validity, each with the reason it gives."
@@ -157,6 +158,53 @@
                        candidates)
      :unread (unread props)}))
 
+(defn- seen-of
+  "`{id publication}` of the statements `ids` that `history` (a function of a set of ids, as in
+   `validity`) says are said now, since which publication. Nil when there is no history or it
+   says none."
+  [ids history]
+  (when-let [h (and history (history (set ids)))]
+    (into {} (keep (fn [[id x]] (when (and (:said-now x) (:said-since x)) [id (:said-since x)]))) h)))
+
+
+;; STANDING. The one notion of «en pie» (what stands): not replaced by a newer proposition
+;; (`kimun.support.support/replaced-ids`) and in force (`not-in-force`). The two are composed
+;; here and nowhere else; what stands is asked with `:standing` in `q` and `about`.
+
+(defn with-replaced
+  "The `not-in-force` answer `v` of `props` with what `:replaces` takes out added to `:statements`:
+   the standing notion composed of the two functions that already exist. Each replaced
+   statement gets the why of the proposition that replaces it (the latest one):
+   `{:reason :replaced :replaced-by id :property :by :declared-at :id :since}`; `history`, when
+   given, answers since which publication each replacer is said."
+  ([props v] (with-replaced props v nil))
+  ([props v history]
+   (let [out (:statements v)
+         replaced (support/replaced-ids props)]
+     (if (empty? replaced)
+       v
+       (let [;; the latest assertion that :replaces each target: top-level or in :also-at,
+             ;; later ones win (the propositions are in assertion order)
+             replacers (reduce (fn [m p]
+                                  (reduce (fn [m e] (if-let [t (:replaces e)] (assoc m t p) m))
+                                          m (cons p (:also-at p))))
+                                {} props)
+             seen (seen-of (set (keep #(some-> (get replacers %) :id) replaced)) history)
+             extra (into {}
+                         (keep (fn [id]
+                                 (when (and (not (contains? out id)) (contains? replacers id))
+                                   (let [p (get replacers id)]
+                                     [id (assoc (row p :replaced seen) :replaced-by (:id p))]))))
+                         replaced)]
+         (if (empty? extra) v (update v :statements merge extra)))))))
+
+(defn not-standing
+  "The statements of `props` that do not stand at `:at`/`:now`/`:seen` of `opts`: `not-in-force`
+   plus what `:replaces` takes out (`with-replaced`; `:history` of `opts`, when given, says since
+   which publication each replacer is said). Same answer shape as `not-in-force`."
+  [props {:keys [history] :as opts}]
+  (with-replaced props (not-in-force props opts) history))
+
 (defn validity
   "`not-in-force` of `props` as a command asks it: `:as-of` of `opts` is the date or the
    instant asked («as it was on»; nil or blank: now), and `:history` answers, for a set of
@@ -189,9 +237,16 @@
                                    (str "how it was on " asked " cannot be answered: when a statement was said is the publication where kimun saw it, "
                                         "and this project has no database of publications that can be read now. `kimun publications` makes and lists them")
                                    {:as-of asked}))
-                    seen (when h (into {} (keep (fn [[id x]] (when (and (:said-now x) (:said-since x)) [id (:said-since x)]))) h))]
+                    seen (seen-of ids history)]
                 (not-in-force props {:at at :now now :seen seen})))
       asked (assoc :as-of asked))))
+
+(defn standing-validity
+  "`validity` of `props` with what `:replaces` takes out added (`with-replaced`): standing as a
+   command asks it (`:as-of`, `:history`, `:now`) — the one notion of «en pie», composed in one
+   place."
+  [props {:keys [history] :as opts}]
+  (with-replaced props (validity props opts) history))
 
 (defn in-force
   "The statements of `props` that are in force by `validity` (an answer of `not-in-force`),
@@ -214,6 +269,7 @@
     (str (case reason
            :deprecated (str "deprecated (" property " true)")
            :valid-until (str "it held until " until " (" property ")")
+           :replaced (str "replaced by " (short-id replaced-by) " (" property ", a proposition with :replaces)")
            :replaced-by (str "replaced by " (short-id replaced-by) " (" property "), which is in force")
            :valid-while (str "it held while " (short-id other) " did (" property "), and "
                              (if (= :not-said (:reason because))

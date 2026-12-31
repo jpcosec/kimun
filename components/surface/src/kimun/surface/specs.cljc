@@ -41,6 +41,7 @@
    :key         {:ref "K" :desc "The key a projection field is read from (models add-field)"}
    :k           {:ref "N" :desc "Maximum hits (`search`: ranked graph terms; default 10)"}
    :as-of       {:ref "DATE" :desc "check, declare about, declare sharing: as it was on DATE, 2026-06-01 (the whole day, UTC) or an instant 2026-06-01T12:00:00Z: which statements were in force then (default: today)"}
+   :standing   {:desc "declare about: only what stands — no statement another one :replaces and none not in force; :not-in-force in the answer says how many were left out, each with why and what replaces it" :coerce :boolean}
    :advance     {:desc "next: take the transition (through the activity log, revertible)" :coerce :boolean}
    :event       {:ref "E" :desc "next --advance: the event to take when the state accepts several"}
    :ranker      {:ref "R" :desc "search: bm25 | embedding (default: embedding when the optional adapter is active, else bm25)"}

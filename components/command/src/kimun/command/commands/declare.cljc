@@ -12,7 +12,7 @@
 (def spec
   "Options of the `declare` group (merged by `kimun.command.core`): `--context`,
    `--to`, `--path`, `--by`, `--entry`, `--exact`, `--proposition`,
-   `--declared-only`, `--check`, `--require`, and `--as-of`."
+   `--declared-only`, `--check`, `--require`, `--as-of`, and `--standing`."
   {:to {:ref "FILE" :desc "declare add/remove: declaration file under the project to append to or remove a form from"}
    :path {:ref "PATH" :desc "declare about: project file path relative to working directory; declare without: the file that goes silent, relative to the project root"}
    :part {:ref "EDN" :desc "declare without: only one part of the file, written as an answer shows it under :part, e.g. '[[\"Title\" \"Section\"] {:type :paragraph, :n 1}]'"}
@@ -23,6 +23,7 @@
    :exact {:desc "declare about: only the term itself, not the more specific ones (UI.view.dashboard under UI.view)" :coerce :boolean}
    :proposition {:ref "ID" :desc "declare about: inspect a proposition by its ID (whole, or its first 6 characters or more) and the propositions referencing it; declare without: only that one"}
    :as-of {:ref "DATE" :desc "check, declare about, declare sharing: as it was on DATE, 2026-06-01 (the whole day, UTC) or an instant 2026-06-01T12:00:00Z: which statements were in force then (default: today)"}
+   :standing {:desc "declare about: only what stands — no statement another one :replaces and none not in force; :not-in-force in the answer says how many were left out, each with why and what replaces it" :coerce :boolean}
    :declared-only {:desc "declare read: do not run the readers of (reading …); only what the declarations say" :coerce :boolean}
    :check {:desc "declare generate: do not write; say which generated files differ from what their recipe gives today (exit 3 if any)" :coerce :boolean}})
 
