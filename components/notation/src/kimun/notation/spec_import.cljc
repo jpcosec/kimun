@@ -169,7 +169,8 @@
   (let [s (session/open (cond-> {:sources [{:file file :text text}]} host (assoc :host host)))]
     (try
       (let [db (:db (session/snapshot s))
-            vd (views/view-data db view {:default-edges "all" :query-fn (session/query-fn s)})
+            vd (views/view-data db view {:default-edges "all" :query-fn (session/query-fn s)
+                                       :standing-fn (session/standing-fn s)})
             machine (when (= "statechart" nid) (scxml/machine db (first (:focus-nodes vd))))
             drawn (if machine
                     (spec-export/machine-view machine view (views/declared-titles db) (views/local-ids db))

@@ -11,6 +11,11 @@
      ids of the graph (the raw result goes in `:rows`);
    - `{:hierarchy prefix}`: every term named `prefix` or `prefix.…`.
 
+   A `:query` spec may also declare `:standing true`: its Datalog then runs over only what
+   stands (the same selection of `q` and `about` with `:standing true`, given by the
+   `:standing-fn` of `opts`), and the answer says under `:not-in-force` how many statements
+   were left out and why. A view that does not declare it answers as always.
+
    Around a focus, `:edges` chooses the edges: `\"tree\"` (the default) keeps
    only the traversal edges, those whose ends lie at consecutive distances
    from the focus, and counts the rest in `:hidden-edges`; `\"all\"` keeps
@@ -301,13 +306,21 @@
        vec))
 
 (defn- candidates
-  "`{:ordered [id …] :rows rows?}`: the node ids a valid `spec` chooses in
-   graph `g` of `db`, in truncation order."
-  [hidx db g spec query-fn]
+  "`{:ordered [id …] :rows rows? :not-in-force left?}`: the node ids a valid `spec` chooses in
+   graph `g` of `db`, in truncation order. `opts` carries `:query-fn` (Datalog over `db`)
+   and, for a spec with `:standing true`, `:standing-fn` (the session's standing selection of
+   `db`, as `{:query-fn :left-out}`); the query then runs over only what stands and
+   `:not-in-force` says what was left out."
+  [hidx db g spec {:keys [query-fn standing-fn]}]
   (let [nodes (:nodes g)
         rels (vec (:relations spec))
         tys (vec (:types spec))
-        node-ok? (fn [id] (types-match? hidx tys (get nodes id)))]
+        node-ok? (fn [id] (types-match? hidx tys (get nodes id)))
+        ids-of (fn [rows]
+                 (->> (scalars rows)
+                      (filter #(and (string? %) (contains? nodes %)))
+                      (filter node-ok?)
+                      distinct sort vec))]
     (cond
       (contains? spec :focus)
       (let [r (ref/parse (:focus spec))
@@ -323,12 +336,29 @@
         {:ordered (mapv key (sort-by (juxt val key) dist)) :dist dist :seeds seeds})
 
       (contains? spec :query)
-      (let [rows (query-fn (read-query spec))
-            ids (->> (scalars rows)
-                     (filter #(and (string? %) (contains? nodes %)))
-                     (filter node-ok?)
-                     distinct sort vec)]
-        {:ordered ids :rows (json-rows rows)})
+      (let [standing? (boolean (:standing spec))]
+        (when (and standing? (not standing-fn))
+          (err/raise :view/invalid
+                     (str "invalid view spec: :standing true needs the standing selection of the session "
+                          "(the caller gave no :standing-fn)")
+                     {:spec spec}))
+        (if-not standing?
+          (let [rows (query-fn (read-query spec))]
+            {:ordered (ids-of rows) :rows (json-rows rows)})
+          (let [q (read-query spec)
+                ;; as `q` with :standing: the answer over the whole db says which nodes the
+                ;; view looked at; the left-out statements are the ones that name them
+                ;; (a term is named "t" in the graph and "term:t" in the query rows)
+                shown (into #{} (filter string?) (scalars (query-fn q)))
+                ends (fn [p] (mapcat (fn [e]
+                                       (if (and (map? e) (contains? e :term))
+                                         [(ref/node-id e) (str "term:" (:term e))]
+                                         [(ref/node-id e)]))
+                                     [(:a p) (:b p)]))
+                {ask :query-fn left-out :left-out} (standing-fn db nil)
+                rows (ask q)
+                names? (fn [p] (boolean (some #(contains? shown %) (ends p))))]
+            {:ordered (ids-of rows) :rows (json-rows rows) :not-in-force (left-out names?)})))
 
       :else
       (let [prefix (:hierarchy spec)]
@@ -368,8 +398,9 @@
    :parent :origin}] :edges [{:id :source :target :relation
    :relation-ancestors :context}] :groups [{:id :label :parent :how}] :truncated
    bool}` (nodes also carry `:parent-how`, edges `:how`, `:by` and, with
-   ancestors, `:ancestors-how`, groups `:how`), plus `:view` for a declared view, `:rows` for a query and, around a
-   focus, `:hidden-edges` (how many edges between kept nodes `:edges \"tree\"`
+   ancestors, `:ancestors-how`, groups `:how`), plus `:view` for a declared view, `:rows`
+   for a query and, for a `:standing true` query, `:not-in-force` (how many statements were
+   left out and why), and, around a focus, `:hidden-edges` (how many edges between kept nodes `:edges \"tree\"`
    left out) and `:focus-nodes`, the kept nodes at distance 0 (the focus, or
    the anchors of a `doc:` focus). Raises
    `:view/invalid` on an invalid spec, `:view/unknown` on an undeclared view
@@ -381,9 +412,13 @@
    must not lose relations between nodes at the same distance. `opts` may
    also carry `:exists?`, a function of a project path that tells whether
    the file is there. `:query-fn` (`[query & inputs]`, over `db`) answers the
-   Datalog of a `:query` spec. It does not annotate certainty: the operation that
-   answers a view (`kimun.source-reading.sdk`, `view-data`) adds `:certainty` to
-   the nodes and to `:looked` (principle 7).
+   Datalog of a `:query` spec. A `:query` spec with `:standing true` runs that
+   Datalog over only what stands instead — through `:standing-fn`
+   (`(fn [db as-of])`, the session's standing selection, answering `{:query-fn
+   :left-out}`) — and the answer carries `:not-in-force`: how many statements were
+   left out and why, of those that name the nodes shown. It does not annotate
+   certainty: the operation that answers a view (`kimun.source-reading.sdk`,
+   `view-data`) adds `:certainty` to the nodes and to `:looked` (principle 7).
 
    A node is labelled by its declared title (`declared-titles`) when it has
    one, and an edge whose proposition has one carries it as `:notes`. The
@@ -395,7 +430,7 @@
    direction and the hidden edges; for a `doc:` focus without nodes, with
    `:exists?`, the `:empty-reason`."
   ([db x] (view-data db x {}))
-  ([db x {:keys [default-edges exists? query-fn] :or {default-edges "tree"}}]
+  ([db x {:keys [default-edges exists? query-fn standing-fn] :or {default-edges "tree"}}]
   (let [view-name (cond (string? x) x
                         (and (map? x) (contains? x :view)) (str (:view x)))
         spec (db/check-view-spec (if view-name (:spec (lookup db view-name)) x))
@@ -404,7 +439,8 @@
         titles (titles-of g (support/replaced-ids (:propositions db)))
         declared-types (titles-of g (support/replaced-ids (:propositions db)) type-relations)
         locals (local-ids-of g (support/replaced-ids (:propositions db)))
-        {:keys [ordered rows dist seeds]} (candidates hidx db g spec query-fn)
+        {:keys [ordered rows dist seeds not-in-force]} (candidates hidx db g spec {:query-fn query-fn
+                                                                                   :standing-fn standing-fn})
         limit (or (:limit spec) default-limit)
         kept-ids (vec (take limit ordered))
         kept (set kept-ids)
@@ -429,6 +465,7 @@
              :groups (groups-for hidx kept (keep second (vals placed)))
              :truncated (> (count ordered) limit)}
       view-name (assoc :view view-name)
+      not-in-force (assoc :not-in-force not-in-force)
       true (with-meta {::title-edges (title-edges g titles shown)})
       dist (assoc :hidden-edges hidden
                   :focus-nodes (filterv kept seeds))

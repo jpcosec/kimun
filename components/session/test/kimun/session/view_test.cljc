@@ -52,6 +52,28 @@
         (is (= #{"a"} (names s))))
       (finally (session/close! s)))))
 
+(deftest what-stands-has-its-own-view-only-when-something-does-not-stand
+  (let [before (gq/open-databases)
+        s (session/open {:sources [source]})
+        rows (fn []
+               (let [{:keys [query-fn left-out]} ((session/standing-fn s) (:db (session/snapshot s)) nil)]
+                 [(set (query-fn (read-string heads))) (:count (left-out (constantly true)))]))
+        id (:id (first (:propositions (:db (session/snapshot s)))))
+        replaced {:file "kimun/t.clj"
+                  :text (str "(ns t)\n(relation r \"A relates B.\")\n(r a b)\n^{:replaces \"" id "\"} (r c b)\n")}]
+    (is (= [#{"a"} 0] (rows)))
+    (is (= (inc before) (gq/open-databases)) "all stands: the view of the session answers")
+    (session/reload! s {:sources [replaced]})
+    (is (= #{"a" "c"} (names s)))
+    (is (= [#{"c"} 1] (rows)))
+    (is (= (+ 2 before) (gq/open-databases)))
+    (testing "the session goes on: what is transacted later is seen too"
+      (session/transact! s [{:op :assert :r "t/r" :a 'e :b 'f :context "t"}])
+      (is (= [#{"c" "e"} 1] (rows)))
+      (is (= (+ 2 before) (gq/open-databases))))
+    (session/close! s)
+    (is (= before (gq/open-databases)) "both views end with the session")))
+
 (deftest a-declaration-does-not-query-while-loading
   (doseq [query [(str "(d-q " heads ")") "(q {})" "(terms)"]]
     (testing query

@@ -345,12 +345,14 @@
   '[[?dxw :prop/a-id ?x] [?dxw :prop/r "wiki.core/statedIn"] [?dxw :prop/b-id ?wx]
     [?dyw :prop/a-id ?y] [?dyw :prop/r "wiki.core/statedIn"] [?dyw :prop/b-id ?wy]])
 
-(def-view wiki-clashes "Rows [claim where claim where]: each pair of Claims that clash, once per pair — same subject, relation and context, same scope (or both without one) and same limitedTo (or both without one) — when either the relation is owl/FunctionalProperty, the objects differ and neither Claim is denied, or the object is the same and exactly one is denied (a `denied` counts only when its value is true). A Claim stated in several anchors gives one row per combination."
-  {:query {:find ['?x '?wx '?y '?wy]
+(def-view wiki-clashes "Rows [claim where claim where]: each pair of Claims that clash, once per pair — same subject, relation and context, same scope (or both without one) and same limitedTo (or both without one) — when either the relation is owl/FunctionalProperty, the objects differ and neither Claim is denied, or the object is the same and exactly one is denied (a `denied` counts only when its value is true). A Claim stated in several anchors gives one row per combination. :standing: a Claim or part corrected with :replaces is out, so it does not clash; the answer says under :not-in-force what was left out."
+  {:standing true
+   :query {:find ['?x '?wx '?y '?wy]
            :where (vec (concat clashing-pair-clauses '[[(= ?scx ?scy)]] stated-in-clauses))}})
 
-(def-view wiki-scope-mixes "Rows [claim scope where claim scope where]: each pair of Claims that would clash (same subject, relation, context and limitedTo, and one of the two ways to clash) but talk about different scopes, once per pair — a scope said in one Claim and not in the other counts as different, the missing one reads \"unstated\". No pair appears in wiki-clashes too. A Claim stated in several anchors gives one row per combination."
-  {:query {:find ['?x '?scx '?wx '?y '?scy '?wy]
+(def-view wiki-scope-mixes "Rows [claim scope where claim scope where]: each pair of Claims that would clash (same subject, relation, context and limitedTo, and one of the two ways to clash) but talk about different scopes, once per pair — a scope said in one Claim and not in the other counts as different, the missing one reads \"unstated\". No pair appears in wiki-clashes too. A Claim stated in several anchors gives one row per combination. :standing: a Claim or part corrected with :replaces is out, so it does not mix; the answer says under :not-in-force what was left out."
+  {:standing true
+   :query {:find ['?x '?scx '?wx '?y '?scy '?wy]
            :where (vec (concat clashing-pair-clauses '[[(not= ?scx ?scy)]] stated-in-clauses))}})
 
 (def-view wiki-anchors "Rows [thing anchor]: every anchor the wiki stands on, out of date or not. The out of date ones, as [thing anchor status] by kimun's own anchor calculation:

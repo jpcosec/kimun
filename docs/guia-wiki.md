@@ -157,6 +157,9 @@ porque solo vale si llueve.
 - **Negación y límite.** `wiki/denied` niega la afirmación (solo cuenta con valor `true`) y
   `wiki/limitedTo` dice a qué se limita («si llueve»): una limitada no choca con una general. Una
   prohibición («no debe») no es una `Claim`: es una `wiki.core/Rule`.
+- **Corregir una afirmación.** Si cambias una parte de una `Claim` (por ejemplo su `rdf/object`) con
+  `:replaces`, la corregida es la que cuenta: `wiki-clashes` y `wiki-scope-mixes` ya no la muestran
+  como choque y su respuesta dice bajo `:not-in-force` cuántas quedaron fuera y por qué.
 - **Homónimos.** Un nombre es una cosa. Si la palabra tiene dos sentidos son dos nombres,
   `agente.rol` y `base.rol`, aunque la etiqueta (`skos/prefLabel`) sea la misma.
 - **Estado.** El de una página va en `wiki/status` (`proposed`, `current`, `replaced`). Lo que está sin

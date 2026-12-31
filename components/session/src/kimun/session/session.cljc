@@ -207,9 +207,48 @@
 
 ;; Standing cache: what stands of a db, keyed by the identity of its `:propositions` vector and
 ;; by which statements are not in force, at most two entries, the latest first. It keeps the
-;; vector of the ones that stand so that the query index of `kimun.graph.db`, which goes by
-;; identity, is built once and not on every query.
+;; vector of the ones that stand, and the db made with it while the whole db is the same one,
+;; so that the query index and the query view, which go by identity, are built once and not on
+;; every query.
 (defonce ^:private standing-cache (atom []))
+
+(defn- told-out
+  "The part of an answer that says what the standing `answer` left out of `props`, also when
+   it left none out; `keep?` chooses the statements told (all of them without it)."
+  ([props answer] (told-out props answer (constantly true)))
+  ([props answer keep?]
+   (or (props/left-out props answer keep?)
+       {:as-of (:as-of answer) :at (:at answer) :count 0 :rules [] :statements []})))
+
+(defn- standing
+  "What stands in `db` at `as-of`: `{:db (only what stands) :answer (what does not, and
+   why)}` — the one notion of «en pie» of the session, shared by `q` and `about` with
+   `:standing true` and by the views that declare `:standing`. Validity is asked every time,
+   because today moves (`statement-validity` keeps its answer a few seconds); what `:replaces`
+   takes out is worked out once per graph (the cache above)."
+  [state extra-fns db as-of]
+  (let [props (:propositions db)
+        history (fn [ids]
+                  (when-let [store (:store @state)]
+                    (graph-store/statement-history store ids)))
+        ask (get extra-fns 'statement-validity)
+        v (or (when ask (ask (cond-> {} as-of (assoc :as-of as-of))))
+              (props/validity props {:as-of as-of :history (when (:store @state) history)}))
+        hit (some (fn [e] (when (and (identical? (:props e) props)
+                                     (= (:lapsed e) (:statements v)))
+                            e))
+                  @standing-cache)
+        {:keys [out stands]}
+        (if (and hit (identical? db (:db hit)))
+          hit
+          (let [out (if hit (:out hit) (:statements (props/with-replaced props v history)))
+                left (if hit (:left hit) (props/in-force props {:statements out}))
+                e {:db db :props props :lapsed (:statements v) :out out :left left
+                   :stands (assoc db :propositions left)}]
+            (swap! standing-cache (fn [c] (vec (cons e (take 1 (remove #(identical? hit %) c))))))
+            e))]
+    {:db stands
+     :answer (assoc v :statements out)}))
 
 (defn- query-fns
   "What an expression or a declaration file, once loaded, may call besides the words that
@@ -232,39 +271,11 @@
                                (update row :propositions (fn [ps] (mapv mark-prop ps)))
                                (mark-prop row)))
                            rows))))
-        ;; what stands in `db` at `as-of`: `{:db (only what stands) :answer (what does not, and
-        ;; why)}`. Validity is asked every time, because today moves (`statement-validity` keeps
-        ;; its answer a few seconds); what `:replaces` takes out is worked out once per graph.
-        standing (fn [db as-of]
-                   (let [props (:propositions db)
-                         history (fn [ids]
-                                   (when-let [store (:store @state)]
-                                     (graph-store/statement-history store ids)))
-                         ask (get extra-fns 'statement-validity)
-                         v (or (when ask (ask (cond-> {} as-of (assoc :as-of as-of))))
-                               (props/validity props {:as-of as-of :history (when (:store @state) history)}))
-                         hit (some (fn [e] (when (and (identical? (:props e) props)
-                                                      (= (:lapsed e) (:statements v)))
-                                             e))
-                                   @standing-cache)
-                         {:keys [out left]}
-                         (or hit
-                             (let [out (:statements (props/with-replaced props v history))
-                                   e {:props props :lapsed (:statements v) :out out
-                                      :left (props/in-force props {:statements out})}]
-                               (swap! standing-cache (fn [c] (vec (cons e (take 1 c)))))
-                               e))]
-                     {:db (assoc db :propositions left)
-                      :answer (assoc v :statements out)}))
-        ;; the part of an answer that says what was left out of `props`, also when it is none
-        told-out (fn [props answer]
-                   (or (props/left-out props answer)
-                       {:as-of (:as-of answer) :at (:at answer) :count 0 :rules [] :statements []}))
         ;; `db/q` over only what stands: every row of a join holds with standing statements alone.
         ;; The metadata says under `:not-in-force` which statements of the whole `answer` were
         ;; left out, each with why and what replaces it
         only-standing (fn [db resolved answer as-of]
-                        (let [{stands :db out :answer} (standing db as-of)
+                        (let [{stands :db out :answer} (standing state extra-fns db as-of)
                               answered (into [] (comp (mapcat #(if (contains? % :propositions) (:propositions %) [%]))
                                                       (distinct))
                                              answer)]
@@ -279,7 +290,7 @@
                          ans (db/about db target (dissoc opts :standing))]
                      (if-not standing?
                        ans
-                       (let [merged (:answer (standing db (:as-of opts)))
+                       (let [merged (:answer (standing state extra-fns db (:as-of opts)))
                              out (:statements merged)
                              shown (cond-> (into [] (comp (map :proposition) (distinct)) (:results ans))
                                      (some? (:proposition-record ans)) (conj (:proposition-record ans)))
@@ -606,12 +617,37 @@
   [{:keys [state]}]
   (state-query state))
 
+(defn- standing-query
+  "Datalog over `stands`, the part that stands of the db of `state`, through a query view of
+   its own that the session keeps and closes: what changes between two selections is what is
+   written in it."
+  [state stands query inputs]
+  (let [{view :standing-view} (swap! state #(if (:standing-view %) % (assoc % :standing-view (graph-query/open))))]
+    ;; the view is told its db and asked at once: another thread may ask with another `as-of`
+    (locking view
+      (graph-query/refresh! view stands)
+      (apply graph-query/q view query inputs))))
+
+(defn standing-fn
+  "What stands of a db of `session`, for what answers views outside its `sci` context:
+   `(fn [db as-of])` answering `{:query-fn (Datalog over only what stands) :left-out (fn [keep?]
+   …)}`, with the same selection `q` and `about` answer with `:standing true`. When
+   everything stands the Datalog is the one of `query-fn`, with no second view."
+  [{:keys [state extra-fns]}]
+  (fn [db as-of]
+    (let [{stands :db answer :answer} (standing state extra-fns db as-of)]
+      {:query-fn (if (= (count (:propositions stands)) (count (:propositions db)))
+                   (state-query state)
+                   (fn [query & inputs] (standing-query state stands query inputs)))
+       :left-out (fn [keep?] (told-out (:propositions db) answer keep?))})))
+
 (defn close!
-  "Closes the query view and releases the store of `session`; a query after this
+  "Closes the query views and releases the store of `session`; a query after this
    raises."
   [{:keys [state]}]
   (let [view (or (:view @state) (graph-query/open))]
     (graph-query/close! view)
+    (some-> (:standing-view @state) graph-query/close!)
     (swap! state assoc :view view))
   (let [[{:keys [store]} _] (swap-vals! state dissoc :store :open?)]
     (some-> store graph-store/release-store!))

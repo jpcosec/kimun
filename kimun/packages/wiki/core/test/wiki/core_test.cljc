@@ -9,6 +9,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.service.in-process :as main]
             [kimun.host.interface :as host]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.package-contract.interface :as contracts]
             [kimun.semantic-engine.interface.semantic-engine :as engine]
             [kimun.session.interface.session :as session]
@@ -322,3 +323,33 @@
     (testing "no pair is in both views"
       (is (empty? (set/intersection (set (map (juxt first #(nth % 3)) (rows dir "wiki-clashes")))
                                     (set (map (juxt first #(nth % 3)) (rows dir "wiki-scope-mixes")))))))))
+
+(deftest a-claim-corrected-with-replaces-no-longer-clashes-and-coming-back-does
+  (let [corpus (changed corpus "[vocab.prov :as prov] [wiki.core :as wiki]"
+                        "[vocab.prov :as prov] [vocab.owl :as owl] [wiki.core :as wiki]")
+        object-id (fn [claim obj] (canon/digest host/host {:r "vocab.rdf/object"
+                                                           :a {:term (str claim)} :b {:term (str obj)} :context "b"}))
+        base (plus corpus
+                   "(relation bakes \"A bakes B.\" {:kind :object})(rdf/type bakes owl/FunctionalProperty)"
+                   "(rdf/type b/rye wiki/Concept)(rdf/type b/rye b/Leaven)(skos/prefLabel b/rye \"rye\")"
+                   "(skos/inScheme b/rye b/baking)(skos/definition b/rye \"the grain\")(wiki/definedIn b/rye (at \"bread.md\" [\"Rye\"]))"
+                   (clash-claim "b/ca" "bakes" "b/starter" {:scope "wiki/actual"})
+                   (clash-claim "b/cb" "bakes" "b/rye" {:scope "wiki/actual"}))
+        anchor "anchor:bread.md:[[\"Sourdough\"]]"
+        pair ["term:b/ca" anchor "term:b/cb" anchor]
+        correct (str "^{:replaces \"" (object-id "b/cb" "b/rye") "\"} (rdf/object b/cb b/starter)")]
+    (testing "different objects of a functional relation in the same scope: they clash"
+      (is (= #{pair} (rows (project base) "wiki-clashes"))))
+    (testing "correcting the object of b/cb with :replaces: no clash, and the view says what was left out and why"
+      (let [dir (project (plus base correct))
+            left (ask dir "(:not-in-force (view-data \"wiki-clashes\"))")]
+        (is (= #{} (rows dir "wiki-clashes")))
+        (is (= #{} (rows dir "wiki-scope-mixes")))
+        (is (= 1 (:count left)))
+        (is (= (object-id "b/cb" "b/rye") (get-in left [:statements 0 :id])))
+        (is (= :replaced (keyword (get-in left [:statements 0 :why :reason]))))
+        (is (= (object-id "b/cb" "b/starter") (get-in left [:statements 0 :why :replaced-by])))))
+    (testing "back to the previous object with another :replaces: the clash is back"
+      (let [dir (project (plus base correct
+                               (str "^{:replaces \"" (object-id "b/cb" "b/starter") "\"} (rdf/object b/cb b/rye)")))]
+        (is (= #{pair} (rows dir "wiki-clashes")))))))

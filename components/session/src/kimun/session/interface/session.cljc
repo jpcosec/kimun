@@ -33,6 +33,8 @@
 
 (defn query-fn "Delegates to `kimun.session.session/query-fn`; see the component interface." [& args] (apply impl/query-fn args))
 
+(defn standing-fn "Delegates to `kimun.session.session/standing-fn`; see the component interface." [& args] (apply impl/standing-fn args))
+
 (defn publish! "Delegates to `kimun.session.session/publish!`; see the component interface." [& args] (apply impl/publish! args))
 
 (defn activities "Delegates to `kimun.session.session/activities`; see the component interface." [& args] (apply impl/activities args))

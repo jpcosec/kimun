@@ -403,8 +403,9 @@
    `:query` (a Datalog vector or map, or its EDN text) or `:hierarchy` (a
    non-blank prefix string); optional `:depth` (non-negative integer),
    `:direction` (`:out`, `:in`, `:both` or their names), `:relations` and
-   `:types` (sequences of non-blank strings), `:limit` (positive integer) and
-   `:edges` (`\"tree\"` or `\"all\"`)."
+   `:types` (sequences of non-blank strings), `:limit` (positive integer),
+   `:edges` (`\"tree\"` or `\"all\"`) and `:standing` (a boolean, only with
+   `:query`: the Datalog then runs over only what stands)."
   [spec]
   (when-not (map? spec)
     (view-invalid (str "a view spec is a map, got " (pr-str spec)) spec))
@@ -435,6 +436,10 @@
       (view-invalid ":limit must be a positive integer" spec))
     (when (and (contains? spec :edges) (not (contains? #{"tree" "all"} (:edges spec))))
       (view-invalid ":edges must be \"tree\" or \"all\"" spec))
+    (when (and (contains? spec :standing) (not (instance? Boolean (:standing spec))))
+      (view-invalid ":standing must be true or false" spec))
+    (when (and (true? (:standing spec)) (not (contains? spec :query)))
+      (view-invalid ":standing needs :query: only a Datalog view can ask for what stands" spec))
     spec))
 
 (defn- apply-def-view
