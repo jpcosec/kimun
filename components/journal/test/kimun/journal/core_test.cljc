@@ -13,6 +13,7 @@
             [kimun.sdk.interface :as sdk-compose]
             [kimun.session.interface.session :as session]
             [kimun.test-util.interface :as ktu]
+            [kimun.git.core :as git-core]
             [kimun.journal.core :as activity]
             [kimun.journal.interface.journal :as activity-iface]
             [kimun.project-files.interface.sdk :as project-files-sdk]))
@@ -208,6 +209,69 @@
           (:value (session/eval! session "(reload!)"))
           (is (= 1 (count (session/activities session))))
           (finally (session/close! session)))))))
+
+(defn- count-git-runs
+  "Runs `(f)` and answers `[n result]`: `n` is how many git processes (calls to
+   `kimun.git.core/run`, the only place that runs git) `(f)` launched."
+  [f]
+  (let [n (atom 0)
+        orig git-core/run]
+    (with-redefs [git-core/run (fn [& args] (swap! n inc) (apply orig args))]
+      (let [r (f)] [@n r]))))
+
+(defn- project-with-activities
+  "A git project with `n` activities in the log, one file each; the first carries a
+   multi-byte (UTF-8) `:reason`."
+  [n]
+  (let [root (git-project!)]
+    (dotimes [i n]
+      (activity/record-write! root [{:path (str "docs/f" i ".md") :content (str "c" i "\n")}]
+                              (cond-> {:op :write-file! :actor "alice"}
+                                (zero? i) (assoc :reason "revisión con tildes: áéíóú ñ"))))
+    root))
+
+(defn- git-count-of-one-reload
+  "Opens a session over `root` and answers `[n mirrored]`: the git processes of one
+   `reload!` and how many activities the mirror holds after it."
+  [root]
+  (let [{:keys [session]} (project-session/open-project-session root {:sdk test-sdk :memory true})]
+    (try
+      (let [[n _] (count-git-runs #(session/eval! session "(reload!)"))]
+        [n (count (session/activities session))])
+      (finally (session/close! session)))))
+
+(deftest reload-launches-the-same-number-of-git-processes-with-5-and-50-activities
+  (let [[n5 m5] (git-count-of-one-reload (project-with-activities 5))
+        [n50 m50] (git-count-of-one-reload (project-with-activities 50))]
+    (is (= 5 m5) "the reload mirrored every activity of the small history")
+    (is (= 50 m50) "the reload mirrored every activity of the big history")
+    (is (pos? n5))
+    (is (= n5 n50)
+        (str "git processes of one reload! must not depend on the history length: "
+             "5 activities=" n5 " 50 activities=" n50))))
+
+(deftest log-with-multi-byte-content-reads-every-activity-intact-and-oldest-first
+  (let [root (project-with-activities 8)
+        acts (activity/read-activities root)]
+    (is (= 8 (count acts)))
+    (is (= (mapv #(str "docs/f" % ".md") (range 8))
+           (mapv #(get-in % [:entries 0 :path]) acts))
+        "oldest first, none lost to the byte cutting of the batch protocol")
+    (is (= "revisión con tildes: áéíóú ñ" (:reason (first acts))))))
+
+(deftest a-commit-of-the-ref-without-activity-edn-is-skipped
+  (let [root (project-with-activities 2)
+        tip (str/trim (git-in! root "rev-parse" "refs/kimun/activities"))
+        tree-r (process/shell {:out :string :err :string :continue true :dir (str root) :in ""}
+                             "git" "hash-object" "-t" "tree" "--stdin")
+        tree (str/trim (:out tree-r))
+        ;; a commit chained to the tip whose tree has no activity.edn
+        rogue (str/trim (git-in! root "commit-tree" tree "-p" tip "-m" "rogue"))]
+    (git-in! root "update-ref" "refs/kimun/activities" rogue tip)
+    (let [acts (activity/read-activities root)]
+      (is (= 2 (count acts)) "the rogue commit is skipped, the rest reads intact")
+      (is (= (mapv #(str "docs/f" % ".md") (range 2))
+             (mapv #(get-in % [:entries 0 :path]) acts))))))
 
 (deftest interface-surface-exists
   (is (fn? activity-iface/record-write!))
