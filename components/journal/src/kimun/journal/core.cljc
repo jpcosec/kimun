@@ -440,16 +440,50 @@
     (commit-activity-git! root record)
     (commit-activity-fallback! root record)))
 
+(defn- parse-cat-file-batch
+  "Parses the `:out` bytes of one `git cat-file --batch` fed `requests` (one per line,
+   in order): per request the object's bytes, or nil when git answered `missing`. The
+   protocol announces each object's size in BYTES, so contents are cut by bytes, never
+   by characters (a multi-byte UTF-8 `:reason` would shift a char-based cut and every
+   later entry with it)."
+  [^bytes out requests]
+  (let [len (alength out)]
+    (loop [pos 0, reqs (seq requests), acc (transient [])]
+      (if (nil? reqs)
+        (persistent! acc)
+        (let [nl (loop [i pos] (if (and (< i len) (not= 10 (aget out i))) (recur (inc i)) i))
+              parts (str/split (String. out pos (- nl pos) "UTF-8") #" ")]
+          (if (and (= 2 (count parts)) (= "missing" (second parts)))
+            (recur (inc nl) (next reqs) (conj! acc nil))
+            (let [size (Long/parseLong (nth parts 2))
+                  start (inc nl)]
+              (recur (+ start size 1) (next reqs)
+                     (conj! acc (java.util.Arrays/copyOfRange out start (+ start size)))))))))))
+
+(defn- read-activity-edns
+  "The parsed `activity.edn` of every `commit` (oldest first) of `repo`'s activity ref,
+   with ONE `git cat-file --batch` instead of one process per commit: all
+   `<commit>:activity.edn` go on stdin. A commit whose `activity.edn` is missing or
+   unreadable EDN is skipped."
+  [repo commits]
+  (if (empty? commits)
+    []
+    (let [reqs (mapv #(str % ":activity.edn") commits)
+          in (.getBytes (str/join "\n" (conj reqs "")) "UTF-8")
+          r (git/run repo ["cat-file" "--batch"] :in in :out-bytes true)]
+      (if (and (zero? (:exit r)) (bytes? (:out r)))
+        (vec (keep (fn [bs]
+                     (when bs
+                       (try (edn/read-string (String. ^bytes bs "UTF-8"))
+                            (catch Exception _ nil))))
+                   (parse-cat-file-batch (:out r) reqs)))
+        []))))
+
 (defn- logged-activities [root]
-  (if (git-mode? root)
-    (let [repo (git/repo-root root)
-          r (git/run repo ["rev-list" "--reverse" ref-name])]
+  (if-let [repo (git/repo-root root)]
+    (let [r (git/run repo ["rev-list" "--reverse" ref-name])]
       (if (zero? (:exit r))
-        (vec (keep (fn [commit]
-                     (let [s (git/run repo ["show" (str commit ":activity.edn")])]
-                       (when (zero? (:exit s))
-                         (try (edn/read-string (:out s)) (catch Exception _ nil)))))
-                   (remove str/blank? (str/split-lines (str (:out r))))))
+        (read-activity-edns repo (remove str/blank? (str/split-lines (str (:out r)))))
         []))
     (let [dir (fallback-dir root)
           idx-file (fs/path dir "index.edn")]
