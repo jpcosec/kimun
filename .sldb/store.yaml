@@ -341,7 +341,6 @@ include:
   - desk/tasks/task-recargar-cuesta-lo-mismo-con-pocas-que-con-miles-de-actividades-en-la-historia.md
   - desk/tasks/task-un-archivo-de-declaraciones-que-termina-no-se-abandona-porque-la-maquina-este-ocupada.md
   - desk/tasks/task-q-y-about-pueden-responder-solo-con-lo-que-sigue-en-pie-tras-replaces.md
-  - desk/tasks/task-la-sesion-dice-que-archivos-calzo-cada-lectura-cuales-leyo-y-cuales-no-con-el-motivo.md
   - desk/tasks/task-refresh-tras-editar-un-archivo-de-una-carpeta-externa-toma-lo-mismo-que-uno-del-proyecto-en-el-caso.md
 graph_backend: networkx
 policy: {}
