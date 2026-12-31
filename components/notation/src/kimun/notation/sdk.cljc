@@ -67,7 +67,8 @@
   "The functions of the `notation` group over the session context."
   [{:keys [root session-box]}]
   (let [current-db #(session/box-db session-box)
-        view-opts (fn [] {:default-edges "all" :query-fn (session/query-fn @session-box)})
+        view-opts (fn [] {:default-edges "all" :query-fn (session/query-fn @session-box)
+                          :standing-fn (session/standing-fn @session-box)})
         exportable
           (fn [x nid]
             ;; [drawn-view export-opts] of view x drawn with notation nid; a

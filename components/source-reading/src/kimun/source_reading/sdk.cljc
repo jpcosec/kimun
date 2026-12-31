@@ -79,7 +79,7 @@
     :signature "(view-data spec) | (view-data name)"
     :category "views"
     :read-only true
-    :doc "Subgraph of a view: spec {:focus ref :depth n :direction :out|:in|:both}, {:query datalog} or {:hierarchy prefix}, with optional :relations, :types and :limit (default 200); or the name of a (def-view ...). Returns {:spec :nodes :edges :groups :truncated} (+ :rows for a query); each node has its :parent in the dotted hierarchy and each edge its :relation-ancestors."
+    :doc "Subgraph of a view: spec {:focus ref :depth n :direction :out|:in|:both}, {:query datalog} or {:hierarchy prefix}, with optional :relations, :types and :limit (default 200); a {:query … :standing true} runs over only what stands and answers :not-in-force; or the name of a (def-view ...). Returns {:spec :nodes :edges :groups :truncated} (+ :rows for a query); each node has its :parent in the dotted hierarchy and each edge its :relation-ancestors."
     :example "(view-data {:focus \"PureNamespace\" :depth 1})"}
    {:name "certainty"
     :signature "(certainty) | (certainty ref)"
@@ -185,7 +185,8 @@
        'view-data
        (fn [x]
          (with-certainty (views/view-data (current-db) x {:exists? file-exists?
-                                                   :query-fn (session/query-fn @session-box)})
+                                                   :query-fn (session/query-fn @session-box)
+                                                   :standing-fn (session/standing-fn @session-box)})
            (support/certainty (second (support-input)))))
 
        'certainty

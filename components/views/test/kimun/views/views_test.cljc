@@ -10,6 +10,7 @@
             [kimun.command.interface :as command]
             [kimun.test-sdk.interface :as test-sdk]
             [kimun.host.interface :as host]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.graph-query.interface :as gq]
             [kimun.graph.interface.db :as db]
             [kimun.session.interface.session :as session]
@@ -265,6 +266,36 @@
         (is (= "view/invalid" (get-in env [:error :type])) (pr-str (:error env))))
       (finally
         (fs/delete-tree dir)))))
+
+(deftest a-standing-query-view-answers-only-what-stands
+  (let [t (fn [x] {:term (str x)})
+        fase-id (fn [b] (canon/digest host/host {:r "t/fase" :a (t "t1") :b (t b) :context "t"}))
+        text (str "(ns t)\n(relation fase \"A esta en B.\")\n"
+                  "(fase t1 abierta)\n"
+                  "^{:replaces \"" (fase-id "abierta") "\"} (fase t1 cerrada)\n")
+        s (session/open {:host host/host :sources [{:file "d.clj" :text text}]})
+        db (:db (session/snapshot s))
+        opts {:query-fn (session/query-fn s)
+              :standing-fn (session/standing-fn s)}
+        q "[:find ?b :where [?p :prop/r \"t/fase\"] [?p :prop/a-id \"term:t1\"] [?p :prop/b-id ?b]]"
+        plain (views/view-data db {:query q} opts)
+        standing (views/view-data db {:query q :standing true} opts)
+        left (:not-in-force standing)]
+    (testing "without :standing the answer is the one of today: no :not-in-force"
+      (is (= [["term:abierta"] ["term:cerrada"]] (:rows plain)))
+      (is (not (contains? plain :not-in-force))))
+    (testing "with :standing the Datalog runs over what stands and the answer says what was left out and why"
+      (is (= [["term:cerrada"]] (:rows standing)))
+      (is (= 1 (:count left)))
+      (is (= [(fase-id "abierta")] (mapv :id (:statements left))))
+      (is (= :replaced (keyword (get-in left [:statements 0 :why :reason]))))
+      (is (= (fase-id "cerrada") (get-in left [:statements 0 :why :replaced-by]))))
+    (testing "a :standing spec without the standing selection of the session fails"
+      (is (= :view/invalid
+             (:type (ex-data (try (views/view-data db {:query q :standing true}
+                                                   {:query-fn (session/query-fn s)})
+                                  (catch Exception e e)))))))
+    (session/close! s)))
 
 (deftest kernel-repl-def-view-and-views
   (let [d (load-forms
