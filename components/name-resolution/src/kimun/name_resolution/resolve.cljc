@@ -5,9 +5,7 @@
    3. Active `:vocab` context declared on the namespace or query.
    4. Unique match across `:required` contexts, else local `:declare/ambiguous-name`
       error with concrete `:candidates`, else `vocab.canon` fallback."
-  (:require [clojure.edn :as edn]
-            [clojure.java.io :as io]
-            [clojure.string :as str]
+  (:require [clojure.string :as str]
             [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.literal :as literal]
             [kimun.name-resolution.gate :as gate]
@@ -19,17 +17,16 @@
   (into #{} (map name) (keys (ns-publics 'clojure.core))))
 
 (defn load-default-prefixes
-  "Builds `{ctx-str prefix-str}` for compiled `vocab.*` contexts in `sources.edn`,
-   merged with any explicit `extra` `{ctx-str prefix-str}` mappings."
+  "Builds `{ctx-str prefix-str}` for compiled `vocab.*` contexts in `sources.edn`
+   (`gate/vocab-sources`, read once per change of the file), merged with any explicit
+   `extra` `{ctx-str prefix-str}` mappings."
   ([] (load-default-prefixes nil))
   ([extra]
-   (let [base (if-let [u (io/resource "kimun/vocab/sources.edn")]
-                (into {}
-                      (map (fn [[k _]]
-                             (let [p (name k)]
-                               [(str "vocab." p) p])))
-                      (edn/read-string (slurp u)))
-                {})]
+   (let [base (into {}
+                    (map (fn [[k _]]
+                           (let [p (name k)]
+                             [(str "vocab." p) p])))
+                    (gate/vocab-sources))]
      (merge base extra))))
 
 (defn default-prefix-of
