@@ -3,7 +3,7 @@
    session. A group is `{:name :catalog :fns}`: `:catalog` its help entries and
    `:fns` a function of the session context that answers `{name function}`. The
    context is `{:root :session-box :allow-writes? :reload-fn :refresh-fn :contributors
-   :cache-opts :external-roots}`. Every group lives with the component that owns
+   :synced-files-atom :cache-opts :external-roots}`. Every group lives with the component that owns
    its operations; the caller says which ones it offers."
   (:require [clojure.string :as str]
             [kimun.kernel.interface.err :as err]))

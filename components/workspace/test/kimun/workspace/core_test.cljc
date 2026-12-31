@@ -201,3 +201,57 @@
             (is (nil? (scope {:no-reading true} {:readers []} :now)) "a session that reads nothing")
             (is (nil? (scope {} {:readers []} :before)) "one on other declarations"))))
       (finally (fs/delete-tree tmp)))))
+
+(deftest sync-after-command!-no-reabre-cuando-la-sesion-ya-aplico-las-declaraciones
+  ;; `:synced-files` de la sesión dice qué archivos aplicó durante el comando, con su
+  ;; contenido: un cambio de declaraciones ya aplicado no reabre; uno pendiente (o con
+  ;; otro contenido, p. ej. una edición a mano durante el comando) sí.
+  (let [tmp (ktu/temp-dir "kimun-syncdecl-")
+        m (fs/path tmp "kimun" "m.clj")
+        st (ws/new-state)
+        opts {:memory true}
+        sess-key (ws/session-key tmp opts)
+        base "(ns m)\n(relation isa \"A is a B.\" {:kind :object})\n(isa a B)\n"
+        put! (fn [text] (spit (str m) text))
+        path (fn [] (get-in (ws/sessions-status st) [0 :last-sync :path]))
+        entry (fn [] (get-in @st [:sessions sess-key]))
+        ;; corre sync-after-command! como lo hace el servicio tras un eval
+        sync! (fn [stat-sig]
+                (let [e (entry)
+                      _ (when-let [sf (:synced-files e)] (reset! sf {}))
+                      after (ws/current-signature! tmp st)]
+                  (ws/sync-after-command! tmp st sess-key e stat-sig after opts)
+                  after))]
+    (try
+      (fs/create-dirs (fs/path tmp "kimun"))
+      (put! base)
+      (let [sig (ws/current-signature! tmp st)
+            _ (ws/ensure-session! tmp st sess-key sig opts)]
+        (testing "un cambio de declaración que la sesión no aplicó reabre"
+          (put! (str base "(isa b C)\n"))
+          (sync! sig)
+          (is (= :reopen (path))))
+        (let [sig2 (:stat-sig (entry))]
+          (testing "el mismo cambio ya aplicado con su contenido no reabre"
+            (put! (str base "(isa b C)\n(isa c D)\n"))
+            (let [after (ws/current-signature! tmp st)]
+              (swap! (:synced-files (entry)) assoc "kimun/m.clj"
+                     (take 2 (get-in after [:decl-stats "kimun/m.clj"])))
+              (ws/sync-after-command! tmp st sess-key (entry) sig2 after opts))
+            (is (= :already-applied (path))))
+          (testing "aplicado pero con otro contenido (edición a mano durante el comando) reabre"
+            (put! (str base "(isa b C)\n(isa c D)\n(isa d E)\n"))
+            (let [after (ws/current-signature! tmp st)]
+              (swap! (:synced-files (entry)) assoc "kimun/m.clj" [0 0])
+              (ws/sync-after-command! tmp st sess-key (entry) (:stat-sig (entry)) after opts))
+            (is (= :reopen (path))))
+          (testing "un archivo de declaraciones borrado, ya aplicado como borrado, no reabre"
+            (fs/delete (str m))
+            (let [sig3 (:stat-sig (entry))
+                  after (ws/current-signature! tmp st)]
+              (swap! (:synced-files (entry)) assoc "kimun/m.clj" :deleted)
+              (ws/sync-after-command! tmp st sess-key (entry) sig3 after opts))
+            (is (= :already-applied (path))))))
+      (finally
+        (ws/close-sessions! st)
+        (fs/delete-tree tmp)))))

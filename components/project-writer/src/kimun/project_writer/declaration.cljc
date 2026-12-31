@@ -155,7 +155,7 @@
    unless its `:replaces` changes what stands (going back to an earlier value): then it
    is written and counts among `:propositions`. `form` may also be a vector of `{:form :reason :replaces :probability}`: those forms
    are appended in that one write (one activity), and `:require-context` may then be a collection."
-  [root session reload-fn to-file form {:keys [context expected-hash by actor reason group replaces probability require-context op ns-docstring]}]
+  [root session reload-fn to-file form {:keys [context expected-hash by actor reason group replaces probability require-context op ns-docstring] :as opts}]
   (let [{:keys [abs rel]} (authoring/safe-project-path root to-file {:must-exist? false})
         stale? (boolean (and (some? expected-hash)
                              (not= (str expected-hash) (write-seen/file-hash abs))))
@@ -250,6 +250,10 @@
         (guarded/guarded-save! session reload-fn root rel {:content appended :declarations-checked true}
                        {:op (or op :declare-add!) :actor by :reason reason :group group})))
       (let [new-st [(fs/file-time->millis (fs/last-modified-time abs)) (fs/size abs)]]
+        (when (and leaf-inc? added? (:synced-files-atom opts))
+          ;; the open session already has this file applied (the transact! above):
+          ;; record it with its content so sync-after-command! does not reopen the project
+          (swap! (:synced-files-atom opts) assoc rel new-st))
         (swap! decl-graph-cache* assoc (str root)
                {:stats (assoc stats rel new-st)
                 :graph updated-graph})))

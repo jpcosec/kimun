@@ -427,7 +427,8 @@
 (defn sessions-status
   "One row per live session of `state-atom`: its key and how it was last brought up to
    date (`:last-sync`: `:path` `:incremental` with the work counts of
-   `kimun.project-session.core/apply-incremental-files!`, or `:reopen` with its `:reason`)."
+   `kimun.project-session.core/apply-incremental-files!`, `:already-applied` when the
+   declarations that changed were already in the session, or `:reopen` with its `:reason`)."
   [state-atom]
   (vec (for [[k e] (:sessions @state-atom)]
          {:session k :last-sync (:last-sync e)})))
@@ -514,30 +515,56 @@
 
 (defn sync-after-command!
   "Reconciles `state-atom` and `entry` after an `eval` or plugin command runs,
-   skipping redundant re-reading for non-declaration files already incrementally
-   synced into `(:session entry)` by `reload-fn` during execution."
+   skipping redundant re-reading for files already incrementally synced into
+   `(:session entry)` by `reload-fn` during execution. `:synced-files` of the entry
+   is a map `{rel stat-or-:deleted}` of every file the session applied while the
+   command ran, declaration files included: a declaration change whose files are
+   all applied with the content they have now does not reopen the project (the same
+   `sync-sessions-after-add!` does for `declare add`), it only moves `:stat-sig`."
   [root state-atom sess-key entry stat-sig after-sig opts]
   ;; what the session has seen: a session just opened saw more than the request did
   (let [stat-sig (or (:stat-sig entry) stat-sig)]
     (when (or (not= (get-in stat-sig [:file-tree :root]) (get-in after-sig [:file-tree :root]))
               (not= (get-in stat-sig [:decl-tree :root]) (get-in after-sig [:decl-tree :root])))
       (let [decl-changed? (not= (get-in stat-sig [:decl-tree :root]) (get-in after-sig [:decl-tree :root]))
-            already-synced (or (some-> (:synced-files entry) deref) #{})
+            already-synced (or (some-> (:synced-files entry) deref) {})
             old-files (:file-stats stat-sig)
             new-files (:file-stats after-sig)
             {:keys [changed-leaves deleted-leaves]} (merkle/diff-trees (:file-tree stat-sig) (:file-tree after-sig))
             deleted deleted-leaves
-            remaining-changed (into #{} (remove already-synced) changed-leaves)]
+            remaining-changed (into #{} (remove already-synced) changed-leaves)
+            ;; a declaration file the session already applied counts as applied only
+            ;; while the content it applied is the one on disk now (mtime+len): an edit
+            ;; made by hand during the command stays pending and reopens
+            decl-applied? (fn [rel]
+                            (and (contains? already-synced rel)
+                                 (= (take 2 (get already-synced rel))
+                                    (take 2 (get (:decl-stats after-sig) rel)))))
+            decl-pending? (if decl-changed?
+                             (let [{:keys [changed-leaves deleted-leaves]}
+                                   (merkle/diff-trees (:decl-tree stat-sig) (:decl-tree after-sig))]
+                               (or (some (complement decl-applied?) changed-leaves)
+                                   (some #(not= :deleted (get already-synced %)) deleted-leaves)))
+                             false)]
         (swap! state-atom
                (fn [s]
                  (cond-> (assoc s :declare-read-cache nil)
                    decl-changed? (assoc :decl-graph nil :decl-graph-stats nil))))
-        (if (and (not decl-changed?) (empty? deleted) (empty? remaining-changed))
-          (swap! state-atom assoc-in [:sessions sess-key :stat-sig] after-sig)
+        (if (and (or (not decl-changed?) (not decl-pending?))
+                 (empty? deleted)
+                 (empty? remaining-changed))
+          (swap! state-atom
+                 (fn [s]
+                   (cond-> (assoc-in s [:sessions sess-key :stat-sig] after-sig)
+                     decl-changed? (assoc-in [:sessions sess-key :last-sync] {:path :already-applied}))))
           (let [base-file-stats (merge old-files (select-keys new-files already-synced))
-                effective-old (assoc stat-sig
-                                     :file-stats base-file-stats
-                                     :file-tree (merkle/build-tree host/host base-file-stats))]
+                effective-old (cond-> (assoc stat-sig
+                                            :file-stats base-file-stats
+                                            :file-tree (merkle/build-tree host/host base-file-stats))
+                                ;; the session already has these declarations: they are not a change
+                                (and decl-changed? (not decl-pending?))
+                                (assoc :decl-stats (:decl-stats after-sig)
+                                       :decl-tree (:decl-tree after-sig)))]
             (update-session-for-files! root state-atom sess-key (assoc entry :stat-sig effective-old) after-sig opts)))))))
 
 (defn- patch-declare-read-cache!
