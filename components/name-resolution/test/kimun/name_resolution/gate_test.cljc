@@ -2,8 +2,11 @@
   "Unit tests for `kimun.name-resolution.gate/scan-canon-usage`: a canonical name
    (`title`, `subject`, ...) used as a local parameter or binding does not count
    as a use of `vocab.canon`; a free use still does."
-  (:require [clojure.test :refer [deftest is testing]]
-            [kimun.name-resolution.gate :as gate]))
+  (:require [babashka.fs :as fs]
+            [clojure.java.io :as io]
+            [clojure.test :refer [deftest is testing]]
+            [kimun.name-resolution.gate :as gate]
+            [kimun.name-resolution.resolve :as resolve]))
 
 (defn- uses? [text] (:uses-canon? (gate/scan-canon-usage text)))
 
@@ -28,3 +31,29 @@
   (testing "a local def shadows the canonical name"
     (is (false? (uses? "(defn title [x] x) (title 1)")))
     (is (false? (uses? "(defn- subject [x] x) (subject 1)")))))
+
+(deftest sources-edn-is-read-once-and-a-change-on-disk-is-seen
+  (let [dir (fs/create-dir (fs/path (System/getProperty "java.io.tmpdir")
+                                    (str "gate-src-" (System/nanoTime))))
+        f (fs/file dir "sources.edn")
+        url (io/as-url f)]
+    (try
+      (spit f (pr-str '{rdf "http://www.w3.org/1999/02/22-rdf-syntax-ns#"}))
+      (with-redefs [io/resource (fn [path] (when (= "kimun/vocab/sources.edn" path) url))]
+        (reset! @#'gate/sources-edn-cache nil)
+        (let [first (gate/vocab-sources)]
+          (is (= '{rdf "http://www.w3.org/1999/02/22-rdf-syntax-ns#"} first))
+          (testing "while the file does not change it is read once"
+            (is (identical? first (gate/vocab-sources)))
+            (is (= {"vocab.rdf" "rdf"} (resolve/load-default-prefixes)))
+            (is (= #{"rdf"} (gate/vocab-prefixes-set))))
+          (testing "a change on disk is seen by the next call"
+            (spit f (pr-str '{rdf "urn:x" skos "urn:y"}))
+            (.setLastModified f (+ (.lastModified f) 5000))
+            (is (= '{rdf "urn:x" skos "urn:y"} (gate/vocab-sources)))
+            (is (= #{"rdf" "skos"} (gate/vocab-prefixes-set)))
+            (is (= {"vocab.rdf" "rdf" "vocab.skos" "skos"}
+                   (resolve/load-default-prefixes))))))
+      (finally
+        (reset! @#'gate/sources-edn-cache nil)
+        (fs/delete-tree dir)))))

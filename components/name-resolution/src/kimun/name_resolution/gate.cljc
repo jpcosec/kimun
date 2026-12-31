@@ -67,12 +67,30 @@
       (when-let [url (io/resource path)]
         {:file (str "resources/" path) :text (slurp url)}))))
 
+(def ^:private sources-edn-cache
+  "The parsed `kimun/vocab/sources.edn` as `{:url url :last-modified ms :value m}`, read
+   again only when the file behind the resource changes on disk (a resource inside a
+   jar never does): one open reads it once, and the next open sees a change."
+  (atom nil))
+
+(defn vocab-sources
+  "The parsed `kimun/vocab/sources.edn` of the classpath, `{}` when there is none."
+  []
+  (if-let [u (io/resource "kimun/vocab/sources.edn")]
+    (let [f (when (= "file" (.getProtocol u)) (io/as-file u))
+          lm (some-> f .lastModified)
+          cached @sources-edn-cache]
+      (if (and cached (= (str u) (:url cached)) (= lm (:last-modified cached)))
+        (:value cached)
+        (let [v (edn/read-string (slurp u))]
+          (reset! sources-edn-cache {:url (str u) :last-modified lm :value v})
+          v)))
+    {}))
+
 (defn vocab-prefixes-set
   "Set of compiled vocabulary prefix strings loaded from `kimun/vocab/sources.edn`."
   []
-  (if-let [u (io/resource "kimun/vocab/sources.edn")]
-    (into #{} (map name) (keys (edn/read-string (slurp u))))
-    #{}))
+  (into #{} (map name) (keys (vocab-sources))))
 
 (defn check-store-ns-args
   "Validates `(store-namespace prefix {:iri iri})` and `(store-link prefix {:iri iri})`."
