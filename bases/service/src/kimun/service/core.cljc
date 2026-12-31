@@ -106,7 +106,7 @@
       (let [sess-key (ws/session-key root opts)
             stat-sig (ws/current-signature! root state-atom)
             entry (ws/ensure-session! root state-atom sess-key stat-sig opts)
-            _ (when-let [sf (:synced-files entry)] (reset! sf #{}))
+            _ (when-let [sf (:synced-files entry)] (reset! sf {}))
             env (envelope/collecting-notices #(eval-session-envelope root entry opts code))
             after-sig (ws/current-signature! root state-atom)]
         (ws/sync-after-command! root state-atom sess-key entry stat-sig after-sig opts)
@@ -119,7 +119,7 @@
   (let [sess-key (ws/session-key root opts)
         stat-sig (ws/current-signature! root state-atom)
         entry (ws/ensure-session! root state-atom sess-key stat-sig opts)
-        _ (when-let [sf (:synced-files entry)] (reset! sf #{}))]
+        _ (when-let [sf (:synced-files entry)] (reset! sf {}))]
     (when-let [env (plugin/dispatch-governed-in-session (:session entry) group sub args opts ctx)]
       (let [after-sig (ws/current-signature! root state-atom)]
         (ws/sync-after-command! root state-atom sess-key entry stat-sig after-sig opts)

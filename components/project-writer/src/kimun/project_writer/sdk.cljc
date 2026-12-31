@@ -143,7 +143,7 @@
 
 (defn- fns
   "The functions of the `authoring` group over the session context."
-  [{:keys [root session-box allow-writes? reload-fn cache-opts external-roots]}]
+  [{:keys [root session-box allow-writes? reload-fn synced-files-atom cache-opts external-roots]}]
   (let [reload-fn (activity/mirrored-reload root session-box reload-fn)
         ensure-writable! (fn [op] (err/ensure-writable! allow-writes? op))
         read-now (sdk-files/project-reader root)
@@ -311,6 +311,7 @@
                                                    (cond-> {:by by :reason (:reason opts) :group (:group opts)
                                                             :replaces (:replaces opts)
                                                             :op :assert!
+                                                            :synced-files-atom synced-files-atom
                                                             :ns-docstring (str "Propositions asserted from a session with assert! in context " tctx ".")}
                                                      (and rctx (not= rctx tctx)) (assoc :require-context rctx)
                                                      (:context opts) (assoc :context (str (:context opts)))
@@ -344,6 +345,7 @@
                                                                                   {:form (hooks/proposal-form p) :reason reason :replaces replaces})
                                                                                 ps)
                                                                           (cond-> {:by by :group (:group opts) :reason (:reason opts) :op :assert!
+                                                                                   :synced-files-atom synced-files-atom
                                                                                    :ns-docstring (str "Propositions asserted from a session with assert! in context " tctx ".")}
                                                                             (seq needs) (assoc :require-context needs)
                                                                             (:context (first ps)) (assoc :context (str (:context (first ps)))))))))
@@ -395,10 +397,10 @@
        (fn
          ([to-file form]
           (ensure-writable! "declare-add!")
-          (writer/add-declaration! root @session-box reload-fn to-file form {}))
+          (writer/add-declaration! root @session-box reload-fn to-file form {:synced-files-atom synced-files-atom}))
          ([to-file form opts]
           (ensure-writable! "declare-add!")
-          (writer/add-declaration! root @session-box reload-fn to-file form (or opts {}))))
+          (writer/add-declaration! root @session-box reload-fn to-file form (merge {:synced-files-atom synced-files-atom} (or opts {})))))
 
        'assert!
        (fn

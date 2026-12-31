@@ -193,6 +193,16 @@
         (= norm "kimun.include.edn")
         (= norm "kimun.edn"))))
 
+(defn- file-stat-2
+  "`[mtime-ms len]` of `rel` under `root`, or `:deleted` when it is no longer a
+   readable file: the content mark kept in `:synced-files` for a file the session
+   has applied."
+  [root rel]
+  (let [f (include/file-of root rel)]
+    (if (and (.isFile f) (.canRead f))
+      [(fs/file-time->millis (fs/last-modified-time f)) (fs/size f)]
+      :deleted)))
+
 
 (defn- stat-differ
   "The paths whose stat entry differs between the signatures `old-sig` and `new-sig`:
@@ -857,21 +867,28 @@
                       (projection-post-db-fn root sources cache-opts))
          session-box (atom nil)
          readers-cache (or (:readers-cache-atom opts) (atom nil))
-         synced-files (or (:synced-files-atom opts) (atom #{}))
+         synced-files (or (:synced-files-atom opts) (atom {}))
          full-reload! (fn []
                         (when-let [s @session-box]
-                          (let [srcs (project-sources root)]
-                            (reset! synced-files #{})
+                          (let [;; taken before they are read: a file edited meanwhile does not
+                                ;; match what is on disk and stays pending
+                                stats (into {} (map (fn [rel] [rel (file-stat-2 root rel)])) (project-files root))
+                                srcs (project-sources root)]
+                            (reset! synced-files {})
                             (reload-from-disk! root s srcs {:no-reading (:no-reading opts)
                                                             :tol? tol?
                                                             :cache-opts cache-opts
-                                                            :readers-cache readers-cache}))))
+                                                            :readers-cache readers-cache})
+                            ;; the include, the lock and what it mounts are not among them: a change
+                            ;; there reopens
+                            (swap! synced-files into stats))))
          sync-files! (fn [s changed deleted]
-                       (apply-incremental-files! root s (into (set deleted) changed) (vec changed)
-                                                 {:readers-cache readers-cache
-                                                  :tol? tol?
-                                                  :cache-opts cache-opts})
-                       (swap! synced-files into (concat changed deleted)))
+                       (let [stats (into {} (map (fn [p] [p (file-stat-2 root p)])) (concat changed deleted))]
+                         (apply-incremental-files! root s (into (set deleted) changed) (vec changed)
+                                                   {:readers-cache readers-cache
+                                                    :tol? tol?
+                                                    :cache-opts cache-opts})
+                         (swap! synced-files into stats)))
          reload-fn (fn
                      ([] (full-reload!))
                      ([changed-paths]
@@ -952,6 +969,7 @@
                            :allow-writes? allow-writes?
                            :reload-fn reload-fn
                            :refresh-fn refresh-fn
+                           :synced-files-atom synced-files
                            :cache-opts cache-opts}))
          base-opts {:host host/host
                     :eval-cache (:eval-cache opts)
