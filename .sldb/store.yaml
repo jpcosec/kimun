@@ -338,6 +338,7 @@ include:
   - desk/tasks/task-la-notacion-component-no-repite-un-hijo-en-contains.md
   - desk/tasks/task-q-y-about-pueden-responder-solo-con-lo-que-sigue-en-pie-tras-replaces.md
   - desk/tasks/task-refresh-tras-editar-un-archivo-de-una-carpeta-externa-toma-lo-mismo-que-uno-del-proyecto-en-el-caso.md
+  - desk/tasks/task-la-primera-escritura-de-una-sesion-cuesta-como-las-siguientes.md
 graph_backend: networkx
 policy: {}
 project_graph:
