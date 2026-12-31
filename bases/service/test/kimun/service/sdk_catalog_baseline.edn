@@ -5,6 +5,7 @@
 ;; 2026-12-28: `language-battery` names pyshacl among its reference implementations (the SHACL rows run).
 ;; 2026-12-28: validity counts: `not-in-force`; `validate-shapes`, `operational-value` and `(q …)` take :as-of and say what was left out.
 ;; 2026-12-30: `grep` also answers the scope it searched under: :root, :globs, :sources, :skipped {:by-glob :binary}, :git-ignored :not-searched.
+;; 2026-12-30: `q` and `about` take :standing: only what stands, and the answer says under :not-in-force what was left out and why.
 {:repl
  [{:form "(def-relation r doc)" :doc "Define a relation with a non-empty docstring."}
  {:form "(assert-prop r a b)" :doc "Assert a proposition (symbols become terms)."}
@@ -13,11 +14,11 @@
  {:form "(def-plugin name spec)" :doc "Register a governed plugin descriptor."}
  {:form "(def-command plugin name spec)" :doc "Register a command descriptor under a plugin."}
  {:form "(def-view name doc spec)" :doc "Declare a view: a spec with exactly one of :focus, :query or :hierarchy."}
- {:form "(q pattern & inputs)" :doc "Query propositions by {:r :a :b :context :exact :as-of}, by a non-empty vector of such maps joined on ?variables (a symbol starting with ? in :r, :a, :b or :context; the answer is one {:row {?var value} :propositions [p ...]} per distinct binding, with the propositions that support it), or by Datomic [:find ... :where ...]. A statement that is not in force today (or on the date :as-of, 2026-06-01) is still answered, with why under :not-in-force: it is deprecated, expired or replaced, not deleted and not false; see (not-in-force)."}
+ {:form "(q pattern & inputs)" :doc "Query propositions by {:r :a :b :context :exact :as-of :standing}, by a non-empty vector of such maps joined on ?variables (a symbol starting with ? in :r, :a, :b or :context; the answer is one {:row {?var value} :propositions [p ...]} per distinct binding, with the propositions that support it), or by Datomic [:find ... :where ...]. A statement that is not in force today (or on the date :as-of, 2026-06-01) is still answered, with why under :not-in-force: it is deprecated, expired or replaced, not deleted and not false; see (not-in-force). With :standing true the answer keeps only what stands — no statement another one :replaces and none not in force — and its metadata says under :not-in-force how many were left out, each with why and what replaces it."}
  {:form "(d-q query & inputs)" :doc "Evaluate a Datomic Datalog query against the kernel DB."}
  {:form "(d-pull pattern eid)" :doc "Pull attributes of an entity ID or [:entity/id ...] lookup ref."}
  {:form "(d-schema)" :doc "Return Kimun's canonical Datomic-style schema map."}
- {:form "(about target [opts])" :doc "Inspect a term or {:proposition id}."}
+ {:form "(about target [opts])" :doc "Inspect a term or {:proposition id}; with {:standing true} only what stands is answered, and :not-in-force in the answer says how many were left out, each with why and what replaces it."}
  {:form "(about-path path)" :doc "Inspect anchors, files patterns, generated paths, and sources for path."}
  {:form "(terms)" :doc "List all terms and implicit dotted ancestors."}
  {:form "(typed [opts])" :doc "List bound typed nodes, filtered by :type or :kind."}

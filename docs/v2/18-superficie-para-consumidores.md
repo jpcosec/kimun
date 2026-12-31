@@ -157,6 +157,10 @@ pueda divergir del desk; un solo lugar donde se traduce `:exit` a excepción de 
   herramientas MCP y los nombres de §6.
 - **Forma exacta de `:data`.** Es estable por comando en lo que la tabla marca *estable*; en lo
   marcado *alpha* puede crecer, y crece con campos nuevos, nunca quitando los citados aquí.
+- **Qué sigue en pie.** `q` y `about` del SDK (`eval`) y `kimun declare about --standing` aceptan la
+  opción `:standing`: dejan solo lo que sigue en pie — ni reemplazado con `:replaces` ni no vigente
+  por propiedades — y la respuesta dice bajo `:not-in-force` cuántas quedaron fuera, cada una con por qué
+  y qué la reemplaza (2026-12-31).
 - **Paridad con sldb.** No habrá `stores check` con la forma de sldb, ni `models add`, ni
   `edges rebuild`, ni `rules check`, ni `.kg.json`. (Las extensiones de proceso en `mcp` salieron
   de esta lista el 2026-12-15: existen, como servidores MCP montados por la base `mcp`.) Los

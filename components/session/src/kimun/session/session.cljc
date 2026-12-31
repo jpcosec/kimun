@@ -21,6 +21,7 @@
             [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.graph.interface.names :as names]
             [kimun.kernel.interface.err :as err]
+            [kimun.proposition.interface :as props]
             [kimun.name-resolution.interface.gate :as gate]
             [kimun.name-resolution.interface.resolve :as resolve]
             [kimun.typed-document.interface :as typed-document]
@@ -204,6 +205,12 @@
   (boolean (or (and (vector? pattern) (some #{:find} pattern))
                (and (map? pattern) (:find pattern)))))
 
+;; Standing cache: what stands of a db, keyed by the identity of its `:propositions` vector and
+;; by which statements are not in force, at most two entries, the latest first. It keeps the
+;; vector of the ones that stand so that the query index of `kimun.graph.db`, which goes by
+;; identity, is built once and not on every query.
+(defonce ^:private standing-cache (atom []))
+
 (defn- query-fns
   "What an expression or a declaration file, once loaded, may call besides the words that
    declare: the queries over the db of `state`, `d-transact!` and `extra-fns`, whose
@@ -225,6 +232,60 @@
                                (update row :propositions (fn [ps] (mapv mark-prop ps)))
                                (mark-prop row)))
                            rows))))
+        ;; what stands in `db` at `as-of`: `{:db (only what stands) :answer (what does not, and
+        ;; why)}`. Validity is asked every time, because today moves (`statement-validity` keeps
+        ;; its answer a few seconds); what `:replaces` takes out is worked out once per graph.
+        standing (fn [db as-of]
+                   (let [props (:propositions db)
+                         history (fn [ids]
+                                   (when-let [store (:store @state)]
+                                     (graph-store/statement-history store ids)))
+                         ask (get extra-fns 'statement-validity)
+                         v (or (when ask (ask (cond-> {} as-of (assoc :as-of as-of))))
+                               (props/validity props {:as-of as-of :history (when (:store @state) history)}))
+                         hit (some (fn [e] (when (and (identical? (:props e) props)
+                                                      (= (:lapsed e) (:statements v)))
+                                             e))
+                                   @standing-cache)
+                         {:keys [out left]}
+                         (or hit
+                             (let [out (:statements (props/with-replaced props v history))
+                                   e {:props props :lapsed (:statements v) :out out
+                                      :left (props/in-force props {:statements out})}]
+                               (swap! standing-cache (fn [c] (vec (cons e (take 1 c)))))
+                               e))]
+                     {:db (assoc db :propositions left)
+                      :answer (assoc v :statements out)}))
+        ;; the part of an answer that says what was left out of `props`, also when it is none
+        told-out (fn [props answer]
+                   (or (props/left-out props answer)
+                       {:as-of (:as-of answer) :at (:at answer) :count 0 :rules [] :statements []}))
+        ;; `db/q` over only what stands: every row of a join holds with standing statements alone.
+        ;; The metadata says under `:not-in-force` which statements of the whole `answer` were
+        ;; left out, each with why and what replaces it
+        only-standing (fn [db resolved answer as-of]
+                        (let [{stands :db out :answer} (standing db as-of)
+                              answered (into [] (comp (mapcat #(if (contains? % :propositions) (:propositions %) [%]))
+                                                      (distinct))
+                                             answer)]
+                          (with-meta (db/q stands resolved) {:not-in-force (told-out answered out)})))
+        ;; `about` with `:standing true`: only the results that stand, and the answer says under
+        ;; `:not-in-force` how many were left out, each with why and what replaces it
+        about-fn (fn [target opts]
+                   (let [db (:db @state)
+                         target (if (symbol? target) (str target) target)
+                         opts (if (map? opts) opts {})
+                         standing? (boolean (:standing opts))
+                         ans (db/about db target (dissoc opts :standing))]
+                     (if-not standing?
+                       ans
+                       (let [merged (:answer (standing db (:as-of opts)))
+                             out (:statements merged)
+                             shown (cond-> (into [] (comp (map :proposition) (distinct)) (:results ans))
+                                     (some? (:proposition-record ans)) (conj (:proposition-record ans)))
+                             left (told-out shown merged)]
+                         (assoc (update ans :results (fn [rs] (filterv #(not (contains? out (get-in % [:proposition :id]))) rs)))
+                                :not-in-force left)))))
         datalog (fn [query & inputs]
                   (when asked?
                     (check-relations! (:db @state) (literal-relations query inputs)))
@@ -261,7 +322,16 @@
                                                    {:as-of as-ofs}))
                                       (first as-ofs))
                                     (when (map? pattern) (:as-of pattern)))
-                            strip (fn [pat] (cond-> pat (map? pat) (dissoc :as-of)))
+                            standing? (if (vector? pattern)
+                                        (let [ss (vec (distinct (keep :standing pattern)))]
+                                          (when (> (count ss) 1)
+                                            (err/raise :session/invalid-arg
+                                                       (str "the patterns of a vector of q disagree on :standing: "
+                                                            (pr-str ss))
+                                                       {:standing ss}))
+                                          (boolean (first ss)))
+                                        (boolean (when (map? pattern) (:standing pattern))))
+                            strip (fn [pat] (cond-> pat (map? pat) (dissoc :as-of :standing)))
                             resolved (cond
                                        (map? pattern) (resolve/resolve-query-pattern db nil (strip pattern))
                                        (vector? pattern) (mapv #(resolve/resolve-query-pattern db nil (strip %)) pattern)
@@ -275,11 +345,14 @@
                           (doseq [r wanted
                                   :when (and r (not (#{:_ '_} r)) (not (db/variable? r)))]
                             (check-relations! db [(if (keyword? r) (subs (str r) 1) (str r))])))
-                        (marked answer as-of)))))
+                        (if standing?
+                          (only-standing db resolved answer as-of)
+                          (marked answer as-of))))))
      'd-q        datalog
      'd-pull     (fn [pattern eid] (graph-query/pull (view-of state) pattern eid))
-     'about      (fn ([target] (db/about (:db @state) (if (symbol? target) (str target) target)))
-                   ([target opts] (db/about (:db @state) (if (symbol? target) (str target) target) opts)))
+     'about      (fn
+                   ([target] (about-fn target {}))
+                   ([target opts] (about-fn target opts)))
      'about-path (fn [path] (db/about-path (:db @state) path match-glob?))
      'terms      (fn [] (db/terms (:db @state)))
      'typed      (fn ([] (db/typed-nodes (:db @state)))

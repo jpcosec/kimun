@@ -83,10 +83,14 @@
    database there is no `:since`. `:properties` (of a statement or of a name) gains what
    `properties-of` adds. `:not-in-force` (`left-out`) says which of the statements of the
    answer are not in force on the date `--as-of` (today without it) and why; it is absent
-   when none is out and no date was asked. `:report` is the answer as text (`kimun.out.report`),
-   what `--format text` prints, and `:lines-counted` how its lines are counted."
+   when none is out and no date was asked. With `--standing` the results keep only what
+   stands — no statement another one `:replaces` and none not in force — and `:not-in-force`
+   is always said, counting what was left out, each with why and what replaces it. `:report`
+   is the answer as text (`kimun.out.report`), what `--format text` prints, and
+   `:lines-counted` how its lines are counted."
   [argv opts {:keys [cwd] :as ctx}]
-  (let [{:keys [data] :as said} (core/about argv opts (assoc ctx :statement-ids #(project-session/statement-ids cwd %)))
+  (let [standing? (boolean (:standing opts))
+        {:keys [data] :as said} (core/about argv opts (assoc ctx :statement-ids #(project-session/statement-ids cwd %)))
         whole? (empty? (:files data))
         id (:proposition data)
         said (cond
@@ -115,10 +119,23 @@
                           dated (project-session/statement-history cwd (map :id (get-in data [:properties :written]))))
 
                :else said)
-        left (left-out cwd (:kimun.declare/all (meta said))
-                       (cond-> (map (comp :id :proposition) (:results (:data said))) id (conj id))
-                       (:as-of opts))
+        all (:kimun.declare/all (meta said))
+        shown (cond-> (map (comp :id :proposition) (:results (:data said))) id (conj id))
+        history #(project-session/statement-history cwd %)
+        v (if standing?
+            (props/standing-validity all {:as-of (:as-of opts) :history history})
+            (props/validity all {:as-of (:as-of opts) :history history}))
+        left (props/left-out all v #(contains? (set shown) (:id %)))
+        ;; with --standing, :not-in-force is always said, and the results keep only what stands
+        left (or left (when standing?
+                        {:as-of (:as-of opts) :at (:at v) :count 0 :rules [] :statements []}))
         said (cond-> said left (assoc-in [:data :not-in-force] left))
+        said (if-not standing?
+               said
+               (let [out (:statements v)]
+                 (update said :data (fn [d]
+                                      (let [rs' (filterv #(not (contains? out (get-in % [:proposition :id]))) (:results d))]
+                                        (assoc d :results rs' :summary (assoc (:summary d) :results (count rs'))))))))
         data (:data said)
         statements (told data)
         target (first (filter #(= id (:id %)) statements))

@@ -6,6 +6,8 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.session.session :as session]
             [kimun.graph.interface.db :as db]
+            [kimun.host.interface :as host]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.test-util.interface :as ktu]))
 
 (deftest live-eval-relations-defn-types-and-queries
@@ -255,3 +257,63 @@
     (is (= {:projection-ids {"a" "a.md"} :last-sync {:files-read 1}} (session/remembered s)))
     (session/close! s)
     (is (not (session/open? s)))))
+
+
+(deftest q-and-about-with-standing-answer-only-what-stands
+  (let [t (fn [x] {:term (str x)})
+        fase-id (fn [b] (canon/digest host/host {:r "t/fase" :a (t "t1") :b (t b) :context "t"}))
+        rep (fn [b old] (str "^{:replaces \"" (fase-id old) "\"} (fase t1 " b ")"))
+        text (str "(ns t)\n(relation fase \"A esta en B.\")\n(relation uses \"A uses B.\")\n"
+                  "(fase t1 abierta)\n"
+                  (rep "haciendo" "abierta") "\n"
+                  (rep "cerrada" "haciendo") "\n"
+                  (rep "abierta" "cerrada") "\n"
+                  "(fase t1 gateway)\n"
+                  (rep "cache" "gateway") "\n"
+                  "(uses t1 gateway)\n(uses t1 cache)\n")
+        s (session/open {:host host/host :sources [{:file "d.clj" :text text}]})
+        v (fn [form] (:value (session/eval! s form)))
+        a (fase-id "abierta") h (fase-id "haciendo") z (fase-id "cerrada") g (fase-id "gateway")]
+    (testing "without the option the answer is the one of today, byte to byte: no metadata"
+      (let [r (v "(q {:r \"t/fase\"})")]
+        (is (= 5 (count r)))
+        (is (nil? (meta r)))))
+    (testing "one, two and back to the first :replaces: only what stands is answered, with the count and why of what was left out"
+      (let [r (v "(q {:r \"t/fase\" :standing true})")
+            left (:not-in-force (meta r))]
+        (is (= #{"abierta" "cache"} (set (map (comp :term :b) r))))
+        (is (= #{h z g} (set (map :id (:statements left)))))
+        (is (= 3 (:count left)))
+        (is (= :replaced (keyword (get-in left [:statements 0 :why :reason]))))
+        (is (contains? #{h z g} (get-in left [:statements 0 :why :replaced-by])))))
+    (testing "a join cannot lean on a statement that does not stand: no row keeps an out proposition"
+      (let [plain (v "(q [{:r \"t/uses\" :a 't1 :b '?x} {:r \"t/fase\" :a 't1 :b '?x}])")
+            r (v "(q [{:r \"t/uses\" :a 't1 :b '?x :standing true} {:r \"t/fase\" :a 't1 :b '?x :standing true}])")
+            left (:not-in-force (meta r))]
+        (is (= #{"gateway" "cache"} (set (map #(get-in % [:row '?x :term]) plain))))
+        (is (= #{"cache"} (set (map #(get-in % [:row '?x :term]) r)))
+            "gateway is no longer the fase of t1, so its row does not hold")
+        (is (not-any? #(contains? #{h z g} (:id %)) (mapcat :propositions r)))
+        (is (= 1 (:count left)))
+        (is (= [g] (map :id (:statements left))))))
+    (testing "what lapses while the graph does not change is left out at once"
+      (let [now (atom {})
+            s2 (session/open {:host host/host :sources [{:file "d.clj" :text text}]
+                              :extra-fns {'statement-validity (fn [_] {:at "x" :statements @now :unread []})}})
+            ask #(set (map (comp :term :b) (:value (session/eval! s2 "(q {:r \"t/fase\" :standing true})"))))]
+        (is (= #{"abierta" "cache"} (ask)))
+        (reset! now {(fase-id "cache") {:reason :valid-until :until "2026-01-01" :property "p"}})
+        (is (= #{"abierta"} (ask)))
+        (session/close! s2)))
+    (testing "the patterns of a vector must agree on :standing"
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"disagree on :standing"
+                            (session/eval! s "(q [{:r \"t/uses\" :standing true} {:r \"t/uses\" :standing false}])"))))
+    (testing "about with :standing keeps only what stands and says what was left out"
+      (let [plain (v "(about \"t1\")")
+            r (v "(about \"t1\" {:standing true})")
+            left (:not-in-force r)]
+        (is (< (count (:results r)) (count (:results plain))))
+        (is (pos? (:count left)))
+        (is (every? #(= :replaced (keyword (get-in % [:why :reason]))) (:statements left)))
+        (is (not-any? #(contains? #{h z g} (get-in % [:proposition :id])) (:results r)))))
+    (session/close! s)))
