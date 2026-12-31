@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-30T20:51:35Z'
+  at: '2026-12-31T11:46:33Z'
   authority: generated
   via: save_document_payload
 id: task-abrir-un-proyecto-sin-cambios-no-vuelve-a-evaluar-ni-a-escribir-lo-mismo
@@ -49,7 +49,7 @@ Perfilar el reinicio por fase y corregir lo que domine en abrir el proyecto. Com
 
 _Outline the expected implementation route or affected surface._
 
-Primero perfilar por fase, en CPU, el reinicio con la base guardada: lo medido hasta ahora dice que domina cargar el grafo guardado (25 a 38 s con 9.000 proposiciones y la máquina cargada). Dos pistas de legos en bb: sources.edn se abre 60 veces al abrir un proyecto (load-default-prefixes en name-resolution/resolve.cljc, y gate.cljc) y abrir cuesta unos 0,34 ms de CPU por hecho, lineal; caso mínimo sintetico.py en runs/medidas/2026-12-30-abrir/ de la rama documento de legos.
+Medido el 2026-12-31 por el servicio, con la base guardada y al día, 13.822 proposiciones y carga 10: 12,5 s hasta la primera respuesta (17 a 32 s con carga 15 a 20). Se reparten en unos 5 s de arrancar la JVM y cargar el código ya compilado, 2 s de cargar las clases de Datomic, 3,5 s de leer el grafo guardado (unos 13 µs por dato, lineal) y 1 a 2 s del resto. El PR 22 deja de leer sources.edn una vez por archivo. Falta: 1. Cargar Datomic en paralelo al arrancar el servicio, no al llegar la primera consulta. 2. Un servicio detenido antes de terminar de escribir la base espera unos 20 s, no la guarda y el reinicio la rehace de los archivos («closed before the database was written»); si se repite, nunca queda guardada: que detenerlo la deje escrita o que lo ya escrito se aproveche. 3. Leer menos del grafo guardado pide otro formato: no se construye sin decidirlo aparte.
 
 ## Validation
 
@@ -64,4 +64,4 @@ _List the checks required before this task can close._
 
 _Name the observable condition that makes the task complete._
 
-Un test abre con y sin caché y compara proposiciones, relaciones, vistas, formas y errores; cambiar un archivo, uno requerido, el lock o la versión de kimun invalida lo que corresponde; dos procesos a la vez no dejan entradas a medias; bajo bb no se intenta publicar lo que necesita la JVM; tiempos antes y después con el guion de legos.
+Con la base al día, reiniciar el servicio y responder la primera consulta toma menos de 10 s con 13.800 proposiciones y la máquina con carga menor a 10. Detener el servicio justo después de la primera apertura no obliga a rehacer la base en el reinicio siguiente, con un test que falle antes. La sesión reabierta es igual a una construida de cero: proposiciones, relaciones, vistas, formas y errores.
