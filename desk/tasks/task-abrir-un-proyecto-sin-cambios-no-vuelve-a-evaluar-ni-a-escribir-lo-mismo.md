@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-31T11:46:33Z'
+  at: '2027-01-01T22:07:59Z'
   authority: generated
   via: save_document_payload
 id: task-abrir-un-proyecto-sin-cambios-no-vuelve-a-evaluar-ni-a-escribir-lo-mismo
@@ -49,7 +49,7 @@ Perfilar el reinicio por fase y corregir lo que domine en abrir el proyecto. Com
 
 _Outline the expected implementation route or affected surface._
 
-Medido el 2026-12-31 por el servicio, con la base guardada y al día, 13.822 proposiciones y carga 10: 12,5 s hasta la primera respuesta (17 a 32 s con carga 15 a 20). Se reparten en unos 5 s de arrancar la JVM y cargar el código ya compilado, 2 s de cargar las clases de Datomic, 3,5 s de leer el grafo guardado (unos 13 µs por dato, lineal) y 1 a 2 s del resto. El PR 22 deja de leer sources.edn una vez por archivo. Falta: 1. Cargar Datomic en paralelo al arrancar el servicio, no al llegar la primera consulta. 2. Un servicio detenido antes de terminar de escribir la base espera unos 20 s, no la guarda y el reinicio la rehace de los archivos («closed before the database was written»); si se repite, nunca queda guardada: que detenerlo la deje escrita o que lo ya escrito se aproveche. 3. Leer menos del grafo guardado pide otro formato: no se construye sin decidirlo aparte.
+Medido el 2026-12-31 por el servicio, con la base guardada y al día, 13.822 proposiciones y carga 10: 12,5 s hasta la primera respuesta (17 a 32 s con carga 15 a 20). Se reparten en unos 5 s de arrancar la JVM y cargar el código ya compilado, 2 s de cargar las clases de Datomic, 3,5 s de leer el grafo guardado (unos 13 µs por dato, lineal) y 1 a 2 s del resto. El PR 22 deja de leer sources.edn una vez por archivo. Falta: 1. Cargar Datomic en paralelo al arrancar el servicio, no al llegar la primera consulta. 2. Un servicio detenido antes de terminar de escribir la base espera unos 20 s, no la guarda y el reinicio la rehace de los archivos («closed before the database was written»); si se repite, nunca queda guardada: que detenerlo la deje escrita o que lo ya escrito se aproveche. 3. Leer menos del grafo guardado pide otro formato: no se construye sin decidirlo aparte. Medido por legos el 2026-12-31 por el socket, 9.557 proposiciones y 41 paquetes, carga 23 a 38: 40 a 49 s de reloj y 19 a 20 s de CPU al arrancar con la base guardada; sin base útil, 159 s. Su meta es 3 s o un servicio abierto y compartido.
 
 ## Validation
 
