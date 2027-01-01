@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-30T14:14:21Z'
+  at: '2027-01-01T22:37:05Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-la-notacion-component-no-repite-un-hijo-en-contains
 status: draft
 summary: ''
@@ -49,7 +49,7 @@ notation (contains-map y quien lo usa). No cambia lo que se informa como perdido
 
 _Outline the expected implementation route or affected surface._
 
-Reproducir con el caso de legos, ver qué dos caminos agregan el hijo (nombre con punto y relación dibujada como contención) y unirlos.
+Leído el 2027-01-01, sin reproducir: contains-map (components/notation/src/kimun/notation/spec_export.cljc) agrega el hijo por cada enlace dibujado como contención, sin quitar repetidos; con el nombre con punto y hasPart llegan dos enlaces del mismo par. Lo usan state-data y component-data, así que corregirlo ahí cubre los dos. 1. Test que falle antes con el caso de legos (pkg, pkg.a, «pkg hasPart pkg.a»), en state y en component. 2. Cada hijo una vez, en el orden de la primera aparición. 3. export-check sigue sin diferencias y lo informado como perdido no cambia.
 
 ## Validation
 
